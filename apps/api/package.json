@@ -44,7 +44,7 @@
     "pdf-lib": "1.17.1",
     "playwright-core": "1.63.0",
     "sharp": "0.35.5",
-    "zod": "4.6.1"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@integr8/api-client": "workspace:*",
