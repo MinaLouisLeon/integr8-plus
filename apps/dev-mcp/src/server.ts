@@ -37,6 +37,7 @@ import {
 } from './requests.js';
 import type { WebsiteKeyVault } from './store.js';
 import type { Trace } from './trace.js';
+import { registerSetupTools } from './setup.js';
 import { registerWebsiteTools } from './website.js';
 
 /**
@@ -86,13 +87,27 @@ export const DRAFT_REQUEST_TOOLS = {
 } as const;
 
 const DEV_INSTRUCTIONS = `Integr8 developer tools: try features of this repository on a running Integr8 Plus API, as the people of a TEST company. You never sign in and never see a password, an authenticator code or a token: the person signs in in a terminal (pnpm dev-mcp login --api <address>); if a tool says the session is missing or over, ask them to do that, and never ask them for a password or code.
-Rules: test companies only (the API refuses anything else). On production (status says the environment), say what you are about to do before any write, and start with read-only calls. Everything you do is audited under the person's staff account and appears in the company's audit log under an impersonation grant whose reason is your stated purpose (a call with a new purpose starts a new grant), so give each call a purpose that says what it tests.
+Rules: test companies, and real companies in their setup phase (the API refuses anything else). A company in setup is REAL: it is a customer of Integr8 being set up, so confirm names, emails and anything you create with the person, and never invent its data. When Integr8 staff publish it from the staff app, this server can no longer reach it; staff may reopen it for a few hours, and then only its settings, roles, job types and forms are open. On production (status says the environment), say what you are about to do before any write, and start with read-only calls. Everything you do is audited under the person's staff account and appears in the company's audit log under an impersonation grant whose reason is your stated purpose (a call with a new purpose starts a new grant), so give each call a purpose that says what it tests.
 Workflow: status → list_test_companies (create_test_company in local mode) → use_company → find_route / get_route → call_api as a role, a person or "company" (public routes go as a visitor with no sign-in) → get_trace, get_audit, read_outbox to see what it did. import_form_package and submit_form cover the form flow in one call each.
+Setting up a real company: create_company (confirm it with the person first) → use_company → set_company_setup (tabs, modules, website, assistant) → call_api as "company" for branding (PATCH /v1/settings), roles, job types and forms (or import_form_package) → add_member for each person (held until published) → get_setup_checklist → tell the person it is ready for Integr8 staff to publish in the staff app. You never publish.
 A company website (its own repository, reaching Integr8 only through /v1/website with a website key from its server): use_company → create_website_key with the website's .env.local (the key is written there and never shown to you) → set_website_access (files: true, websiteUrl and documentLinkPattern on http://localhost:<port> while it runs on this machine) → seed_shared_documents → call_website_api to see exactly what the website's server will get → get_website_guide / check_website_integration for the pages themselves.`;
 
 const BRIDGE = `This server also has every Integr8 Forms for AI tool, below. They are offline and need no sign-in, so use them even when the session is missing. In this server two of them are renamed: the change requests recorded on this computer are listed with ${DRAFT_REQUEST_TOOLS.list} and read with ${DRAFT_REQUEST_TOOLS.get}; list_change_requests and get_change_request read the repository's plan/requests/, and hand_over_change_request copies a recorded request there. To try a form you built on a running API: save_package, then use_company, import_form_package (publish: true) with the saved path, and submit_form as an engineer.`;
 
 const INSTRUCTIONS = `${DEV_INSTRUCTIONS}\n\n${BRIDGE}\n\n${FORMS_INSTRUCTIONS}`;
+
+/** What kind of company a listing row is, for the AI to know which are real (P46). */
+export function companyKind(item: Record<string, unknown>): string {
+  if (item.isTest === true) {
+    return 'test company';
+  }
+  if (item.phase === 'setup') {
+    return 'REAL company in setup';
+  }
+  return typeof item.setupOpenUntil === 'string'
+    ? `REAL company reopened for setup until ${item.setupOpenUntil} (setup routes only)`
+    : 'REAL company';
+}
 
 const show = (value: unknown) => JSON.stringify(redact(value), null, 2);
 
@@ -212,7 +227,7 @@ export function createDevServer(options: DevServerOptions): McpServer {
 
   const needCompany = (): Company => {
     if (company === undefined) {
-      throw new Error('Choose a test company first: list_test_companies, then use_company.');
+      throw new Error('Choose a company first: list_test_companies, then use_company.');
     }
     return company;
   };
@@ -325,9 +340,9 @@ export function createDevServer(options: DevServerOptions): McpServer {
   server.registerTool(
     'list_test_companies',
     {
-      title: 'List the test companies',
+      title: 'List the companies this session can reach',
       description:
-        'The test companies this session can use: name, slug, id, status, people and when they were created. Real companies are never listed (the API leaves them out for this session). To build for a real company, use its test twin: Integr8 staff make one in the staff app (the company page, Test twin) with the real company’s setup and none of its business, listed here as <slug>-twin with one made-up person per role. Finished forms go back to the real company through the staff app, not from here.',
+        'The test companies this session can use, and the real companies in their setup phase (or reopened for setup by staff): name, slug, id, kind, status, people and when they were created. Published real companies are never listed (the API leaves them out for this session); create_company makes a new real one in setup. To build for a real company, use its test twin: Integr8 staff make one in the staff app (the company page, Test twin) with the real company’s setup and none of its business, listed here as <slug>-twin with one made-up person per role. Finished forms go back to the real company through the staff app, not from here.',
       inputSchema: {},
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
@@ -345,7 +360,7 @@ export function createDevServer(options: DevServerOptions): McpServer {
           items
             .map(
               (item) =>
-                `- ${item.name} (slug ${item.slug}, id ${item.id}, ${String(item.status)}, ${String(item.activeMembers)} people, created ${String(item.createdAt)})`,
+                `- ${item.name} (slug ${item.slug}, id ${item.id}, ${companyKind(item)}, ${String(item.status)}, ${String(item.activeMembers)} people, created ${String(item.createdAt)})`,
             )
             .join('\n'),
         );
@@ -408,9 +423,9 @@ export function createDevServer(options: DevServerOptions): McpServer {
   server.registerTool(
     'use_company',
     {
-      title: 'Choose the test company to work in',
+      title: 'Choose the company to work in',
       description:
-        'Chooses a test company (by slug or id) for the calls that follow, and lists its people with their roles, emails and user ids: what call_api and submit_form accept as "as".',
+        'Chooses a test company or a real company in setup (by slug or id) for the calls that follow, and lists its people with their roles, emails and user ids: what call_api and submit_form accept as "as".',
       inputSchema: {
         company: z.string().min(1).max(200).describe('A slug or id from list_test_companies.'),
       },
@@ -422,7 +437,7 @@ export function createDevServer(options: DevServerOptions): McpServer {
           (item) => item.id === wanted || item.slug === wanted.toLowerCase(),
         );
         if (found === undefined) {
-          return failure(`No test company "${wanted}". See list_test_companies.`);
+          return failure(`No reachable company "${wanted}". See list_test_companies.`);
         }
         company = { id: found.id, name: found.name, slug: found.slug };
         people = [];
@@ -898,6 +913,7 @@ export function createDevServer(options: DevServerOptions): McpServer {
   );
 
   registerWebsiteTools(server, { routes, guarded, needCompany, describeAnswer });
+  registerSetupTools(server, { guarded, needCompany, describeAnswer });
 
   server.registerTool(
     'list_change_requests',

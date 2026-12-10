@@ -151,9 +151,9 @@ export function registerWebsiteTools(server: McpServer, deps: WebsiteToolDeps): 
   server.registerTool(
     'create_website_key',
     {
-      title: 'Make a website key for the test company',
+      title: 'Make a website key for the company',
       description:
-        "Makes a website key for the chosen test company (needs a staff manager's sign-in; at most two live at a time) and keeps it here, so call_website_api can send it. The key is never shown: give envFile (the website's .env.local, absolute path) and it is written there with the API address, under the names the website guide uses. Without envFile, write it later with write_website_env.",
+        "Makes a website key for the chosen company, a test company or a real one in setup (needs a staff manager's sign-in; at most two live at a time) and keeps it here, so call_website_api can send it. The key is never shown: give envFile (the website's .env.local, absolute path) and it is written there with the API address, under the names the website guide uses. Without envFile, write it later with write_website_env.",
       inputSchema: {
         label: z.string().trim().min(1).max(80).optional(),
         ...envInput,
@@ -244,9 +244,9 @@ export function registerWebsiteTools(server: McpServer, deps: WebsiteToolDeps): 
   server.registerTool(
     'list_website_keys',
     {
-      title: 'List the test company’s website keys',
+      title: 'List the company’s website keys',
       description:
-        'Every website key of the chosen test company, revoked ones too: its last characters, state, how often the website used it and when, and whether it is kept here (only those can be sent by call_website_api).',
+        'Every website key of the chosen company, revoked ones too: its last characters, state, how often the website used it and when, and whether it is kept here (only those can be sent by call_website_api).',
       inputSchema: {},
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
@@ -271,7 +271,7 @@ export function registerWebsiteTools(server: McpServer, deps: WebsiteToolDeps): 
     {
       title: 'Revoke a website key',
       description:
-        'Revokes one of the test company’s website keys (a website using it stops at once) and forgets it here. It stays listed, revoked.',
+        'Revokes one of the company’s website keys (a website using it stops at once) and forgets it here. It stays listed, revoked.',
       inputSchema: { keyId: z.string().regex(UUID) },
       annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
     },
@@ -294,9 +294,9 @@ export function registerWebsiteTools(server: McpServer, deps: WebsiteToolDeps): 
   server.registerTool(
     'set_website_access',
     {
-      title: 'Switch the test company’s website access on, and set its website',
+      title: 'Switch the company’s website access on, and set its website',
       description:
-        "Sets what a company website needs, in one call: Integr8's grants (documents and website_files, plus jobs, quotes, invoices if asked), the company's own matching switches (as the company), the website's address and the document link pattern (a test company may use http://localhost:<port>, so a test document's QR code opens the site being built). Only what is given changes; reports each step.",
+        "Sets what a company website needs, in one call: Integr8's grants (documents and website_files, plus jobs, quotes, invoices if asked), the company's own matching switches (as the company), the website's address and the document link pattern (a test company may use http://localhost:<port>, so a test document's QR code opens the site being built; a real company uses its https address). Only what is given changes; reports each step.",
       inputSchema: {
         files: z
           .boolean()
@@ -408,7 +408,7 @@ export function registerWebsiteTools(server: McpServer, deps: WebsiteToolDeps): 
     {
       title: 'Call /v1/website as the company’s website would',
       description:
-        "Sends one request to a /v1/website route (the document lookup and by-code, jobs, quotes, invoices, files) with the test company's website key kept here, and nothing else: no person and no impersonation grant, exactly what the website's server sends. Checks the request against the route first. Returns the answer (signed file links hidden) and the key's use afterwards.",
+        "Sends one request to a /v1/website route (the document lookup and by-code, jobs, quotes, invoices, files) with the company's website key kept here, and nothing else: no person and no impersonation grant, exactly what the website's server sends. Checks the request against the route first. Returns the answer (signed file links hidden) and the key's use afterwards.",
       inputSchema: {
         method: z.enum(['GET', 'POST']),
         path: z

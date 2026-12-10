@@ -89,6 +89,12 @@ export const DEV_TOOLS = [
   'set_website_access',
   'call_website_api',
   'seed_shared_documents',
+  // Setting up a real company while it is in setup (P46).
+  'create_company',
+  'set_company_setup',
+  'set_branding',
+  'add_member',
+  'get_setup_checklist',
 ] as const;
 
 /** Every tool the server lists: its own, and Forms for AI's with two renamed. */
