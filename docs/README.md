@@ -45,6 +45,7 @@ the office works in its company's own desktop app.
 | [platform/](./platform/README.md)                                                        | The staff dashboard: onboarding, plans and billing, test companies, closing      |
 | [deployment/](./deployment/README.md)                                                    | The server, compose services, settings, releases, company app builds             |
 | [deployment/setup-checklist.md](./deployment/setup-checklist.md)                         | The operator's step-by-step guide (also as `.html`)                              |
+| [mcp/company-setup.html](./mcp/company-setup.html)                                       | Setting up a new company with the developer MCP server and an AI tool            |
 | [contributing/](./contributing/README.md)                                                | Branches, commits, checks, releases, the rules lint and tests enforce            |
 | [contributing/developer-tools.md](./contributing/developer-tools.md)                     | Integr8 Forms for AI, the developer MCP server, change requests                  |
 | [contributing/planning-a-change-request.md](./contributing/planning-a-change-request.md) | Turning a change request into a plan                                             |

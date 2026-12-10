@@ -56,7 +56,10 @@ four in a company check, and makes new functions start closed (grant EXECUTE to
 the role that calls a new one). `0023_phone_stores` (P45) adds how each
 company's phone app is published (`tenant_settings.phone_distribution`,
 `play_track`, `app_store_id`) and `tenant_users.store_reviewer`, one per company,
-left out of the seat count; the next is `0024`.
+left out of the seat count. `0024_setup_phase` (P46) adds `tenants.phase`
+(`setup` | `published`; companies that existed before it start published, test
+companies stay in setup), `published_at` and `setup_open_until`; the next is
+`0025`.
 
 ### Where the old numbers went
 

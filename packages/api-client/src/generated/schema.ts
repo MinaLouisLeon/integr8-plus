@@ -7909,6 +7909,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/platform/companies/{tenantId}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish a company’s setup and send its invitations
+         * @description Ends the setup phase (P46): the developer MCP server can no longer reach the company, including with a grant it already holds, and every invitation made while it was in setup is issued again (a new link, valid for seven days) and emailed. Refused with 409 `company_app_not_built` until the company’s own desktop app exists (P42), 409 `already_published` when it is published already, and 409 `test_company_never_published` for a test company. Full staff session only.
+         */
+        post: operations["publishCompany"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/companies/{tenantId}/setup/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Let the developer MCP server set up a published company again, for a while
+         * @description P46 D3: until `hours` from now (1 to 24, 8 by default) a staff session limited to test companies and companies in setup may reach this published company again, but only its setup routes: settings, branding, roles, job types, qualifications, deadline rules, forms and their PDF templates; never its customers, jobs, submissions, money, stock, assets, HR, documents, members or audit log. Reopening one that is open already moves the end. A reason is required. Full staff session only.
+         */
+        post: operations["reopenCompanySetup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/companies/{tenantId}/setup/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End a reopened setup now
+         * @description P46: the developer MCP server can no longer reach this published company, before its reopen would have ended. Closing one that is not open does nothing. Full staff session only.
+         */
+        post: operations["closeCompanySetup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/platform/companies/{tenantId}/impersonate": {
         parameters: {
             query?: never;
@@ -8168,7 +8228,7 @@ export interface paths {
         get?: never;
         /**
          * Turn a flag on or off for one company
-         * @description Sending `null` removes the override, which is different from turning it off: the company goes back to whatever the default is, including when the default later changes. A staff session limited to test companies may set only `documents` and the `website_*` flags (403 `session_scope` otherwise).
+         * @description Sending `null` removes the override, which is different from turning it off: the company goes back to whatever the default is, including when the default later changes. A staff session limited to test companies may set only `documents` and the `website_*` flags on a test company (403 `session_scope` otherwise), and any flag on a real company in setup (P46).
          */
         put: operations["setCompanyFlag"];
         post?: never;
@@ -8544,7 +8604,7 @@ export interface paths {
         put?: never;
         /**
          * Send somebody their invitation, or a fresh link to it
-         * @description Withdraws the old invitation and issues a new one to the same address and role, valid for seven days from now, then emails it unless `sendEmail` is false (the link is returned either way, to send by hand). A new token rather than the old one: the old link may be sitting in a mailbox somebody else can read. Works on an expired invitation too, which is how a company set up weeks ago gets its owner in once its forms are ready. Refused with 409 `company_app_not_built` until the company’s own desktop app exists (P42), and 503 `releases_unavailable` when that cannot be checked.
+         * @description Withdraws the old invitation and issues a new one to the same address and role, valid for seven days from now, then emails it unless `sendEmail` is false (the link is returned either way, to send by hand). A new token rather than the old one: the old link may be sitting in a mailbox somebody else can read. Works on an expired invitation too, which is how a company set up weeks ago gets its owner in once its forms are ready. Refused with 409 `company_in_setup` while the company is in setup (P46: publishing sends its invitations), and with 409 `company_app_not_built` until the company’s own desktop app exists (P42), and 503 `releases_unavailable` when that cannot be checked.
          */
         post: operations["resendInvitation"];
         delete?: never;
@@ -11085,6 +11145,7 @@ export interface operations {
                         expiresAt: string;
                         /** @default null */
                         emailed: boolean | null;
+                        held?: boolean;
                     };
                 };
             };
@@ -13225,6 +13286,7 @@ export interface operations {
                             expiresAt: string;
                             /** @default null */
                             emailed: boolean | null;
+                            held?: boolean;
                         }[];
                     };
                 };
@@ -13323,6 +13385,7 @@ export interface operations {
                         expiresAt: string;
                         /** @default null */
                         emailed: boolean | null;
+                        held?: boolean;
                     };
                 };
             };
@@ -82396,6 +82459,12 @@ export interface operations {
                             /** Format: date-time */
                             deletionScheduledFor: string | null;
                             isTest: boolean;
+                            /** @enum {string} */
+                            phase: "setup" | "published";
+                            /** Format: date-time */
+                            publishedAt: string | null;
+                            /** Format: date-time */
+                            setupOpenUntil: string | null;
                         }[];
                     };
                 };
@@ -82525,6 +82594,12 @@ export interface operations {
                             /** Format: date-time */
                             deletionScheduledFor: string | null;
                             isTest: boolean;
+                            /** @enum {string} */
+                            phase: "setup" | "published";
+                            /** Format: date-time */
+                            publishedAt: string | null;
+                            /** Format: date-time */
+                            setupOpenUntil: string | null;
                         };
                         ownerInvitation: {
                             /** Format: uuid */
@@ -82637,6 +82712,12 @@ export interface operations {
                         /** Format: date-time */
                         deletionScheduledFor: string | null;
                         isTest: boolean;
+                        /** @enum {string} */
+                        phase: "setup" | "published";
+                        /** Format: date-time */
+                        publishedAt: string | null;
+                        /** Format: date-time */
+                        setupOpenUntil: string | null;
                         settings: {
                             /** Format: uuid */
                             logoMediaId: string | null;
@@ -82812,6 +82893,12 @@ export interface operations {
                         /** Format: date-time */
                         deletionScheduledFor: string | null;
                         isTest: boolean;
+                        /** @enum {string} */
+                        phase: "setup" | "published";
+                        /** Format: date-time */
+                        publishedAt: string | null;
+                        /** Format: date-time */
+                        setupOpenUntil: string | null;
                     };
                 };
             };
@@ -82909,6 +82996,12 @@ export interface operations {
                         /** Format: date-time */
                         deletionScheduledFor: string | null;
                         isTest: boolean;
+                        /** @enum {string} */
+                        phase: "setup" | "published";
+                        /** Format: date-time */
+                        publishedAt: string | null;
+                        /** Format: date-time */
+                        setupOpenUntil: string | null;
                     };
                 };
             };
@@ -83015,6 +83108,12 @@ export interface operations {
                         /** Format: date-time */
                         deletionScheduledFor: string | null;
                         isTest: boolean;
+                        /** @enum {string} */
+                        phase: "setup" | "published";
+                        /** Format: date-time */
+                        publishedAt: string | null;
+                        /** Format: date-time */
+                        setupOpenUntil: string | null;
                     };
                 };
             };
@@ -83329,6 +83428,292 @@ export interface operations {
                 content?: never;
             };
             /** @description `apps_not_enabled`: switch "Build apps" on first. `test_company_no_apps`: a test company has no apps. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The request failed validation. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limit exceeded. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Something went wrong on our side. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description This client build is older than the minimum supported. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    publishCompany: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    note?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Published; what was sent. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        tenantId: string;
+                        /** @enum {string} */
+                        phase: "setup" | "published";
+                        publishedAt: string | null;
+                        setupOpenUntil: string | null;
+                        invitations: {
+                            /** Format: uuid */
+                            id: string;
+                            email: string;
+                            role: string;
+                            emailed: boolean;
+                            emailProblem: string | null;
+                        }[];
+                    };
+                };
+            };
+            /** @description A platform session is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such company. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `already_published`, `test_company_never_published` or `company_app_not_built`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The request failed validation. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limit exceeded. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Something went wrong on our side. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description This client build is older than the minimum supported. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    reopenCompanySetup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                    /** @default 8 */
+                    hours?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Open for setup until `setupOpenUntil`. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        tenantId: string;
+                        /** @enum {string} */
+                        phase: "setup" | "published";
+                        publishedAt: string | null;
+                        setupOpenUntil: string | null;
+                    };
+                };
+            };
+            /** @description A platform session is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such company. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `still_in_setup` (it is open already) or `test_company_never_published`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The request failed validation. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limit exceeded. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Something went wrong on our side. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description This client build is older than the minimum supported. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    closeCompanySetup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Closed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        tenantId: string;
+                        /** @enum {string} */
+                        phase: "setup" | "published";
+                        publishedAt: string | null;
+                        setupOpenUntil: string | null;
+                    };
+                };
+            };
+            /** @description A platform session is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such company. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `still_in_setup` or `test_company_never_published`. */
             409: {
                 headers: {
                     [name: string]: unknown;

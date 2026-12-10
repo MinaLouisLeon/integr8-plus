@@ -17,6 +17,7 @@ import { defineRoute, noSchema, type PlatformRequestContext } from '../../../htt
 import { sessionScopeRefusal } from '../../../http/session-scope.js';
 import { forgetTenantStatus } from '../../../http/suspension.js';
 import { onboardCompany } from '../../../platform/onboarding.js';
+import { setupReach } from '../../../platform/setup-phase.js';
 import { assertCompanyAppReady, companyAppReadiness } from '../../../platform/company-app-gate.js';
 import { iso, isoOrNull } from '../schemas.js';
 import { deliverInvitation } from '../../../email/deliver.js';
@@ -72,6 +73,17 @@ function refuseLocalWebsite(websiteUrl: string | null | undefined, isTest: boole
  */
 const TEST_SESSION_SETTINGS = new Set(['websiteUrl', 'documentLinkPattern']);
 
+/**
+ * And on a real company in setup, or reopened for it (P46): the assistant's
+ * switches as well. Whether its apps are built and how its phone app is
+ * published stay the staff app's, since they start builds and store reviews.
+ */
+const SETUP_SESSION_SETTINGS = new Set([
+  ...TEST_SESSION_SETTINGS,
+  'aiDesktopEnabled',
+  'aiMobileEnabled',
+]);
+
 export const listCompaniesRoute = defineRoute({
   method: 'get',
   path: '/v1/platform/companies',
@@ -99,13 +111,15 @@ export const listCompaniesRoute = defineRoute({
   },
   handler: async ({ query }, context) => {
     const platform = getPlatformDataSource();
-    // A session limited to test companies sees nothing else, whatever it asks.
-    const testOnly = context.platform.scope === 'test_companies' || query.test === 'true';
-    const companies = (
-      await platform.tenants.directory({ includeDeleted: query.includeCancelled })
-    ).filter((company) =>
-      testOnly ? company.isTest : query.test === 'false' ? !company.isTest : true,
-    );
+    // A session limited to test companies sees nothing else, whatever it
+    // asks, except the real companies still in setup or reopened for it (P46).
+    const limited = context.platform.scope === 'test_companies';
+    const now = new Date();
+    const companies = (await platform.tenants.directory({ includeDeleted: query.includeCancelled }))
+      .filter((company) => !limited || setupReach(company, now) !== 'none')
+      .filter((company) =>
+        query.test === 'true' ? company.isTest : query.test === 'false' ? !company.isTest : true,
+      );
     const scheduled = await pendingPurges();
 
     const needle = query.search?.trim().toLowerCase();
@@ -230,6 +244,9 @@ export const onboardCompanyRoute = defineRoute({
     'Creates the company, seeds its job types, invites its owner and creates its R2 bucket in one call. No manual database or Cloudflare step — that is the exit criterion this endpoint exists to meet.',
   tags: ['platform'],
   security: 'platform',
+  // The developer MCP server may onboard a company too (P46): every company
+  // made here starts in setup, which is all that session may reach.
+  platformScopes: ['full', 'test_companies'],
   // Not `idempotent`: the dedupe table is tenant-scoped and a platform request
   // has no tenant to scope it to. The slug's unique index is what stops a
   // double submission creating two companies.
@@ -311,7 +328,10 @@ export const onboardCompanyRoute = defineRoute({
       // Before anything is made, so a wrong key leaves no half-made company.
       assertKnownTabs(body.tabs);
     }
-    if (body.sendInvitation) {
+    // A real company starts in setup (P46): its owner's invitation is held
+    // and sent when the company is published, whatever `sendInvitation` says.
+    const sendNow = body.sendInvitation && body.isTest;
+    if (sendNow) {
       // A new company's apps are off and unbuilt, so this refuses unless it is
       // a test company or the deployment reads no releases (P42).
       await assertCompanyAppReady(
@@ -329,6 +349,7 @@ export const onboardCompanyRoute = defineRoute({
       websiteUrl: body.websiteUrl ?? null,
       aiChannels: body.aiChannels,
       isTest: body.isTest,
+      phase: 'setup',
       ...(body.jobTypes === undefined ? {} : { jobTypes: body.jobTypes }),
       onboardedBy: toPlatformUserId(context.platform.platformUserId),
       // The platform path always invites: whoever is onboarding this company is
@@ -355,6 +376,8 @@ export const onboardCompanyRoute = defineRoute({
         ownerEmail: body.ownerEmail,
         aiChannels: body.aiChannels,
         isTest: body.isTest,
+        phase: 'setup',
+        ...(context.platform.scope === 'test_companies' ? { fromLimitedSession: true } : {}),
         jobTypes: onboarded.jobTypes,
         bucket: onboarded.storage.bucket,
         storageError: onboarded.storage.error,
@@ -368,13 +391,15 @@ export const onboardCompanyRoute = defineRoute({
 
     // Sent now only when asked: usually the company is set up first and the
     // invitation goes from its page when there is something to log in to.
+    // No link for a company in setup: the invitation is held until it is published.
     const ready =
+      body.isTest &&
       (await companyAppReadiness(
         { slug: onboarded.tenant.slug, isTest: body.isTest, appsEnabled: false },
         context.services.appReleases,
       )) === 'ready';
     const delivery =
-      body.sendInvitation && onboarded.invitation !== null
+      sendNow && onboarded.invitation !== null
         ? await deliverInvitation({
             sender: context.services.email,
             config: context.config,
@@ -601,7 +626,8 @@ export const updateCompanySettingsRoute = defineRoute({
       throw notFound(`No company with id ${params.tenantId}`);
     }
     if (context.platform.scope === 'test_companies') {
-      const other = Object.keys(body).filter((field) => !TEST_SESSION_SETTINGS.has(field));
+      const open = tenant.isTest ? TEST_SESSION_SETTINGS : SETUP_SESSION_SETTINGS;
+      const other = Object.keys(body).filter((field) => !open.has(field));
       if (other.length > 0) {
         throw await sessionScopeRefusal(
           context,
@@ -675,6 +701,8 @@ export const setCompanyTabsRoute = defineRoute({
     'Staff only (0075). `tabs` lists the tabs to show, by navigation key; every other switchable tab is hidden from the company’s web, desktop and phone apps, and its page says it is not available. A module with tabs follows them: on when any of its tabs is listed (with the module it is built on), off when none is, which is what stops its data on the server. The dashboard, the form builder, branding and the e-invoicing switch cannot be hidden. Recorded in the platform audit log.',
   tags: ['platform'],
   security: 'platform',
+  // The developer MCP server chooses a company's tabs while it sets it up (P46).
+  platformScopes: ['full', 'test_companies'],
   params: z.object({ tenantId: z.uuid() }),
   query: noSchema,
   body: z.object({ tabs: z.array(z.string().max(64)).max(200) }),
@@ -855,6 +883,9 @@ function toSummary(
     suspendedReason: company.suspendedReason,
     deletionScheduledFor: isoOrNull(scheduled.get(company.id) ?? null),
     isTest: company.isTest,
+    phase: company.phase,
+    publishedAt: isoOrNull(company.publishedAt),
+    setupOpenUntil: isoOrNull(company.setupOpenUntil),
   };
 }
 
@@ -879,6 +910,10 @@ function fallbackSummary(tenant: {
   createdAt: Date;
   suspendedAt: Date | null;
   suspendedReason: string | null;
+  isTest: boolean;
+  phase: TenantSummary['phase'];
+  publishedAt: Date | null;
+  setupOpenUntil: Date | null;
 }): TenantSummary {
   return {
     ...tenant,

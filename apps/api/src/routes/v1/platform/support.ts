@@ -4,8 +4,9 @@ import { getAuthDataSource, getPlatformDataSource, withTenant } from '@integr8/d
 import { z } from 'zod';
 import { deliverInvitation } from '../../../email/deliver.js';
 import { acceptInvitationUrl } from '../../../email/links.js';
-import { notFound } from '../../../http/errors.js';
+import { conflict, notFound } from '../../../http/errors.js';
 import { assertCompanyAppReadyFor } from '../../../platform/company-app-gate.js';
+import { invitationsHeld } from '../../../platform/setup-phase.js';
 import { defineRoute, noSchema } from '../../../http/routes.js';
 import { iso } from '../schemas.js';
 import { recordPlatformAction } from './audit.js';
@@ -208,7 +209,7 @@ export const resendInvitationRoute = defineRoute({
   operationId: 'resendInvitation',
   summary: 'Send somebody their invitation, or a fresh link to it',
   description:
-    'Withdraws the old invitation and issues a new one to the same address and role, valid for seven days from now, then emails it unless `sendEmail` is false (the link is returned either way, to send by hand). A new token rather than the old one: the old link may be sitting in a mailbox somebody else can read. Works on an expired invitation too, which is how a company set up weeks ago gets its owner in once its forms are ready. Refused with 409 `company_app_not_built` until the company’s own desktop app exists (P42), and 503 `releases_unavailable` when that cannot be checked.',
+    'Withdraws the old invitation and issues a new one to the same address and role, valid for seven days from now, then emails it unless `sendEmail` is false (the link is returned either way, to send by hand). A new token rather than the old one: the old link may be sitting in a mailbox somebody else can read. Works on an expired invitation too, which is how a company set up weeks ago gets its owner in once its forms are ready. Refused with 409 `company_in_setup` while the company is in setup (P46: publishing sends its invitations), and with 409 `company_app_not_built` until the company’s own desktop app exists (P42), and 503 `releases_unavailable` when that cannot be checked.',
   tags: ['platform'],
   security: 'platform',
   params: z.object({ tenantId: z.uuid(), invitationId: z.uuid() }),
@@ -229,6 +230,14 @@ export const resendInvitationRoute = defineRoute({
     const tenantId = toTenantId(params.tenantId);
     const platformUserId = context.platform.platformUserId;
 
+    // A link handed out by hand would let somebody in before the company is
+    // finished (P46): publishing is what sends a company's invitations.
+    if (await invitationsHeld(params.tenantId)) {
+      throw conflict(
+        'company_in_setup',
+        'This company is still in setup. Its invitations are sent when it is published.',
+      );
+    }
     await assertCompanyAppReadyFor(params.tenantId, context.services.appReleases);
 
     const reissued = await withTenant(tenantId, async (tx) => {

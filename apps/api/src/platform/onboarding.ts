@@ -48,6 +48,12 @@ export interface OnboardCompanyInput {
    */
   isTest?: boolean;
   /**
+   * `setup` for a company the staff app (or the developer MCP server) is still
+   * setting up (P46): its invitations are held until it is published. Absent
+   * means published at once, which the demo seeder and the tests rely on.
+   */
+  phase?: 'setup' | 'published';
+  /**
    * How the owner gets in.
    *
    * `invitation` mints a token for somebody to be emailed — the staff flow,
@@ -106,6 +112,7 @@ export async function onboardCompany(input: OnboardCompanyInput): Promise<Onboar
     seats: input.seats,
     onboardedBy: input.onboardedBy,
     isTest: input.isTest === true,
+    ...(input.phase === undefined ? {} : { phase: input.phase }),
   });
 
   const tenantId = toTenantId(tenant.id);

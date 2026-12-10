@@ -1,0 +1,1536 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Company Setup with AI</title>
+    <meta
+      name="description"
+      content="Step by step: set up a new Integr8 Plus company with the developer MCP server and an AI tool, from creating it to publishing it."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+    />
+    <link rel="stylesheet" href="company-setup.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="wrap">
+        <div class="brand">Integr8 <span>Plus</span> · company setup</div>
+        <div class="overall" aria-label="Progress">
+          <div class="bar"><i id="overall-bar"></i></div>
+          <span class="count" id="overall-count">0 steps</span>
+        </div>
+        <input
+          class="search"
+          id="company"
+          placeholder="Company (keeps its own ticks)"
+          aria-label="Which company these ticks are for"
+        />
+        <input
+          class="search"
+          id="search"
+          type="search"
+          placeholder="Search the steps"
+          aria-label="Search the steps"
+        />
+        <button class="btn" type="button" id="open-all">Open details</button>
+        <button class="btn" type="button" id="clear-all">Clear all</button>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <section class="hero">
+        <div class="eyebrow">Developer MCP server · P46 setup phase · release 2.3.0</div>
+        <h1>Set up a company <em>with an AI tool</em>, from nothing to published</h1>
+        <p class="lead">
+          Every step to create a real company, give it its modules, roles, look, people, forms and
+          document search on its website, build its own apps, and hand it to its owner. The AI tool
+          (Claude Code, connected to the <code>integr8-dev</code> MCP server) does the work; you
+          give it the company's facts, check what it made, and press the two buttons only staff may
+          press: <b>Build apps</b> and <b>Publish</b>.
+        </p>
+
+        <div class="flow" aria-label="The phases of a company">
+          <div class="on"><b>1 · Created</b>The AI makes it. It starts <i>in setup</i>.</div>
+          <div class="on">
+            <b>2 · In setup</b>The AI may set it up fully. People are added but not invited.
+          </div>
+          <div class="on"><b>3 · Apps built</b>You press Build apps in the staff app.</div>
+          <div class="off">
+            <b>4 · Published</b>You press Publish. Invitations go out; the AI loses access.
+          </div>
+          <div>
+            <b>5 · Reopened</b>Optional, a few hours, with a reason: settings, look, roles, job
+            types, forms only.
+          </div>
+        </div>
+
+        <div class="legend" aria-label="Who does each step">
+          <span class="tag ai">AI tool</span>
+          <span class="tag you">You decide or check</span>
+          <span class="tag staff">Staff app</span>
+          <span class="tag terminal">Terminal</span>
+          <span class="tag company">Ask the company</span>
+        </div>
+      </section>
+
+      <div class="layout">
+        <nav class="toc" aria-label="Stages">
+          <h2>Stages</h2>
+          <ol>
+            <li>
+              <a href="#s0">0 · Before you start <span class="n"></span></a>
+            </li>
+            <li>
+              <a href="#s1">1 · Collect the facts <span class="n"></span></a>
+            </li>
+            <li>
+              <a href="#s2">2 · Create the company <span class="n"></span></a>
+            </li>
+            <li>
+              <a href="#s3">3 · Modules and settings <span class="n"></span></a>
+            </li>
+            <li>
+              <a href="#s4">4 · Roles and permissions <span class="n"></span></a>
+            </li>
+            <li>
+              <a href="#s5">5 · The brand <span class="n"></span></a>
+            </li>
+            <li>
+              <a href="#s6">6 · Job types and forms <span class="n"></span></a>
+            </li>
+            <li>
+              <a href="#s7">7 · Who fills which form <span class="n"></span></a>
+            </li>
+            <li>
+              <a href="#s8">8 · The people <span class="n"></span></a>
+            </li>
+            <li>
+              <a href="#s9">9 · Website and document search <span class="n"></span></a>
+            </li>
+            <li>
+              <a href="#s10">10 · Build the apps <span class="n"></span></a>
+            </li>
+            <li>
+              <a href="#s11">11 · Check and publish <span class="n"></span></a>
+            </li>
+            <li>
+              <a href="#s12">12 · After publishing <span class="n"></span></a>
+            </li>
+          </ol>
+        </nav>
+
+        <div>
+          <p class="empty-search" id="empty-search" hidden>No step matches that search.</p>
+
+          <!-- ===================================================== 0 -->
+          <section class="stage" id="s0">
+            <div class="stage-head">
+              <div>
+                <div class="stage-num">Stage 0 · once per machine</div>
+                <h2>Before you start</h2>
+                <p class="why">
+                  The server, your staff account and the developer MCP server must be ready. You do
+                  this once, not once per company.
+                </p>
+              </div>
+              <div class="stage-tools">
+                <div class="bar stage-bar"><i></i></div>
+                <span class="count stage-count"></span>
+                <button class="btn" type="button" data-clear-stage>Clear</button>
+              </div>
+            </div>
+            <ol class="steps">
+              <li class="step">
+                <input type="checkbox" class="check" id="s0-1" aria-labelledby="t-s0-1" />
+                <div>
+                  <div class="step-head">
+                    <span class="tag you">You</span
+                    ><span class="title" id="t-s0-1">The server is up and ready</span>
+                  </div>
+                  <p>
+                    The VPS runs the whole stack (setup guide
+                    <code>docs/deployment/setup-checklist.html</code>),
+                    <code>deploy/vps/ready.sh</code> says ready, and
+                    <code>https://api.integr8-media.com</code> answers.
+                  </p>
+                  <details class="more">
+                    <summary>Settings the later stages need on the server</summary>
+                    <div class="inner">
+                      <ul>
+                        <li>
+                          <code>MEDIA_STORAGE=r2</code> with the R2 keys: each company gets its own
+                          bucket when it is created; logos, form photos and shared documents live
+                          there.
+                        </li>
+                        <li>
+                          <code>EMAIL_SENDER=resend</code>: publishing emails the invitations.
+                        </li>
+                        <li>
+                          <code>APP_RELEASES=github</code> and <code>GITHUB_RELEASES_TOKEN</code>:
+                          publishing checks the company's desktop app exists.
+                        </li>
+                        <li>
+                          <code>APP_BUILDS=github</code> and <code>GITHUB_BUILD_TOKEN</code>: so
+                          <b>Build apps</b> starts the build from the staff app (otherwise you run
+                          <i>Build company apps</i> on GitHub by hand).
+                        </li>
+                      </ul>
+                    </div>
+                  </details>
+                </div>
+              </li>
+
+              <li class="step">
+                <input type="checkbox" class="check" id="s0-2" aria-labelledby="t-s0-2" />
+                <div>
+                  <div class="step-head">
+                    <span class="tag terminal">Terminal</span
+                    ><span class="title" id="t-s0-2">You have a staff account (super admin)</span>
+                  </div>
+                  <p>
+                    Made once on the server; it prints a password and an authenticator secret once.
+                    Keep both in your password manager and authenticator app.
+                  </p>
+                  <pre class="cmd">
+docker compose -f deploy/compose.yml --env-file deploy/.env run --rm api node dist/platform/admin-cli.js create you@integr8-media.com "Your Name"</pre>
+                  <div class="note">
+                    <strong>Website keys need a staff manager.</strong> An account made by
+                    <code>create</code> is one. Stage 9 makes a website key, which only a staff
+                    manager may do on a real company.
+                  </div>
+                </div>
+              </li>
+
+              <li class="step">
+                <input type="checkbox" class="check" id="s0-3" aria-labelledby="t-s0-3" />
+                <div>
+                  <div class="step-head">
+                    <span class="tag staff">Staff app</span
+                    ><span class="title" id="t-s0-3"
+                      >The staff desktop app is installed and you can sign in</span
+                    >
+                  </div>
+                  <p>
+                    You need it for the two buttons the AI may never press: <b>Build apps</b> (stage
+                    10) and <b>Publish</b> (stage 11).
+                  </p>
+                </div>
+              </li>
+
+              <li class="step">
+                <input type="checkbox" class="check" id="s0-4" aria-labelledby="t-s0-4" />
+                <div>
+                  <div class="step-head">
+                    <span class="tag you">You</span
+                    ><span class="title" id="t-s0-4"
+                      >The developer MCP server is connected to your AI tool</span
+                    >
+                  </div>
+                  <p>
+                    Either from this repository (Claude Code reads <code>.mcp.json</code>, which
+                    runs <code>pnpm --silent dev-mcp serve</code>) or the installed program
+                    <code>integr8-dev-mcp</code> from the staff app's Downloads. In Claude Code,
+                    <code>/mcp</code> should list <code>integr8-dev</code> as connected.
+                  </p>
+                </div>
+              </li>
+
+              <li class="step">
+                <input type="checkbox" class="check" id="s0-5" aria-labelledby="t-s0-5" />
+                <div>
+                  <div class="step-head">
+                    <span class="tag terminal">Terminal</span
+                    ><span class="title" id="t-s0-5"
+                      >Sign the developer server in (lasts 8 hours)</span
+                    >
+                  </div>
+                  <p>
+                    You type the password and code yourself; the AI never sees them. Signing in
+                    again every 8 hours is normal.
+                  </p>
+                  <pre class="cmd">
+pnpm dev-mcp login --api https://api.integr8-media.com --production</pre>
+                  <p>
+                    Then, in the AI tool, reconnect the server (<code>/mcp</code> in Claude Code) so
+                    it picks up the session.
+                  </p>
+                  <details class="more">
+                    <summary>Trying it on your own computer first</summary>
+                    <div class="inner">
+                      <p>
+                        With the local stack running (<code>pnpm local</code>), sign in against
+                        <code>http://localhost:3000</code> instead, without
+                        <code>--production</code>. Everything below works the same, and nothing is
+                        really emailed (<code>EMAIL_SENDER=recording</code>).
+                      </p>
+                    </div>
+                  </details>
+                </div>
+              </li>
+
+              <li class="step">
+                <input type="checkbox" class="check" id="s0-6" aria-labelledby="t-s0-6" />
+                <div>
+                  <div class="step-head">
+                    <span class="tag ai">AI tool</span
+                    ><span class="title" id="t-s0-6">Check where the AI is pointed</span>
+                  </div>
+                  <div class="prompt">
+                    Call status and tell me which API, which environment and which staff account you
+                    are using, and how long the session has left.
+                  </div>
+                  <p>
+                    It must say <b>production</b> and your account. On production the AI says what
+                    it is about to do before every change and waits for your yes.
+                  </p>
+                </div>
+              </li>
+            </ol>
+          </section>
+
+          <!-- ===================================================== 1 -->
+          <section class="stage" id="s1">
+            <div class="stage-head">
+              <div>
+                <div class="stage-num">Stage 1 · before you open the AI</div>
+                <h2>Collect the company's facts</h2>
+                <p class="why">
+                  The company is real. The AI must never invent its name, people, logo or forms, so
+                  gather everything first. A shared folder per company works well.
+                </p>
+              </div>
+              <div class="stage-tools">
+                <div class="bar stage-bar"><i></i></div>
+                <span class="count stage-count"></span>
+                <button class="btn" type="button" data-clear-stage>Clear</button>
+              </div>
+            </div>
+            <ol class="steps">
+              <li class="step">
+                <input type="checkbox" class="check" id="s1-1" aria-labelledby="t-s1-1" />
+                <div>
+                  <div class="step-head">
+                    <span class="tag company">Company</span
+                    ><span class="title" id="t-s1-1"
+                      >Name, short name, owner's email, plan, seats</span
+                    >
+                  </div>
+                  <ul>
+                    <li><b>Name</b> as its people will see it.</li>
+                    <li>
+                      <b>Short name</b> (slug): lower-case letters, digits, hyphens, e.g.
+                      <code>nile-delta</code>. It names its apps and its bucket, and
+                      <b>never changes</b>.
+                    </li>
+                    <li><b>Owner's email</b>: the person who receives the first invitation.</li>
+                    <li>
+                      <b>Plan</b> (<code>trial</code>, <code>starter</code>, <code>standard</code>,
+                      <code>enterprise</code>) and the number of seats, if not the plan's.
+                    </li>
+                  </ul>
+                </div>
+              </li>
+              <li class="step">
+                <input type="checkbox" class="check" id="s1-2" aria-labelledby="t-s1-2" />
+                <div>
+                  <div class="step-head">
+                    <span class="tag company">Company</span
+                    ><span class="title" id="t-s1-2">What it bought: the modules</span>
+                  </div>
+                  <p>
+                    Tick only what is sold: <code>crm</code>, <code>sales</code>,
+                    <code>finance</code>, <code>ledger</code>, <code>inventory</code>,
+                    <code>purchasing</code>, <code>assets</code>, <code>hr</code>,
+                    <code>payroll</code>, <code>manufacturing</code>, <code>documents</code>. Field
+                    work (customers, sites, jobs, the schedule, forms) is always there. Leave
+                    <code>e_invoicing</code> off: it is test-only.
+                  </p>
+                </div>
+              </li>
+              <li class="step">
+                <input type="checkbox" class="check" id="s1-3" aria-labelledby="t-s1-3" />
+                <div>
+                  <div class="step-head">
+                    <span class="tag company">Company</span
+                    ><span class="title" id="t-s1-3">Its look: logo, app icon, colours</span>
+                  </div>
+                  <ul>
+                    <li>
+                      <b>Logo</b>: PNG (transparent background is best), JPEG or WebP, under 5 MB.
+                    </li>
+                    <li>
+                      <b>App icon</b>: square, at least <b>512 × 512</b> (1024 × 1024 is best), PNG.
+                      It becomes the desktop and phone app icon.
+                    </li>
+                    <li>
+                      <b>Brand colour</b> (buttons and highlights) and <b>shell colour</b> (the app
+                      frame), as <code>#RRGGBB</code>; light, dark or system theme by default.
+                    </li>
+                  </ul>
+                  <p>Save the files on this computer and note their full paths.</p>
+                </div>
+              </li>
+              <li class="step">
+                <input type="checkbox" class="check" id="s1-4" aria-labelledby="t-s1-4" />
+                <div>
+                  <div class="step-head">
+                    <span class="tag company">Company</span
+                    ><span class="title" id="t-s1-4">Its people and what each may do</span>
+                  </div>
+                  <p>
+                    A list: name, email, and one built-in role each (table in stage 4). If somebody
+                    needs a mix (for example a dispatcher who may also approve expenses), note it:
+                    that becomes a company role in stage 4.
+                  </p>
+                </div>
+              </li>
+              <li class="step">
+                <input type="checkbox" class="check" id="s1-5" aria-labelledby="t-s1-5" />
+                <div>
+                  <div class="step-head">
+                    <span class="tag company">Company</span
+                    ><span class="title" id="t-s1-5">Its kinds of jobs and its forms</span>
+                  </div>
+                  <p>
+                    The job types it does (installation, maintenance, inspection…), the paper or
+                    Excel forms its engineers fill today, which job needs which form, who fills each
+                    one, and what the printed PDF must look like. Photos of the paper forms are
+                    enough for the AI to start from.
+                  </p>
+                </div>
+              </li>
+              <li class="step">
+                <input type="checkbox" class="check" id="s1-6" aria-labelledby="t-s1-6" />
+                <div>
+                  <div class="step-head">
+                    <span class="tag company">Company</span
+                    ><span class="title" id="t-s1-6"
+                      >Its website, if documents are searched there</span
+                    >
+                  </div>
+                  <p>
+                    The website's address (<code>https://</code> only), who builds it, and its code
+                    repository. Shared documents, quote links and printed asset tags open only on
+                    the company's own website, so without one the company cannot share documents.
+                  </p>
+                </div>
+              </li>
+              <li class="step">
+                <input type="checkbox" class="check" id="s1-7" aria-labelledby="t-s1-7" />
+                <div>
+                  <div class="step-head">
+                    <span class="tag company">Company</span
+                    ><span class="title" id="t-s1-7">How its phone app reaches its engineers</span>
+                  </div>
+                  <p>
+                    <b>APK</b> (you send the file; the default) or
+                    <b>the company's own stores</b> (its Google Play and App Store accounts; extra
+                    steps in the setup guide, Stage 8). Desktop apps are always installers from you.
+                  </p>
+                </div>
+              </li>
+            </ol>
+          </section>
+
+          <!-- ===================================================== 2 -->
+          <section class="stage" id="s2">
+            <div class="stage-head">
+              <div>
+                <div class="stage-num">Stage 2 · AI tool</div>
+                <h2>Create the company</h2>
+                <p class="why">
+                  The AI makes a real company that starts <b>in setup</b>: its owner's invitation is
+                  held, nobody can sign in, and the AI may work on it until you publish it.
+                </p>
+              </div>
+              <div class="stage-tools">
+                <div class="bar stage-bar"><i></i></div>
+                <span class="count stage-count"></span>
+                <button class="btn" type="button" data-clear-stage>Clear</button>
+              </div>
+            </div>
+            <ol class="steps">
+              <li class="step">
+                <input type="checkbox" class="check" id="s2-1" aria-labelledby="t-s2-1" />
+                <div>
+                  <div class="step-head">
+                    <span class="tag ai">AI tool</span
+                    ><span class="title" id="t-s2-1">Create it</span>
+                  </div>
+                  <div class="prompt">
+                    Create a new real company with create_company: name "Nile Delta Services", slug
+                    "nile-delta", owner email owner@nile-delta.com, plan standard. Tell me exactly
+                    what you will send before you send it.
+                  </div>
+                  <p>
+                    Tool: <code>create_company</code>. The company gets its starter job types and
+                    its own R2 bucket.
+                  </p>
+                  <div class="note warn">
+                    <strong>The slug is permanent.</strong> Check its spelling before you say yes.
+                  </div>
+                </div>
+              </li>
+              <li class="step">
+                <input type="checkbox" class="check" id="s2-2" aria-labelledby="t-s2-2" />
+                <div>
+                  <div class="step-head">
+                    <span class="tag ai">AI tool</span
+                    ><span class="title" id="t-s2-2">Choose it for everything that follows</span>
+                  </div>
+                  <div class="prompt">
+                    use_company nile-delta, then list the companies you can reach and show me which
+                    are real.
+                  </div>
+                  <p>
+                    Tools: <code>use_company</code>, <code>list_test_companies</code> (lists test
+                    companies and real ones in setup; real ones are marked <b>REAL</b>).
+                  </p>
+                </div>
+              </li>
+              <li class="step">
+                <input type="checkbox" class="check" id="s2-3" aria-labelledby="t-s2-3" />
+                <div>
+                  <div class="step-head">
+                    <span class="tag staff">Staff app</span
+                    ><span class="title" id="t-s2-3">See it in the staff app</span>
+                  </div>
+                  <p>
+                    Companies → the new company. The <b>Setup</b> panel says <i>In setup</i> and how
+                    many invitations are waiting (one: the owner).
+                  </p>
+                </div>
+              </li>
+            </ol>
+          </section>
+
+          <!-- ===================================================== 3 -->
+          <section class="stage" id="s3">
+            <div class="stage-head">
+              <div>
+                <div class="stage-num">Stage 3 · AI tool</div>
+                <h2>Modules, tabs and company settings</h2>
+                <p class="why">
+                  What the company can use, what its menu shows, and how it works day to day.
+                </p>
+              </div>
+              <div class="stage-tools">
+                <div class="bar stage-bar"><i></i></div>
+                <span class="count stage-count"></span>
+                <button class="btn" type="button" data-clear-stage>Clear</button>
+              </div>
+            </div>
+            <ol class="steps">
+              <li class="step">
+                <input type="checkbox" class="check" id="s3-1" aria-labelledby="t-s3-1" />
+                <div>
+                  <div class="step-head">
+                    <span class="tag ai">AI tool</span
+                    ><span class="title" id="t-s3-1">Switch on the modules it bought</span>
+                  </div>
+                  <div class="prompt">
+                    With set_company_setup, switch these modules on: crm, sales, finance, inventory,
+                    documents. Leave every other module off.
+                  </div>
+                  <p>
+                    Tool: <code>set_company_setup</code> (<code>modules</code>). A module that is
+                    off hides its screens and refuses its data on the server.
+                  </p>
+                </div>
+              </li>
+              <li class="step">
+                <input type="checkbox" class="check" id="s3-2" aria-labelledby="t-s3-2" />
+                <div>
+                  <div class="step-head">
+                    <span class="tag ai">AI tool</span
+                    ><span class="title" id="t-s3-2">Choose the menu tabs (optional)</span>
+                  </div>
+                  <div class="prompt">
+                    Show me the company's tabs now. Then hide the tabs it does not need: …
+                  </div>
+                  <p>
+                    Tool: <code>set_company_setup</code> (<code>tabs</code>). A tab switched on also
+                    switches its module on; a module with none of its tabs on is switched off.
+                    Dashboard, forms, branding and the e-invoicing switch cannot be hidden.
+                  </p>
+                </div>
+              </li>
+              <li class="step">
+                <input type="checkbox" class="check" id="s3-3" aria-labelledby="t-s3-3" />
+                <div>
+                  <div class="step-head">
+                    <span class="tag ai">AI tool</span
+                    ><span class="title" id="t-s3-3"
+                      >Working week, hours, time zone, currency, language</span
+                    >
+                  </div>
+                  <div class="prompt">
+                    Acting as the company, call_api PATCH /v1/settings with timezone Africa/Cairo,
+                    workingDays [7,1,2,3,4] (Sunday to Thursday), workDayStarts 480 (08:00),
+                    workDayEnds 1020 (17:00), currency EGP, locale ar.
+                  </div>
+                  <p>
+                    <code>workingDays</code> are ISO numbers (Monday = 1, Sunday = 7); hours are
+                    minutes after midnight. The currency locks once the company has any money
+                    record, so set it now.
+                  </p>
+                </div>
+              </li>
+              <li class="step">
+                <input type="checkbox" class="check" id="s3-4" aria-labelledby="t-s3-4" />
+                <div>
+                  <div class="step-head">
+                    <span class="tag ai">AI tool</span
+                    ><span class="title" id="t-s3-4">The assistant in its apps (optional)</span>
+                  </div>
+                  <div class="prompt">
+                    With set_company_setup, switch the assistant on in the desktop app and off on
+                    the phone.
+                  </div>
+                  <p>
+                    Tool: <code>set_company_setup</code> (<code>assistantOnDesktop</code>,
+                    <code>assistantOnPhone</code>). AI answers also need shares given to people
+                    later.
+                  </p>
+                </div>
+              </li>
+            </ol>
+          </section>
+
+          <!-- ===================================================== 4 -->
+          <section class="stage" id="s4">
+            <div class="stage-head">
+              <div>
+                <div class="stage-num">Stage 4 · AI tool</div>
+                <h2>Roles and permissions</h2>
+                <p class="why">
+                  Every person has one role, and the role decides what they may do. Eight roles are
+                  built in; a company can add its own roles, each built on one built-in role with
+                  permissions added or taken away.
+                </p>
+              </div>
+              <div class="stage-tools">
+                <div class="bar stage-bar"><i></i></div>
+                <span class="count stage-count"></span>
+                <button class="btn" type="button" data-clear-stage>Clear</button>
+              </div>
+            </div>
+            <ol class="steps">
+              <li class="step">
+                <input type="checkbox" class="check" id="s4-1" aria-labelledby="t-s4-1" />
+                <div>
+                  <div class="step-head">
+                    <span class="tag you">You</span
+                    ><span class="title" id="t-s4-1">Match each person to a built-in role</span>
+                  </div>
+                  <div class="table-wrap">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Role</th>
+                          <th>For</th>
+                          <th>In short</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td><code>owner</code></td>
+                          <td>The company's owner</td>
+                          <td>
+                            Everything the company may do, including its roles and who has HR
+                            access.
+                          </td>
+                        </tr>
+                        <tr>
+                          <td><code>admin</code></td>
+                          <td>Office manager</td>
+                          <td>Runs the office: people, customers, jobs, most settings.</td>
+                        </tr>
+                        <tr>
+                          <td><code>dispatcher</code></td>
+                          <td>Planning</td>
+                          <td>Customers, sites, jobs and the schedule; reviews work.</td>
+                        </tr>
+                        <tr>
+                          <td><code>engineer</code></td>
+                          <td>Field staff</td>
+                          <td>Their own jobs and forms on the phone, offline.</td>
+                        </tr>
+                        <tr>
+                          <td><code>accountant</code></td>
+                          <td>The books</td>
+                          <td>
+                            Invoices, payments, ledger, expense approval, e-invoicing; read-only
+                            elsewhere.
+                          </td>
+                        </tr>
+                        <tr>
+                          <td><code>hr_manager</code></td>
+                          <td>HR and payroll</td>
+                          <td>Employees and pay; nothing else.</td>
+                        </tr>
+                        <tr>
+                          <td><code>inventory_manager</code></td>
+                          <td>Store</td>
+                          <td>Stock, purchasing, manufacturing.</td>
+                        </tr>
+                        <tr>
+                          <td><code>viewer</code></td>
+                          <td>Read only</td>
+                          <td>Sees, changes nothing.</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                  <p>
+                    The exact list of permissions per role is
+                    <code>packages/core/src/permissions.table.md</code>.
+                  </p>
+                </div>
+              </li>
+              <li class="step">
+                <input type="checkbox" class="check" id="s4-2" aria-labelledby="t-s4-2" />
+                <div>
+                  <div class="step-head">
+                    <span class="tag ai">AI tool</span
+                    ><span class="title" id="t-s4-2"
+                      >Make the company's own roles, where needed</span
+                    >
+                  </div>
+                  <div class="prompt">
+                    Acting as the company, call GET /v1/roles/catalogue and show me what can be
+                    added to or taken from a dispatcher. Then create a company role with POST
+                    /v1/roles: name "Senior dispatcher", baseRole dispatcher, added
+                    ["expense.approve"]. Show me the request first.
+                  </div>
+                  <p>
+                    Routes: <code>GET /v1/roles/catalogue</code> (what each base role holds and what
+                    may be added), <code>POST /v1/roles</code> (<code>name</code>,
+                    <code>baseRole</code>, <code>added</code>, <code>removed</code>,
+                    <code>description</code>), <code>PUT /v1/roles/{id}</code> to change one. A
+                    company role cannot be built on the owner, and some permissions can never be
+                    added (422 <code>permission_not_addable</code>).
+                  </p>
+                  <div class="note">
+                    <strong>Giving a company role to a person happens after they join.</strong>
+                    Invitations carry a built-in role (stage 8). Once the person has accepted, the
+                    owner gives them the company role in their app (People), or you do it from the
+                    staff app (Work inside this company → People).
+                  </div>
+                </div>
+              </li>
+              <li class="step">
+                <input type="checkbox" class="check" id="s4-3" aria-labelledby="t-s4-3" />
+                <div>
+                  <div class="step-head">
+                    <span class="tag you">You</span
+                    ><span class="title" id="t-s4-3">Read the roles back</span>
+                  </div>
+                  <div class="prompt">
+                    List the company's roles (GET /v1/roles) with what each adds and takes away, as
+                    a table.
+                  </div>
+                </div>
+              </li>
+            </ol>
+          </section>
+
+          <!-- ===================================================== 5 -->
+          <section class="stage" id="s5">
+            <div class="stage-head">
+              <div>
+                <div class="stage-num">Stage 5 · AI tool</div>
+                <h2>The brand: logo, icon, colours</h2>
+                <p class="why">
+                  The company's own desktop and phone apps wear its look; the app icon is built into
+                  its apps in stage 10, so set it before building.
+                </p>
+              </div>
+              <div class="stage-tools">
+                <div class="bar stage-bar"><i></i></div>
+                <span class="count stage-count"></span>
+                <button class="btn" type="button" data-clear-stage>Clear</button>
+              </div>
+            </div>
+            <ol class="steps">
+              <li class="step">
+                <input type="checkbox" class="check" id="s5-1" aria-labelledby="t-s5-1" />
+                <div>
+                  <div class="step-head">
+                    <span class="tag ai">AI tool</span
+                    ><span class="title" id="t-s5-1"
+                      >Upload the logo and app icon, set the colours</span
+                    >
+                  </div>
+                  <div class="prompt">
+                    With set_branding: logoPath C:\Brands\nile-delta\logo.png, appIconPath
+                    C:\Brands\nile-delta\icon-1024.png, brandColour #0E7C66, shellColour #0B1F1A,
+                    defaultTheme light, showCompanyName true.
+                  </div>
+                  <p>
+                    Tool: <code>set_branding</code>. It uploads the pictures into the company's own
+                    storage and saves the look in one go. Absolute paths; PNG, JPEG or WebP; up to 5
+                    MB each.
+                  </p>
+                </div>
+              </li>
+              <li class="step">
+                <input type="checkbox" class="check" id="s5-2" aria-labelledby="t-s5-2" />
+                <div>
+                  <div class="step-head">
+                    <span class="tag staff">Staff app</span
+                    ><span class="title" id="t-s5-2">Look at it</span>
+                  </div>
+                  <p>
+                    Staff app → the company → <b>Work inside this company</b>: the frame, colours
+                    and logo are the company's. Back to the dashboard when done.
+                  </p>
+                </div>
+              </li>
+              <li class="step">
+                <input type="checkbox" class="check" id="s5-3" aria-labelledby="t-s5-3" />
+                <div>
+                  <div class="step-head">
+                    <span class="tag ai">AI tool</span
+                    ><span class="title" id="t-s5-3"
+                      >The printed documents' look (if Documents is on)</span
+                    >
+                  </div>
+                  <p>
+                    Quotes, invoices, purchase orders and the job report print with the company's
+                    brand. To design them, ask the AI to list the document templates (<code
+                      >GET /v1/document-templates</code
+                    >) and change one, or design it in the staff app while working inside the
+                    company, where you can preview it.
+                  </p>
+                </div>
+              </li>
+            </ol>
+          </section>
+
+          <!-- ===================================================== 6 -->
+          <section class="stage" id="s6">
+            <div class="stage-head">
+              <div>
+                <div class="stage-num">Stage 6 · AI tool</div>
+                <h2>Job types and forms</h2>
+                <p class="why">
+                  The forms engineers fill on their phones, with their printed PDFs. The AI builds
+                  each one with you, question by question, then puts it in the company.
+                </p>
+              </div>
+              <div class="stage-tools">
+                <div class="bar stage-bar"><i></i></div>
+                <span class="count stage-count"></span>
+                <button class="btn" type="button" data-clear-stage>Clear</button>
+              </div>
+            </div>
+            <ol class="steps">
+              <li class="step">
+                <input type="checkbox" class="check" id="s6-1" aria-labelledby="t-s6-1" />
+                <div>
+                  <div class="step-head">
+                    <span class="tag ai">AI tool</span
+                    ><span class="title" id="t-s6-1">Set the job types</span>
+                  </div>
+                  <div class="prompt">
+                    List the company's job types (GET /v1/job-types). Rename them and add the
+                    missing ones so the list is exactly: Installation (INSTALL), Maintenance
+                    (MAINT), Inspection (INSPECT), Repair (REPAIR). Show me each request first.
+                  </div>
+                  <p>
+                    Routes: <code>GET</code>/<code>POST /v1/job-types</code>,
+                    <code>PATCH /v1/job-types/{id}</code>. INSPECT and INSTALL job types require
+                    certificates.
+                  </p>
+                </div>
+              </li>
+              <li class="step">
+                <input type="checkbox" class="check" id="s6-2" aria-labelledby="t-s6-2" />
+                <div>
+                  <div class="step-head">
+                    <span class="tag ai">AI tool</span
+                    ><span class="title" id="t-s6-2"
+                      >Build each form with the AI, question by question</span
+                    >
+                  </div>
+                  <div class="prompt">
+                    Let's build the company's "Maintenance visit" form. Interview me first
+                    (get_interview_guide), one question at a time: every field, its type, English
+                    and Arabic labels, required or not, choices, checks and rules. Here is a photo
+                    of their paper form: …
+                  </div>
+                  <p>
+                    Tools (offline, no sign-in): <code>get_interview_guide</code>,
+                    <code>get_format_guide</code>, <code>list_examples</code>,
+                    <code>check_form</code>, <code>check_package</code>, <code>preview_pdf</code>,
+                    <code>summarize_form</code>, <code>open_preview</code> (a live window in your
+                    browser), <code>save_package</code>.
+                  </p>
+                  <div class="note">
+                    <strong>QR codes:</strong> for every QR code on a PDF the AI must ask you
+                    whether it is the document's share code or a fixed link. Answer every "To
+                    confirm" item it lists.
+                  </div>
+                </div>
+              </li>
+              <li class="step">
+                <input type="checkbox" class="check" id="s6-3" aria-labelledby="t-s6-3" />
+                <div>
+                  <div class="step-head">
+                    <span class="tag ai">AI tool</span
+                    ><span class="title" id="t-s6-3">Try the form on a test company first</span>
+                  </div>
+                  <div class="prompt">
+                    Import the saved form into a test company (use_company on a test company,
+                    import_form_package with publish true), submit it as an engineer with realistic
+                    answers, and show me the PDF it printed.
+                  </div>
+                  <p>
+                    Submitting in the real company would leave real records. Try it in a test
+                    company; then come back to the real one with <code>use_company</code>.
+                  </p>
+                </div>
+              </li>
+              <li class="step">
+                <input type="checkbox" class="check" id="s6-4" aria-labelledby="t-s6-4" />
+                <div>
+                  <div class="step-head">
+                    <span class="tag ai">AI tool</span
+                    ><span class="title" id="t-s6-4"
+                      >Put the finished form into the real company</span
+                    >
+                  </div>
+                  <div class="prompt">
+                    use_company nile-delta, then import_form_package with
+                    C:\…\maintenance-visit.integr8form and publish true.
+                  </div>
+                  <p>
+                    Tool: <code>import_form_package</code>. The form arrives with its PDF templates
+                    and pictures.
+                  </p>
+                </div>
+              </li>
+              <li class="step">
+                <input type="checkbox" class="check" id="s6-5" aria-labelledby="t-s6-5" />
+                <div>
+                  <div class="step-head">
+                    <span class="tag you">You</span
+                    ><span class="title" id="t-s6-5"
+                      >Repeat for every form, and keep the files</span
+                    >
+                  </div>
+                  <p>
+                    Keep every <code>.integr8form</code> file in the company's folder: it is the
+                    form's source, and the way to change it later (open_package, change, import as a
+                    new draft).
+                  </p>
+                </div>
+              </li>
+            </ol>
+          </section>
+
+          <!-- ===================================================== 7 -->
+          <section class="stage" id="s7">
+            <div class="stage-head">
+              <div>
+                <div class="stage-num">Stage 7 · AI tool</div>
+                <h2>Who fills which form, and which jobs need it</h2>
+                <p class="why">
+                  Each form says which roles may fill it, whether it needs a signature, and which
+                  job types require it before the job can be completed.
+                </p>
+              </div>
+              <div class="stage-tools">
+                <div class="bar stage-bar"><i></i></div>
+                <span class="count stage-count"></span>
+                <button class="btn" type="button" data-clear-stage>Clear</button>
+              </div>
+            </div>
+            <ol class="steps">
+              <li class="step">
+                <input type="checkbox" class="check" id="s7-1" aria-labelledby="t-s7-1" />
+                <div>
+                  <div class="step-head">
+                    <span class="tag you">You</span
+                    ><span class="title" id="t-s7-1">Write the form-access table</span>
+                  </div>
+                  <div class="table-wrap">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Form</th>
+                          <th>Filled by (roles)</th>
+                          <th>Signature</th>
+                          <th>Required on job types</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td>Maintenance visit</td>
+                          <td><code>engineer</code>, <code>dispatcher</code></td>
+                          <td>yes</td>
+                          <td>MAINT, REPAIR</td>
+                        </tr>
+                        <tr>
+                          <td>Installation report</td>
+                          <td><code>engineer</code></td>
+                          <td>yes</td>
+                          <td>INSTALL</td>
+                        </tr>
+                        <tr>
+                          <td>Customer complaint</td>
+                          <td><code>admin</code>, <code>dispatcher</code></td>
+                          <td>no</td>
+                          <td>none</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                  <p>
+                    An example; replace it with the company's. Roles here are the built-in ones; a
+                    person with a company role fills what its base role may.
+                  </p>
+                </div>
+              </li>
+              <li class="step">
+                <input type="checkbox" class="check" id="s7-2" aria-labelledby="t-s7-2" />
+                <div>
+                  <div class="step-head">
+                    <span class="tag ai">AI tool</span
+                    ><span class="title" id="t-s7-2">Apply it to every form</span>
+                  </div>
+                  <div class="prompt">
+                    List the company's forms (GET /v1/forms) and job types. Then, for each row of
+                    this table, call PATCH /v1/forms/{formId} with fillRoles, signatureRequired and
+                    requiredByJobTypeIds: … Show me the requests first, then read every form back as
+                    a table.
+                  </div>
+                  <p>
+                    Route: <code>PATCH /v1/forms/{formId}</code> with <code>fillRoles</code> (at
+                    least one role), <code>signatureRequired</code>,
+                    <code>requiredByJobTypeIds</code>. A job whose type requires a form cannot be
+                    completed until that form is submitted.
+                  </p>
+                </div>
+              </li>
+            </ol>
+          </section>
+
+          <!-- ===================================================== 8 -->
+          <section class="stage" id="s8">
+            <div class="stage-head">
+              <div>
+                <div class="stage-num">Stage 8 · AI tool</div>
+                <h2>The people</h2>
+                <p class="why">
+                  While the company is in setup, each person is added as an invitation that is
+                  <b>held</b>: nobody is emailed and nobody can sign in. Publishing sends them all
+                  at once.
+                </p>
+              </div>
+              <div class="stage-tools">
+                <div class="bar stage-bar"><i></i></div>
+                <span class="count stage-count"></span>
+                <button class="btn" type="button" data-clear-stage>Clear</button>
+              </div>
+            </div>
+            <ol class="steps">
+              <li class="step">
+                <input type="checkbox" class="check" id="s8-1" aria-labelledby="t-s8-1" />
+                <div>
+                  <div class="step-head">
+                    <span class="tag ai">AI tool</span
+                    ><span class="title" id="t-s8-1">Add everyone with their built-in role</span>
+                  </div>
+                  <div class="prompt">
+                    With add_member, add these people one by one and tell me after each:
+                    ahmed@nile-delta.com admin; sara@nile-delta.com dispatcher; omar@nile-delta.com
+                    engineer; mona@nile-delta.com accountant.
+                  </div>
+                  <p>
+                    Tool: <code>add_member</code> (<code>email</code>, <code>role</code>). The owner
+                    is already waiting from stage 2. Seats count against the plan.
+                  </p>
+                  <div class="note">
+                    <strong>Passwords:</strong> the AI never sees or sets one. Each person chooses
+                    their own from the invitation email.
+                  </div>
+                </div>
+              </li>
+              <li class="step">
+                <input type="checkbox" class="check" id="s8-2" aria-labelledby="t-s8-2" />
+                <div>
+                  <div class="step-head">
+                    <span class="tag staff">Staff app</span
+                    ><span class="title" id="t-s8-2">Check the waiting list</span>
+                  </div>
+                  <p>
+                    Company page → <b>Invitations</b> lists each person and role; <b>Setup</b> says
+                    how many are waiting. Resending is refused while the company is in setup
+                    (<code>company_in_setup</code>), on purpose.
+                  </p>
+                </div>
+              </li>
+              <li class="step">
+                <input type="checkbox" class="check" id="s8-3" aria-labelledby="t-s8-3" />
+                <div>
+                  <div class="step-head">
+                    <span class="tag you">You</span
+                    ><span class="title" id="t-s8-3">Note who needs a company role later</span>
+                  </div>
+                  <p>From stage 4: the people to move to a company role once they have joined.</p>
+                </div>
+              </li>
+            </ol>
+          </section>
+
+          <!-- ===================================================== 9 -->
+          <section class="stage" id="s9">
+            <div class="stage-head">
+              <div>
+                <div class="stage-num">Stage 9 · AI tool · only if the company has a website</div>
+                <h2>The website: searching its documents</h2>
+                <p class="why">
+                  The company's website (its own code, its own repository) lets its customers find a
+                  shared document by its number or code. The documents themselves stay in the
+                  company's R2 bucket; the website's server asks Integr8 with a
+                  <b>website key</b> and gets a short-lived link to the file. The website never
+                  holds R2 keys.
+                </p>
+              </div>
+              <div class="stage-tools">
+                <div class="bar stage-bar"><i></i></div>
+                <span class="count stage-count"></span>
+                <button class="btn" type="button" data-clear-stage>Clear</button>
+              </div>
+            </div>
+            <ol class="steps">
+              <li class="step">
+                <input type="checkbox" class="check" id="s9-1" aria-labelledby="t-s9-1" />
+                <div>
+                  <div class="step-head">
+                    <span class="tag ai">AI tool</span
+                    ><span class="title" id="t-s9-1"
+                      >Switch website access on and set the address</span
+                    >
+                  </div>
+                  <div class="prompt">
+                    With set_website_access: files true, websiteUrl https://www.nile-delta.com,
+                    documentLinkPattern https://www.nile-delta.com/documents/{code}.
+                  </div>
+                  <p>
+                    Tool: <code>set_website_access</code>. It switches on the
+                    <code>documents</code> module, Integr8's <code>website_files</code> grant and
+                    the company's own switch, and points shared-document links and QR codes at the
+                    company's site. A real company's address must be <code>https://</code>; the link
+                    pattern must be on that site and contain <code>{code}</code>.
+                  </p>
+                </div>
+              </li>
+              <li class="step">
+                <input type="checkbox" class="check" id="s9-2" aria-labelledby="t-s9-2" />
+                <div>
+                  <div class="step-head">
+                    <span class="tag ai">AI tool</span
+                    ><span class="title" id="t-s9-2"
+                      >Make the website key, straight into the website's settings</span
+                    >
+                  </div>
+                  <div class="prompt">
+                    create_website_key with envFile C:\Code\nile-delta-website\.env.local and label
+                    "Website".
+                  </div>
+                  <p>
+                    Tool: <code>create_website_key</code>. The key is written into the website's
+                    <code>.env.local</code> with the API address and is <b>never shown</b>, to you
+                    or to the AI. At most two keys live at a time;
+                    <code>revoke_website_key</code> stops one at once.
+                  </p>
+                  <div class="note warn">
+                    <strong>On the website's server only.</strong> The key goes into the hosting's
+                    secret settings (for example Vercel's Environment Variables), never into the
+                    browser or the repository.
+                  </div>
+                </div>
+              </li>
+              <li class="step">
+                <input type="checkbox" class="check" id="s9-3" aria-labelledby="t-s9-3" />
+                <div>
+                  <div class="step-head">
+                    <span class="tag ai">AI tool</span
+                    ><span class="title" id="t-s9-3"
+                      >Build the search page in the website's repository</span
+                    >
+                  </div>
+                  <div class="prompt">
+                    Open the website's repository. Read get_website_guide and get_website_example,
+                    then add the document search page (one box: the document number or code) and the
+                    /documents/[code] page. Check it with check_website_integration.
+                  </div>
+                  <p>
+                    Tools: <code>get_website_guide</code>, <code>get_website_api</code>,
+                    <code>get_website_example</code>, <code>check_website_integration</code>.
+                    Next.js App Router. The search answers one exact match or none: never a list,
+                    never by customer name.
+                  </p>
+                </div>
+              </li>
+              <li class="step">
+                <input type="checkbox" class="check" id="s9-4" aria-labelledby="t-s9-4" />
+                <div>
+                  <div class="step-head">
+                    <span class="tag ai">AI tool</span
+                    ><span class="title" id="t-s9-4">Prove it with the website's own request</span>
+                  </div>
+                  <div class="prompt">
+                    With call_website_api, look up a document the way the website's server will, and
+                    show me the answer.
+                  </div>
+                  <p>
+                    Tool: <code>call_website_api</code>. To have something to find, try the website
+                    first against a <b>test company</b> (<code>seed_shared_documents</code> makes
+                    sample documents there and its website may run on
+                    <code>http://localhost</code>), then switch the website's
+                    <code>.env.local</code> to the real company's key.
+                  </p>
+                  <div class="note">
+                    <strong>Real documents</strong> appear once the company's people share them from
+                    their app after publishing (Documents → Share).
+                  </div>
+                </div>
+              </li>
+            </ol>
+          </section>
+
+          <!-- ===================================================== 10 -->
+          <section class="stage" id="s10">
+            <div class="stage-head">
+              <div>
+                <div class="stage-num">Stage 10 · staff app, not the AI</div>
+                <h2>Build the company's own apps</h2>
+                <p class="why">
+                  Each company gets its own desktop and phone app with its name and icon. Building
+                  uses signing keys and costs build minutes, so the AI's session is refused here:
+                  you press the button. Publishing (stage 11) needs the desktop app to exist.
+                </p>
+              </div>
+              <div class="stage-tools">
+                <div class="bar stage-bar"><i></i></div>
+                <span class="count stage-count"></span>
+                <button class="btn" type="button" data-clear-stage>Clear</button>
+              </div>
+            </div>
+            <ol class="steps">
+              <li class="step">
+                <input type="checkbox" class="check" id="s10-1" aria-labelledby="t-s10-1" />
+                <div>
+                  <div class="step-head">
+                    <span class="tag staff">Staff app</span
+                    ><span class="title" id="t-s10-1">Choose how the phone app is published</span>
+                  </div>
+                  <p>
+                    Company page → <b>Phone app distribution</b>: <b>APK</b> (default) or
+                    <b>stores</b> (the company's Google Play and App Store accounts, a Play track,
+                    the App Store app number; store steps in the setup guide, Stage 8). Choose
+                    before the first build.
+                  </p>
+                </div>
+              </li>
+              <li class="step">
+                <input type="checkbox" class="check" id="s10-2" aria-labelledby="t-s10-2" />
+                <div>
+                  <div class="step-head">
+                    <span class="tag staff">Staff app</span
+                    ><span class="title" id="t-s10-2">Build apps for this company</span>
+                  </div>
+                  <p>
+                    Company page → <b>Website and apps</b> → <b>Build apps for this company</b> →
+                    Save. With <code>APP_BUILDS=github</code> the build starts at once; otherwise
+                    run <i>Build company apps</i> on GitHub (Actions) for this slug.
+                  </p>
+                </div>
+              </li>
+              <li class="step">
+                <input type="checkbox" class="check" id="s10-3" aria-labelledby="t-s10-3" />
+                <div>
+                  <div class="step-head">
+                    <span class="tag you">You</span
+                    ><span class="title" id="t-s10-3"
+                      >Wait for the release, then check the installers</span
+                    >
+                  </div>
+                  <p>
+                    The build takes a while. When it is done, the company page's
+                    <b>Installers</b> panel lists the desktop installer and the phone APK. Install
+                    the desktop app once yourself and see the company's name and icon.
+                  </p>
+                </div>
+              </li>
+            </ol>
+          </section>
+
+          <!-- ===================================================== 11 -->
+          <section class="stage" id="s11">
+            <div class="stage-head">
+              <div>
+                <div class="stage-num">Stage 11 · AI tool, then you</div>
+                <h2>Check everything, then publish</h2>
+                <p class="why">
+                  Publishing is final for the AI: it sends every invitation and ends the developer
+                  server's access at once, even in the middle of a session.
+                </p>
+              </div>
+              <div class="stage-tools">
+                <div class="bar stage-bar"><i></i></div>
+                <span class="count stage-count"></span>
+                <button class="btn" type="button" data-clear-stage>Clear</button>
+              </div>
+            </div>
+            <ol class="steps">
+              <li class="step">
+                <input type="checkbox" class="check" id="s11-1" aria-labelledby="t-s11-1" />
+                <div>
+                  <div class="step-head">
+                    <span class="tag ai">AI tool</span
+                    ><span class="title" id="t-s11-1">Ask for the setup checklist</span>
+                  </div>
+                  <div class="prompt">
+                    Call get_setup_checklist and walk me through anything still missing.
+                  </div>
+                  <p>
+                    Tool: <code>get_setup_checklist</code>: phase, website, tabs, modules on, forms,
+                    job types, the people waiting, and what is still to do.
+                  </p>
+                </div>
+              </li>
+              <li class="step">
+                <input type="checkbox" class="check" id="s11-2" aria-labelledby="t-s11-2" />
+                <div>
+                  <div class="step-head">
+                    <span class="tag you">You</span
+                    ><span class="title" id="t-s11-2">Click through it as the company</span>
+                  </div>
+                  <p>
+                    Staff app → <b>Work inside this company</b>: the look, the menu, the roles,
+                    every form and its PDF, the job types. Fix anything with the AI before
+                    publishing.
+                  </p>
+                </div>
+              </li>
+              <li class="step">
+                <input type="checkbox" class="check" id="s11-3" aria-labelledby="t-s11-3" />
+                <div>
+                  <div class="step-head">
+                    <span class="tag staff">Staff app</span
+                    ><span class="title" id="t-s11-3">Publish</span>
+                  </div>
+                  <p>
+                    Company page → <b>Setup</b> → a note for the audit log (optional) →
+                    <b>Publish</b>. Every waiting invitation is issued again with a fresh seven-day
+                    link and emailed; the panel says how many were sent and names any that failed.
+                  </p>
+                  <div class="note stop">
+                    <strong>Refused?</strong> <code>company_app_not_built</code> means stage 10 is
+                    not finished: the desktop app must exist before anybody is invited.
+                  </div>
+                </div>
+              </li>
+              <li class="step">
+                <input type="checkbox" class="check" id="s11-4" aria-labelledby="t-s11-4" />
+                <div>
+                  <div class="step-head">
+                    <span class="tag ai">AI tool</span
+                    ><span class="title" id="t-s11-4">Confirm the AI can no longer reach it</span>
+                  </div>
+                  <div class="prompt">
+                    List the companies you can reach. Is nile-delta still there?
+                  </div>
+                  <p>It must be gone; any call into it answers 403 <code>session_scope</code>.</p>
+                </div>
+              </li>
+            </ol>
+          </section>
+
+          <!-- ===================================================== 12 -->
+          <section class="stage" id="s12">
+            <div class="stage-head">
+              <div>
+                <div class="stage-num">Stage 12 · after publishing</div>
+                <h2>Hand it over, and later changes</h2>
+                <p class="why">
+                  The company is live. Its people sign in to its own apps; changes from now on are
+                  small and deliberate.
+                </p>
+              </div>
+              <div class="stage-tools">
+                <div class="bar stage-bar"><i></i></div>
+                <span class="count stage-count"></span>
+                <button class="btn" type="button" data-clear-stage>Clear</button>
+              </div>
+            </div>
+            <ol class="steps">
+              <li class="step">
+                <input type="checkbox" class="check" id="s12-1" aria-labelledby="t-s12-1" />
+                <div>
+                  <div class="step-head">
+                    <span class="tag company">Company</span
+                    ><span class="title" id="t-s12-1">The owner signs in</span>
+                  </div>
+                  <p>
+                    From the email: set a password, download the company's desktop app from the same
+                    page, sign in there. Tell them the Windows note: More info → Run anyway.
+                  </p>
+                </div>
+              </li>
+              <li class="step">
+                <input type="checkbox" class="check" id="s12-2" aria-labelledby="t-s12-2" />
+                <div>
+                  <div class="step-head">
+                    <span class="tag company">Company</span
+                    ><span class="title" id="t-s12-2">Engineers install the phone app</span>
+                  </div>
+                  <p>
+                    APK: send the file or its link from the company page → Installers. Stores: they
+                    install from the company's store listing.
+                  </p>
+                </div>
+              </li>
+              <li class="step">
+                <input type="checkbox" class="check" id="s12-3" aria-labelledby="t-s12-3" />
+                <div>
+                  <div class="step-head">
+                    <span class="tag company">Company</span
+                    ><span class="title" id="t-s12-3">Company roles go to the right people</span>
+                  </div>
+                  <p>
+                    Once they have joined: the owner, in People, gives each person noted in stage 8
+                    their company role.
+                  </p>
+                </div>
+              </li>
+              <li class="step">
+                <input type="checkbox" class="check" id="s12-4" aria-labelledby="t-s12-4" />
+                <div>
+                  <div class="step-head">
+                    <span class="tag company">Company</span
+                    ><span class="title" id="t-s12-4">One job end to end</span>
+                  </div>
+                  <p>
+                    The office adds a customer, a site and a job; an engineer finishes it on the
+                    phone in aeroplane mode with a photo and the form; it reaches the office once
+                    back online, and its PDF prints.
+                  </p>
+                </div>
+              </li>
+              <li class="step">
+                <input type="checkbox" class="check" id="s12-5" aria-labelledby="t-s12-5" />
+                <div>
+                  <div class="step-head">
+                    <span class="tag staff">Staff app</span
+                    ><span class="title" id="t-s12-5">Know how to change things later</span>
+                  </div>
+                  <ul>
+                    <li>
+                      <b>Reopen setup</b> (company page → Setup, a reason, 1 to 24 hours): the AI
+                      may again change its settings and look, modules and tabs, roles, job types,
+                      qualification types, deadline rules, forms and PDF templates, and nothing
+                      else: never customers, jobs, submissions, people, documents, website keys,
+                      money or HR. <b>Close setup now</b> ends it early.
+                    </li>
+                    <li>
+                      <b>Bigger rework</b>: make a <b>Test twin</b> (company page) and build there;
+                      copy finished forms back with Copy to another company.
+                    </li>
+                  </ul>
+                </div>
+              </li>
+            </ol>
+          </section>
+
+          <section class="stage" aria-label="What the AI can and cannot do">
+            <div class="stage-num">Reference</div>
+            <h2>What the developer MCP server may do, by phase</h2>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th></th>
+                    <th>In setup</th>
+                    <th>Published</th>
+                    <th>Reopened</th>
+                    <th>Test company</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Settings, look, modules, tabs</td>
+                    <td>yes</td>
+                    <td>no</td>
+                    <td>yes</td>
+                    <td>yes</td>
+                  </tr>
+                  <tr>
+                    <td>Roles, job types, forms, PDF templates</td>
+                    <td>yes</td>
+                    <td>no</td>
+                    <td>yes</td>
+                    <td>yes</td>
+                  </tr>
+                  <tr>
+                    <td>Add people</td>
+                    <td>yes (held)</td>
+                    <td>no</td>
+                    <td>no</td>
+                    <td>yes (outbox)</td>
+                  </tr>
+                  <tr>
+                    <td>Website key and access</td>
+                    <td>yes</td>
+                    <td>no</td>
+                    <td>no</td>
+                    <td>yes</td>
+                  </tr>
+                  <tr>
+                    <td>Customers, jobs, submissions, money, HR</td>
+                    <td>yes, but do not</td>
+                    <td>no</td>
+                    <td>no</td>
+                    <td>yes</td>
+                  </tr>
+                  <tr>
+                    <td>Build apps, publish, reopen</td>
+                    <td>never</td>
+                    <td>never</td>
+                    <td>never</td>
+                    <td>never</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="why">
+              Everything the AI does is audited under your staff account, with the reason it gives
+              for each call.
+            </p>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        Integr8 Plus 2.3.0 · <code>docs/mcp/company-setup.html</code> · Ticks are kept in this
+        browser only, per company name. The server setup itself is
+        <code>docs/deployment/setup-checklist.html</code>; the tools are described in
+        <code>docs/contributing/developer-tools.md</code>.
+      </div>
+    </footer>
+
+    <script src="company-setup.js"></script>
+  </body>
+</html>
