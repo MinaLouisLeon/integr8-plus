@@ -19,7 +19,7 @@
     "@integr8/forms-ai": "workspace:*",
     "@modelcontextprotocol/sdk": "1.32.2",
     "@napi-rs/keyring": "2.1.2",
-    "zod": "4.6.1"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@integr8/eslint-config": "workspace:*",
