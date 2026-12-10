@@ -319,13 +319,13 @@ _45 minutes per company_
 
 You create every company and make it ready before its owner arrives. Repeat this stage for each new company.
 
-- [ ] `app` **Onboard it**: Companies → Onboard a company: name, short name, plan, seats, the owner's email, its website (without one it cannot share documents, quote links or asset tags: they open only on its own site) and the menu tabs it gets. The owner's invitation waits until the company's own desktop app exists.
+- [ ] `app` **Onboard it**: Companies → Onboard a company: name, short name, plan, seats, the owner's email, its website (without one it cannot share documents, quote links or asset tags: they open only on its own site) and the menu tabs it gets. It starts in setup: the developer MCP server may help set it up, and its people's invitations are held until you publish it.
 - [ ] `app` **Switch on its modules**: the company's page → Features: only what it bought (`crm`, `sales`, `finance`, `ledger`, `inventory`, `purchasing`, `assets`, `hr`, `payroll`, `manufacturing`, `documents`). Leave `e_invoicing` off: it is test-only.
 - [ ] `app` **Work inside the company**: the company's page → Work inside this company → a reason → Start. A red banner shows you are acting as the company; Back to the dashboard leaves.
 - [ ] `app` **Give it its look**: Set-up → Company branding: logo, a square app icon of at least 512 × 512, colours and theme. The company's apps wear them.
 - [ ] `app` **Build its forms and job types**: rename the job types, build forms from the templates, attach them to job types and publish. PDF templates too, when Documents is on.
 - [ ] `app` **Switch its apps on**: Back to the dashboard → the company's page → Website and apps → Build apps for this company → Save. Then Stage 8.
-- [ ] `app` **Invite the owner**: once the company's release exists, the company's page → Invitations → Send invitation. The owner sets a password from the email, downloads the company's desktop app from the same page, and signs in there.
+- [ ] `app` **Publish it**: once the company's release exists, the company's page → Setup → Publish. Every held invitation is emailed and the developer MCP server can no longer reach it. The owner sets a password from the email, downloads the company's desktop app from the same page, and signs in there.
 - [ ] `app` **Optional: the assistant**: Website and apps → Assistant in desktop app and in mobile app. For AI answers the owner gives each person a share under People.
 
 ---
