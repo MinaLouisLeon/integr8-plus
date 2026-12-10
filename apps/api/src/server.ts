@@ -39,6 +39,7 @@ import type {
   RequestContext,
 } from './http/routes.js';
 import { assertWithinSessionScope } from './http/session-scope.js';
+import { openDuringReopen, setupReachOf } from './platform/setup-phase.js';
 import { captureException } from './observability/sentry.js';
 
 /**
@@ -274,7 +275,19 @@ export function buildServer(options: BuildServerOptions): FastifyInstance {
             // A seat from a session limited to test companies stays in the
             // company it acts in: no route that reaches beyond it.
             if (limited && route.crossTenant === true) {
-              throw await limitedSeatRefusal(context, route, principal);
+              throw await limitedSeatRefusal(context, route, principal, 'cross_tenant');
+            }
+            // And only while the company is reachable (P46): publishing ends a
+            // grant already in hand, and a reopened company is open for its
+            // setup routes only.
+            if (limited) {
+              const reach = await setupReachOf(principal.tenantId);
+              if (reach === 'none') {
+                throw await limitedSeatRefusal(context, route, principal, 'published');
+              }
+              if (reach === 'reopened' && !openDuringReopen(route)) {
+                throw await limitedSeatRefusal(context, route, principal, 'reopened');
+              }
             }
           }
 
@@ -557,6 +570,7 @@ async function limitedSeatRefusal(
   context: PublicRequestContext,
   route: AnyRoute,
   principal: Principal,
+  why: 'cross_tenant' | 'published' | 'reopened',
 ): Promise<ApiError> {
   const staff = principal.impersonatedBy;
   if (staff !== undefined) {
@@ -570,7 +584,7 @@ async function limitedSeatRefusal(
       targetKind: 'route',
       targetId: `${route.method.toUpperCase()} ${route.path}`,
       reason: null,
-      metadata: { scope: 'test_companies', why: 'cross_tenant', grantId: staff.gid },
+      metadata: { scope: 'test_companies', why, grantId: staff.gid },
       ipAddress: context.ipAddress,
       userAgent: context.userAgent,
       requestId: context.requestId,
@@ -579,7 +593,11 @@ async function limitedSeatRefusal(
   return new ApiError(
     403,
     'session_scope',
-    'This staff session is limited to test companies and may not use a route that reaches other companies.',
+    why === 'cross_tenant'
+      ? 'This staff session is limited to test companies and may not use a route that reaches other companies.'
+      : why === 'published'
+        ? 'This company has been published, so a staff session limited to test companies and companies in setup can no longer reach it.'
+        : 'This company is reopened for setup only: a staff session limited to test companies and companies in setup may use its setup routes and nothing else.',
   );
 }
 
