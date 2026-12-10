@@ -3,6 +3,7 @@ import { platformAiRoutes } from './ai.js';
 import { platformAuditRoutes } from './audit.js';
 import { platformAuthRoutes } from './auth.js';
 import { platformCompanyRoutes } from './companies.js';
+import { platformSetupPhaseRoutes } from './setup-phase.js';
 import { platformDownloadsRoutes } from './downloads.js';
 import { platformImpersonationRoutes } from './impersonation.js';
 import { platformLifecycleRoutes } from './lifecycle.js';
@@ -30,6 +31,7 @@ import { platformWebsiteKeyRoutes } from './website-keys.js';
 export const platformRoutes: AnyRoute[] = [
   ...platformAuthRoutes,
   ...platformCompanyRoutes,
+  ...platformSetupPhaseRoutes,
   ...platformImpersonationRoutes,
   ...platformTestCompanyRoutes,
   ...platformTestTwinRoutes,

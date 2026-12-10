@@ -9518,6 +9518,28 @@ export const en = {
         '“Open the next form” steps left out because their form is archived: {steps}.',
       storageProblem: 'The pictures were left out (logo, app icon and PDF templates): {problem}',
     },
+    setup: {
+      title: 'Setup',
+      inSetup:
+        'In setup. The developer MCP server may set this company up, and the people added to it are not invited yet.',
+      published: 'Published on {when}. The developer MCP server cannot reach it.',
+      held: 'Invitations waiting to be sent: {count}',
+      note: 'Note for the audit log (optional)',
+      publish: 'Publish',
+      publishing: 'Publishing…',
+      publishHint:
+        'Publishing sends every waiting invitation and ends the developer MCP server’s access. The company’s own desktop app must be built first.',
+      sent: 'Published. Invitations sent: {sent} of {count}.',
+      notSent: 'Not sent to {email}: {problem}',
+      openUntil:
+        'Reopened for setup until {when}: the developer MCP server may change its settings, roles, job types and forms, and nothing else.',
+      reason: 'Reason (what is being set up)',
+      hours: 'Hours',
+      reopen: 'Reopen setup',
+      reopening: 'Reopening…',
+      close: 'Close setup now',
+      closing: 'Closing…',
+    },
   },
 } as const;
 

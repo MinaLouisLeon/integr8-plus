@@ -1,4 +1,4 @@
-import { withTenant } from '@integr8/db';
+import { getPlatformDataSource, withTenant } from '@integr8/db';
 import { expireInvitation } from '@integr8/db/testing';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -10,9 +10,10 @@ import { type ApiHarness, type PlatformAdmin, startApi } from '../../../testing/
  * Inviting a company's owner when the company is ready, not when it is created.
  *
  * Integr8 creates a company, builds its forms, job types and look, and only
- * then invites its owner. So onboarding does not email by default, the
- * company's page lists the invitation, and staff can email it — or copy a
- * fresh link — whenever they choose, including after the first one expired.
+ * then invites its owner. Since P46 a new real company is in setup, its
+ * invitation is held (no email, no link) and publishing sends it; once
+ * published, staff can email an invitation again, or copy a fresh link,
+ * whenever they choose, including after the first one expired.
  */
 
 const WEB = 'https://app.test.integr8.example';
@@ -57,19 +58,33 @@ async function onboard(sendInvitation?: boolean): Promise<Onboarded & { owner: s
   return { ...json<Onboarded>(response), owner };
 }
 
-describe('onboarding', () => {
-  it('does not email the owner unless asked, and still hands back the link', async () => {
+/** A company that has left its setup phase, as most of these need (P46). */
+async function onboardPublished(): Promise<Onboarded & { owner: string }> {
+  const onboarded = await onboard();
+  await getPlatformDataSource().tenants.publish(onboarded.company.id);
+  return onboarded;
+}
+
+describe('onboarding (P46: a real company starts in setup)', () => {
+  it('holds the owner’s invitation: no email and no link, even when asked to send', async () => {
     const before = email.sent.length;
-    const onboarded = await onboard();
-    expect(onboarded.ownerInvitation.emailed).toBe(false);
-    expect(onboarded.ownerInvitation.acceptUrl).toContain(`${WEB}/accept-invitation`);
+    for (const sendInvitation of [undefined, true]) {
+      const onboarded = await onboard(sendInvitation);
+      expect(onboarded.ownerInvitation.emailed).toBe(false);
+      expect(onboarded.ownerInvitation.acceptUrl).toBeNull();
+    }
     expect(email.sent.length).toBe(before);
   });
 
-  it('emails the owner at once when asked', async () => {
-    const onboarded = await onboard(true);
-    expect(onboarded.ownerInvitation.emailed).toBe(true);
-    expect(email.lastTo(onboarded.owner)?.subject).toContain('Integr8 has invited you');
+  it('refuses the staff resend while the company is in setup', async () => {
+    const onboarded = await onboard();
+    const response = await api.call(admin.accessToken, {
+      method: 'POST',
+      url: `/v1/platform/companies/${onboarded.company.id}/invitations/${onboarded.ownerInvitation.id}/resend`,
+      payload: { sendEmail: false },
+    });
+    expect(response.statusCode, response.body).toBe(409);
+    expect(json<{ error: { code: string } }>(response).error.code).toBe('company_in_setup');
   });
 });
 
@@ -94,7 +109,7 @@ describe('the company page', () => {
 
 describe('sending it later', () => {
   it('emails a fresh invitation and withdraws the old one', async () => {
-    const onboarded = await onboard();
+    const onboarded = await onboardPublished();
     const response = await api.call(admin.accessToken, {
       method: 'POST',
       url: `/v1/platform/companies/${onboarded.company.id}/invitations/${onboarded.ownerInvitation.id}/resend`,
@@ -111,7 +126,7 @@ describe('sending it later', () => {
   });
 
   it('can hand back only a fresh link, sending nothing', async () => {
-    const onboarded = await onboard();
+    const onboarded = await onboardPublished();
     const before = email.sent.length;
     const response = await api.call(admin.accessToken, {
       method: 'POST',
@@ -126,7 +141,7 @@ describe('sending it later', () => {
   });
 
   it('revives an invitation that expired while the company was being set up', async () => {
-    const onboarded = await onboard();
+    const onboarded = await onboardPublished();
     await expireInvitation(onboarded.ownerInvitation.id);
 
     const detail = await api.call(admin.accessToken, {
@@ -189,27 +204,50 @@ describe('waiting for the company’s own desktop app (P42, D6)', () => {
     return json<{ companyApp: string }>(detail).companyApp;
   }
 
-  it('hands back no link at onboarding and refuses to email one', async () => {
+  it('publishes only once the app is built, sending every held invitation', async () => {
     const onboarded = await onboard();
-    expect(onboarded.ownerInvitation.acceptUrl).toBeNull();
+    const slug = json<{ slug: string }>(
+      await api.call(admin.accessToken, {
+        method: 'GET',
+        url: `/v1/platform/companies/${onboarded.company.id}`,
+      }),
+    ).slug;
+    const publish = () =>
+      api.call(admin.accessToken, {
+        method: 'POST',
+        url: `/v1/platform/companies/${onboarded.company.id}/publish`,
+        payload: { note: 'Ready for its owner' },
+      });
 
-    const slug = `inv-${randomUUID().slice(0, 8)}`;
-    const refused = await api.call(admin.accessToken, {
-      method: 'POST',
-      url: '/v1/platform/companies',
-      payload: {
-        slug,
-        name: 'Too Soon Ltd',
-        ownerEmail: `owner@${slug}.example`,
-        sendInvitation: true,
-      },
-    });
-    expect(refused.statusCode, refused.body).toBe(409);
-    expect(json<{ error: { code: string } }>(refused).error.code).toBe('company_app_not_built');
+    const tooSoon = await publish();
+    expect(tooSoon.statusCode, tooSoon.body).toBe(409);
+    expect(json<{ error: { code: string } }>(tooSoon).error.code).toBe('company_app_not_built');
+
+    await appsOn(onboarded.company.id);
+    releases.built.add(slug);
+    const published = await publish();
+    expect(published.statusCode, published.body).toBe(200);
+    const body = json<{
+      phase: string;
+      publishedAt: string | null;
+      invitations: { id: string; email: string; emailed: boolean }[];
+    }>(published);
+    expect(body.phase).toBe('published');
+    expect(body.publishedAt).not.toBeNull();
+    expect(body.invitations).toEqual([
+      expect.objectContaining({ email: onboarded.owner, emailed: true }),
+    ]);
+    // A fresh link: the held one was never sent.
+    expect(body.invitations[0]?.id).not.toBe(onboarded.ownerInvitation.id);
+    expect(email.lastTo(onboarded.owner)?.subject).toContain('Integr8 has invited you');
+
+    const again = await publish();
+    expect(again.statusCode).toBe(409);
+    expect(json<{ error: { code: string } }>(again).error.code).toBe('already_published');
   });
 
   it('refuses until the apps are on and built, then sends it', async () => {
-    const onboarded = await onboard();
+    const onboarded = await onboardPublished();
     const slug = json<{ slug: string }>(
       await api.call(admin.accessToken, {
         method: 'GET',

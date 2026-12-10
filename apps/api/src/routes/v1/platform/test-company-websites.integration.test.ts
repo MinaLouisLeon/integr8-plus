@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { getPlatformDataSource } from '@integr8/db';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { type ApiHarness, type PlatformAdmin, startApi } from '../../../testing/api-harness.js';
 
@@ -42,6 +43,8 @@ beforeAll(async () => {
   limitedNotManager = await api.platformAdmin('helper', { scope: 'test_companies' });
   testCompany = await onboarded(true);
   realCompany = await onboarded(false);
+  // Published: a real company in setup is reachable by design (P46).
+  await getPlatformDataSource().tenants.publish(realCompany);
 });
 
 afterAll(async () => {

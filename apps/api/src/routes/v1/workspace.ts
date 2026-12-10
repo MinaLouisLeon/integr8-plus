@@ -21,6 +21,7 @@ import {
 } from './schemas.js';
 import { customRoleBody, customRoleNames, customRoleOf } from './roles.js';
 import { assertCompanyAppReadyFor } from '../../platform/company-app-gate.js';
+import { invitationsHeld } from '../../platform/setup-phase.js';
 
 /**
  * Who I am, my devices, and the people in this company.
@@ -340,8 +341,13 @@ export const inviteMemberRoute = defineRoute({
       tenantId: context.principal.tenantId,
       plan: await planFor(context.principal.tenantId),
     });
-    // Nobody is invited before the company's own desktop app exists (P42, D6).
-    await assertCompanyAppReadyFor(context.principal.tenantId, context.services.appReleases);
+    // A company in setup keeps its invitations until it is published (P46),
+    // and its app is not needed until then. Otherwise nobody is invited before
+    // the company's own desktop app exists (P42, D6).
+    const held = await invitationsHeld(context.principal.tenantId);
+    if (!held) {
+      await assertCompanyAppReadyFor(context.principal.tenantId, context.services.appReleases);
+    }
 
     const { invitation, token } = await context.services.invitations.invite(context.principal, {
       email: body.email,
@@ -353,16 +359,18 @@ export const inviteMemberRoute = defineRoute({
     // sender existed — so every invitation made through the app was
     // undeliverable. The delivery cannot fail the request, because the
     // invitation is already real and rolling it back would be worse.
-    const delivery = await deliverInvitation({
-      sender: context.services.email,
-      config: context.config,
-      logger: context.logger,
-      tenantId: context.principal.tenantId,
-      email: invitation.email,
-      token,
-      invitedBy: await inviterName(context.principal),
-      expiresAt: invitation.expiresAt,
-    });
+    const delivery = held
+      ? { sent: false }
+      : await deliverInvitation({
+          sender: context.services.email,
+          config: context.config,
+          logger: context.logger,
+          tenantId: context.principal.tenantId,
+          email: invitation.email,
+          token,
+          invitedBy: await inviterName(context.principal),
+          expiresAt: invitation.expiresAt,
+        });
 
     // The token is deliberately absent from the response. It goes to the
     // invitee's mailbox and nowhere else: returning it here would let anyone
@@ -376,6 +384,7 @@ export const inviteMemberRoute = defineRoute({
         createdAt: iso(invitation.createdAt),
         expiresAt: iso(invitation.expiresAt),
         emailed: delivery.sent,
+        held,
       },
     };
   },

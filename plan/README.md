@@ -5,7 +5,7 @@ replaces the phase files written before 2.0.0 (P01–P41, in git history before
 the 2.0.0 docs commit). What is built is described in [`docs/`](../docs/README.md);
 this file holds only what is **not finished**: work in progress, the owner's
 open decisions and steps, and the phases not started. Phase numbers carry on
-from the old plan; P45 is the last used, so the next new phase is **P46**.
+from the old plan; P46 is the last used, so the next new phase is **P47**.
 
 ## What 2.0.0 is
 
@@ -45,6 +45,18 @@ as an installable program (`integr8-dev-mcp`, unsigned). Left:
 - [ ] Seeding a document printed from a submission, with the worker running.
 - [ ] The owner, on Windows: download from the staff app, install, connect Claude
       Code, sign in, and run the website workflow from the website's repository.
+
+### P46 Setup phase
+
+[P46](./2.1.0/P46-setup-phase.md): approved and built 2026-12-10 (migration 0024, branch `feat/setup-phase`). The developer MCP
+server sets up a **real** company (create, brand, company data, modules, roles,
+forms, pending members) while it is **in setup**; staff **publish** it from the
+staff app, which invites the members and ends the server's access; staff can
+reopen setup for a limited time with a reason (setup routes only). Left:
+
+- [ ] Run migration 0024 down and up, and the db and API integration suites, on a disposable Postgres.
+- [ ] Staff app: onboard, publish, reopen and close clicked through.
+- [ ] The developer MCP server onboards a company end to end on a local API.
 
 ### P44 Test twins
 

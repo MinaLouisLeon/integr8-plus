@@ -124,7 +124,7 @@ export const setCompanyFlagRoute = defineRoute({
   operationId: 'setCompanyFlag',
   summary: 'Turn a flag on or off for one company',
   description:
-    'Sending `null` removes the override, which is different from turning it off: the company goes back to whatever the default is, including when the default later changes. A staff session limited to test companies may set only `documents` and the `website_*` flags (403 `session_scope` otherwise).',
+    'Sending `null` removes the override, which is different from turning it off: the company goes back to whatever the default is, including when the default later changes. A staff session limited to test companies may set only `documents` and the `website_*` flags on a test company (403 `session_scope` otherwise), and any flag on a real company in setup (P46).',
   tags: ['platform'],
   security: 'platform',
   platformScopes: ['full', 'test_companies'],
@@ -139,7 +139,13 @@ export const setCompanyFlagRoute = defineRoute({
     403: { description: 'A limited staff session setting another flag (`session_scope`).' },
   },
   handler: async ({ params, body }, context) => {
-    if (context.platform.scope === 'test_companies' && !TEST_SESSION_FLAGS.has(params.key)) {
+    // On a real company in setup (P46) the session switches its modules as
+    // part of setting it up; on a test company only the website's flags.
+    if (
+      context.platform.scope === 'test_companies' &&
+      !TEST_SESSION_FLAGS.has(params.key) &&
+      (await getPlatformDataSource().tenants.findById(params.tenantId))?.isTest !== false
+    ) {
       throw await sessionScopeRefusal(
         context,
         { method: 'put', path: '/v1/platform/companies/:tenantId/flags/:key' },

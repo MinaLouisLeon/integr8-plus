@@ -38,7 +38,7 @@ describe('the route index', () => {
       'full',
       'test_companies',
     ]);
-    expect(routes.find({ operationId: 'onboardCompany' })?.platformScopes).toBeNull();
+    expect(routes.find({ operationId: 'publishCompany' })?.platformScopes).toBeNull();
   });
 });
 

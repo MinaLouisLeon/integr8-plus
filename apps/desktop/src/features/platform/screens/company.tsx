@@ -39,6 +39,7 @@ import { openCompany, platformClient } from '~/features/platform/session';
 import { planLabel } from '~/lib/plans';
 import { CompanyInstallersPanel, PhoneDistributionPanel } from './company-phone-apps';
 import { WebsiteKeysPanel } from './website-keys';
+import { SetupPanel } from './company-setup';
 
 /** Whether the company's people have an app to sign in to, as the API reports it (P42). */
 type CompanyAppReadiness = 'ready' | 'apps_off' | 'not_built' | 'unavailable';
@@ -125,6 +126,17 @@ export function CompanyRoute() {
         </dl>
       </Panel>
 
+      {detail.isTest || detail.status === 'cancelled' ? null : (
+        <SetupPanel
+          tenantId={tenantId}
+          facts={{
+            phase: detail.phase,
+            publishedAt: detail.publishedAt,
+            setupOpenUntil: detail.setupOpenUntil,
+            heldInvitations: detail.invitations.length,
+          }}
+        />
+      )}
       <PlanPanel tenantId={tenantId} plan={detail.plan} seats={detail.seats} />
       <InvitationsPanel
         tenantId={tenantId}

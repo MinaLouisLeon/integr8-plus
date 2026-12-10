@@ -42,7 +42,7 @@ checks them with `--check-assets`); it needs `form-renderer-dom`, `i18n` and
 `tokens` built first. Its strings are `formsAiWindow.*`. Release builds come from
 `build-release-artifacts.yml`.
 
-## The developer MCP server (45 tools)
+## The developer MCP server (50 tools)
 
 Lets an AI tool in this repository try a feature on a running API as the people
 of a **test company**: find a route, call it as an engineer or the owner, read
@@ -53,9 +53,10 @@ the only app-to-app imports allowed), so a developer connects one server. It run
 from this repository or as an installed program (below); never offered to
 companies.
 
-Three rules, enforced by the API rather than the tool: **test companies only**
-(a staff session with `scope: "test_companies"`,
-[platform/](../platform/README.md#signing-in)); **no secrets reach the AI** (you
+Three rules, enforced by the API rather than the tool: **test companies, and
+real companies in their setup phase, only** (a staff session with
+`scope: "test_companies"`, [platform/](../platform/README.md#signing-in) and
+[the setup phase](../platform/README.md#the-setup-phase-p46)); **no secrets reach the AI** (you
 type the password and code in a terminal, the session lives in the keychain
 through `@napi-rs/keyring`, the trace hides tokens, codes and signed links, and
 its folder is `0700`); **everything is audited** under your staff account, every
@@ -75,19 +76,32 @@ database (`APP_ENV` development or test) and signs in a tool account with a
 limited session. Use a separate staff account for it on real servers; test
 companies there are made by the seeder on the machine.
 
-| Tools                                                                                | Do                                                                                                                                                |
-| ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `status`, `list_test_companies`, `create_test_company`, `use_company`                | Which API and session; pick or make a test company (local mode)                                                                                   |
-| `find_route`, `get_route`, `call_api`, `get_trace`                                   | Search the OpenAPI document (with who may call each route); call as a member, or as a visitor for the test company's public route; read the trace |
-| `get_audit`, `read_outbox`                                                           | What a call changed; the mail and push the company would have sent                                                                                |
-| `import_form_package`, `submit_form`                                                 | Put a `.integr8form` into the company (publish optional; refuses anything but a `.integr8form` ZIP); fill and submit as a member                  |
-| `list_change_requests`, `get_change_request`, `hand_over_change_request`             | Read `plan/requests/`; copy a recorded request there and add its row                                                                              |
-| `create_website_key`, `write_website_env`, `list_website_keys`, `revoke_website_key` | A test company's website key (P43): made, kept here, written into the website's `.env.local`, never shown                                         |
-| `set_website_access`, `call_website_api`, `seed_shared_documents`                    | Switch website access on and point links at `http://localhost:<port>`; call `/v1/website` with the key; make shared documents to find             |
-| the 23 Forms for AI tools                                                            | As above; `list_draft_change_requests` and `get_draft_change_request` are Forms for AI's own two renamed                                          |
+| Tools                                                                                      | Do                                                                                                                                                           |
+| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `status`, `list_test_companies`, `create_test_company`, `use_company`                      | Which API and session; pick or make a test company (local mode)                                                                                              |
+| `find_route`, `get_route`, `call_api`, `get_trace`                                         | Search the OpenAPI document (with who may call each route); call as a member, or as a visitor for the test company's public route; read the trace            |
+| `get_audit`, `read_outbox`                                                                 | What a call changed; the mail and push the company would have sent                                                                                           |
+| `import_form_package`, `submit_form`                                                       | Put a `.integr8form` into the company (publish optional; refuses anything but a `.integr8form` ZIP); fill and submit as a member                             |
+| `list_change_requests`, `get_change_request`, `hand_over_change_request`                   | Read `plan/requests/`; copy a recorded request there and add its row                                                                                         |
+| `create_website_key`, `write_website_env`, `list_website_keys`, `revoke_website_key`       | A test company's website key (P43): made, kept here, written into the website's `.env.local`, never shown                                                    |
+| `set_website_access`, `call_website_api`, `seed_shared_documents`                          | Switch website access on and point links at `http://localhost:<port>`; call `/v1/website` with the key; make shared documents to find                        |
+| `create_company`, `set_company_setup`, `set_branding`, `add_member`, `get_setup_checklist` | Make a REAL company in setup (P46); its tabs, modules, website and assistant; logo, app icon and colours; its people (held until published); what is missing |
+| the 23 Forms for AI tools                                                                  | As above; `list_draft_change_requests` and `get_draft_change_request` are Forms for AI's own two renamed                                                     |
 
-**Building for a real company: use its test twin (P44).** The server never
-reaches a real company. Instead a super admin makes the company's twin in the
+**Setting up a new real company (P46).** The whole procedure, step by step with
+prompts to give the AI, is [`docs/mcp/company-setup.html`](../mcp/company-setup.html). A company the server creates with
+`create_company`, or that staff onboard, is in its **setup phase** until a super
+admin presses **Publish** on the staff app's company page: until then the server
+may set it up fully (`set_company_setup`; `call_api` as "company" for branding
+with `PATCH /v1/settings`, roles, job types and forms; `import_form_package`;
+`add_member`), and its invitations are held. Publishing emails them and ends the
+server's access, even mid-session. Staff may reopen a published company for 1 to
+24 hours with a reason; the server then reaches only its settings, roles, job
+types, qualification types, deadline rules, forms and PDF templates. The server
+never publishes, and the listing marks every real company `REAL`.
+
+**Building for a published real company: use its test twin (P44).** The server
+never reaches a published company outside a reopen. Instead a super admin makes the company's twin in the
 staff app (company page → **Test twin**,
 [platform/](../platform/README.md#test-twins-p44)): a new test company,
 `<slug>-twin`, with the real company's settings, branding, modules, roles, job

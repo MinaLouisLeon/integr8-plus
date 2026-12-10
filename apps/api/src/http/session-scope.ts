@@ -1,5 +1,6 @@
 import type { PlatformSessionScope } from '@integr8/core';
 import { getPlatformDataSource } from '@integr8/db';
+import { REOPEN_PLATFORM_ROUTES, setupReach } from '../platform/setup-phase.js';
 import { recordPlatformAction } from '../routes/v1/platform/audit.js';
 import { ApiError } from './errors.js';
 import type { AnyRoute, PlatformRequestContext } from './routes.js';
@@ -14,6 +15,9 @@ import type { AnyRoute, PlatformRequestContext } from './routes.js';
  * `session_scope`, and the refusal is written to the platform audit log, so
  * a tool that tried is on record. The check is the API's, not the tool's:
  * the tool cannot be trusted to keep its own rules.
+ *
+ * Since P46 a real company in its setup phase, or reopened for setup by
+ * staff, is reachable too (`platform/setup-phase.ts`); a published one is not.
  */
 
 /** The scope a route allows when it says nothing: the dashboard's. */
@@ -58,7 +62,7 @@ export async function sessionScopeRefusal(
     why === 'route'
       ? 'This staff session is limited to test companies and may not use this route.'
       : why === 'company'
-        ? 'This staff session is limited to test companies, and this company is not one.'
+        ? 'This staff session is limited to test companies and companies in setup, and this company is neither.'
         : `This staff session is limited to test companies and may not change ${detail ?? 'this'}.`,
   );
 }
@@ -80,7 +84,14 @@ export async function assertWithinSessionScope(
     return;
   }
   const tenant = await getPlatformDataSource().tenants.findById(tenantId);
-  if (tenant?.isTest !== true) {
+  const reach = setupReach(tenant);
+  if (
+    reach === 'reopened' &&
+    !REOPEN_PLATFORM_ROUTES.has(`${route.method.toUpperCase()} ${route.path}`)
+  ) {
+    throw await sessionScopeRefusal(context, route, 'company', tenant?.id ?? null);
+  }
+  if (reach === 'none') {
     // A company that does not exist is refused the same way, so the answer
     // does not say which real companies exist.
     throw await sessionScopeRefusal(

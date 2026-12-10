@@ -32,6 +32,10 @@ const OPEN_TO_TEST_COMPANY_SESSIONS = [
   'POST /v1/platform/auth/sign-out',
   'POST /v1/platform/companies/:tenantId/impersonate',
   'POST /v1/platform/companies/:tenantId/impersonate/:grantId/end',
+  // P46: the developer MCP server onboards a real company (it starts in setup)
+  // and chooses its tabs while it is in setup.
+  'POST /v1/platform/companies',
+  'PUT /v1/platform/companies/:tenantId/tabs',
 ];
 
 const routes = allRoutes(loadApiConfig({}));

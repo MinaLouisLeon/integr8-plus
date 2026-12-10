@@ -7,7 +7,7 @@ the end of any piece of work that changes one of them, and date each section.
 
 ## Snapshot (2026-11-01, after the form builder and PDF builder round)
 
-- **Version:** root `package.json` is **2.2.1** (2026-11-27, branch `feat/vps-edge` from `dev`: the shared front proxy `vps-edge`, an `edge` container, no published ports; no migration). Before it, **2.2.0** (2026-11-26, branch `feat/installers-and-phone-stores` from `feat/remove-marketing-pages`: no home or download page, P45 and migration 0023). Before it, **2.1.0** (2026-11-20, branch `feat/test-twin` from `dev`: carries P42–P44, the security audit fixes and migrations 0020–0022; no migration of its own). Before it, **2.0.0** (2026-11-14, branch `ccr-c6dc87d8-3hlhaw` from `dev`: P41's clean database restart, see Decisions). Before that, **1.4.0** (2026-11-10, branch `ccr-56fb45d1-5mq6bt`: carries the AI tooling stage P37–P39 and migration 0077; history below starts at 1.3.1). 1.3.0 reached `main` (PR #148) but its
+- **Version:** root `package.json` is **2.3.0** (2026-12-10, branch `feat/setup-phase` from `main`, PR #234 into `dev`: P46, the setup phase, migration 0024, the developer server's company-setup tools and `docs/mcp/company-setup.html`). Before it, **2.2.1** (2026-11-27, branch `feat/vps-edge` from `dev`: the shared front proxy `vps-edge`, an `edge` container, no published ports; no migration). Before it, **2.2.0** (2026-11-26, branch `feat/installers-and-phone-stores` from `feat/remove-marketing-pages`: no home or download page, P45 and migration 0023). Before it, **2.1.0** (2026-11-20, branch `feat/test-twin` from `dev`: carries P42–P44, the security audit fixes and migrations 0020–0022; no migration of its own). Before it, **2.0.0** (2026-11-14, branch `ccr-c6dc87d8-3hlhaw` from `dev`: P41's clean database restart, see Decisions). Before that, **1.4.0** (2026-11-10, branch `ccr-56fb45d1-5mq6bt`: carries the AI tooling stage P37–P39 and migration 0077; history below starts at 1.3.1). 1.3.0 reached `main` (PR #148) but its
   release never published: the publish job attached the secret scan's report folder
   (`dist/work`) and failed, so there is no v1.3.0 tag. The owner bumped `main` to 1.3.1 on
   GitHub (PR #151, `package.json` only, which failed `app-info.test.ts`); branch
@@ -26,7 +26,7 @@ the end of any piece of work that changes one of them, and date each section.
   `apps/api/src/app-info.ts` has a copy a test keeps equal. A version bump must also change
   every place listed under "Places that state the version".
 - **Migrations (2.0.0):** a new baseline, **0001_foundation … 0019_assistant**, one per module (P41),
-  then **0020_desktop_only** (P42, unreleased, branch `ccr-982c2137-h4as2m`), **0021_test_company_localhost** (P43, unreleased, branch `ccr-3cd2290c-d9znqu`), **0022_definer_functions_closed** (SEC-002, branch `ccr-87dc93be-pye3tx`) and **0023_phone_stores** (P45, unreleased, branch `feat/remove-marketing-pages`); the next one is **0024**. A 1.x database is refused (`before-baseline`) and is created again (setup guide
+  then **0020_desktop_only** (P42, unreleased, branch `ccr-982c2137-h4as2m`), **0021_test_company_localhost** (P43, unreleased, branch `ccr-3cd2290c-d9znqu`), **0022_definer_functions_closed** (SEC-002, branch `ccr-87dc93be-pye3tx`), **0023_phone_stores** (P45, unreleased, branch `feat/remove-marketing-pages`) and **0024_setup_phase** (P46, branch `feat/setup-phase`); the next one is **0025**. A 1.x database is refused (`before-baseline`) and is created again (setup guide
   Stage 11 part AJ). **Before 2.0.0** (history): `packages/db/migrations` reached **0079** (0079 `form_actions`, P40, unreleased,
   branch `ccr-916cc1b1-6sp5my`; 0078 `accountant_role`, unreleased, merged into `dev` in PR #188; 0077 `test_companies`, P38, unreleased, branch
   `ccr-56fb45d1-5mq6bt`). Before that it reached **0076** (0075 merged into `dev`, released
@@ -579,6 +579,24 @@ the end of any piece of work that changes one of them, and date each section.
   requests set the connection address and send no `X-Forwarded-For`), the stack's own
   `compose.yml` started for real (it needs the full secrets). Released as 2.2.1 (every place that states
   the version bumped together; `app-info.test.ts` holds the API's copy equal to `package.json`).
+- **The setup phase, P46 (2026-12-10, branch `feat/setup-phase` from `main`, uncommitted when
+  written; migration 0024), as the owner chose it (D1–D7, all approved):** the developer MCP server
+  may now reach a **real** company while it is **in setup** (`tenants.phase`); staff **Publish** it
+  from the staff app (company page → Setup, full session only), which reissues and emails every
+  invitation held during setup and ends the server's access at once (the API checks the phase on
+  every request, `apps/api/src/platform/setup-phase.ts`). Staff may **reopen** a published company
+  for 1–24 hours with a reason; the server then reaches only the routes in `REOPEN_ROUTES`
+  (settings and branding, roles, job types, qualification types, deadline rules, forms, PDF
+  templates). Every company onboarded since starts in setup; those before 0024 are published; test
+  companies are never published. Members in setup are ordinary invitations, held (`held: true`;
+  staff resend 409 `company_in_setup`). The limited session's scope keeps the name
+  `test_companies`. New server tools: `create_company`, `set_company_setup`, `add_member`,
+  `get_setup_checklist`, and `set_branding` (logo and icon uploads, colours; 50 tools). The step-by-step
+  guide for setting a company up with an AI tool is `docs/mcp/company-setup.html` (+ `.css`, `.js`);
+  keep it in step with the tools. Run here: API, dev-mcp, desktop platform and i18n unit tests,
+  typechecks, lint, `guide:check`. Not run: migration 0024 on a database, the integration suites
+  (a non-test company onboarded through the route now starts in setup, so an integration test that
+  onboards and then invites may need publishing first), a click-through of the Setup panel.
 - **The demo seeder goes through the API**, in-process with Fastify's `inject`, as the
   company's own people (plus a staff impersonation for staff-only setup). Direct inserts
   were rejected: they skip numbering, stock, ledger postings and audit, and produce data

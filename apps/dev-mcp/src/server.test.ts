@@ -210,17 +210,22 @@ describe('the developer tools', () => {
     expect(names.filter((name) => /log_?in|sign_?in|token|password/u.test(name))).toEqual([]);
     expect(names).toEqual(
       expect.arrayContaining([
+        'add_member',
         'call_api',
+        'create_company',
         'create_test_company',
         'find_route',
         'get_audit',
         'get_change_request',
         'get_route',
+        'get_setup_checklist',
         'get_trace',
         'import_form_package',
         'list_change_requests',
         'list_test_companies',
         'read_outbox',
+        'set_branding',
+        'set_company_setup',
         'status',
         'submit_form',
         'use_company',

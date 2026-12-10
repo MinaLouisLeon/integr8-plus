@@ -207,6 +207,11 @@ export const invitationSchema = z.object({
    * it arrived, which is what this API did before there was any sender at all.
    */
   emailed: z.boolean().nullable().default(null),
+  /**
+   * Held until the company is published (P46): it was made while the company
+   * is in setup, so it is neither emailed nor linked yet. Absent on a list.
+   */
+  held: z.boolean().optional(),
 });
 
 /** One installer file of an app's release, as `@integr8/releases` lists it. */
