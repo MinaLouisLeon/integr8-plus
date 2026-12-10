@@ -131,7 +131,15 @@ export interface TenantsTable {
    * reach. Written by the insert; a trigger refuses any later change.
    */
   is_test: Generated<boolean>;
+  /** Setup or in use (0024, P46); test companies are always `setup`. */
+  phase: Generated<TenantPhase>;
+  published_at: Date | null;
+  /** A published company reopened for setup until this moment (P46). */
+  setup_open_until: Date | null;
 }
+
+export const TENANT_PHASES = ['setup', 'published'] as const;
+export type TenantPhase = (typeof TENANT_PHASES)[number];
 
 export const TENANT_PLANS = ['trial', 'starter', 'standard', 'enterprise'] as const;
 export type TenantPlan = (typeof TENANT_PLANS)[number];

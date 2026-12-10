@@ -119,7 +119,7 @@ async function generateCompany(client: pg.Client, plan: CompanyPlan): Promise<vo
   const { f, years } = plan;
   const tenant = (
     await client.query<{ id: string }>(
-      `insert into tenants (slug, name, plan, is_test) values ($1, $2, 'standard', true) returning id`,
+      `insert into tenants (slug, name, plan, is_test, phase) values ($1, $2, 'standard', true, 'setup') returning id`,
       [plan.slug, `Volume company ${plan.slug}`],
     )
   ).rows[0]?.id;

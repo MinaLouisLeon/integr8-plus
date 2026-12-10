@@ -233,6 +233,7 @@ export {
   PLATFORM_TABLES,
   TENANT_ROLES,
   TENANT_SCOPED_TABLES,
+  TENANT_PHASES,
   TENANT_STATUSES,
   tenantStatusSchema,
   type AuditActorKind,
@@ -240,6 +241,7 @@ export {
   type PlatformTable,
   type TenantRole,
   type TenantScopedTable,
+  type TenantPhase,
   type TenantStatus,
 } from './schema.js';
 
