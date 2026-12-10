@@ -29,6 +29,7 @@ import {
 import { assertMayGiveRole, customRoleBody, customRoleNames } from './roles.js';
 import { inviterName } from './workspace.js';
 import { assertCompanyAppReadyFor } from '../../platform/company-app-gate.js';
+import { invitationsHeld } from '../../platform/setup-phase.js';
 
 /**
  * Managing the people already here (P18).
@@ -198,8 +199,12 @@ export const resendInvitationRoute = defineRoute({
   handler: async ({ params }, context) => {
     const tenantId = context.principal.tenantId;
     const actor = toUserId(context.principal.userId);
-    // Nobody is invited before the company's own desktop app exists (P42, D6).
-    await assertCompanyAppReadyFor(tenantId, context.services.appReleases);
+    // Held while the company is in setup (P46); otherwise nobody is invited
+    // before the company's own desktop app exists (P42, D6).
+    const held = await invitationsHeld(tenantId);
+    if (!held) {
+      await assertCompanyAppReadyFor(tenantId, context.services.appReleases);
+    }
 
     const reissued = await withTenant(tenantId, async (tx) => {
       const pending = (await tx.invitations.listPending()).find(
@@ -227,16 +232,18 @@ export const resendInvitationRoute = defineRoute({
       throw notFound('No pending invitation with that id');
     }
 
-    const delivery = await deliverInvitation({
-      sender: context.services.email,
-      config: context.config,
-      logger: context.logger,
-      tenantId,
-      email: reissued.invitation.email,
-      token: reissued.token,
-      invitedBy: await inviterName(context.principal),
-      expiresAt: reissued.invitation.expiresAt,
-    });
+    const delivery = held
+      ? { sent: false }
+      : await deliverInvitation({
+          sender: context.services.email,
+          config: context.config,
+          logger: context.logger,
+          tenantId,
+          email: reissued.invitation.email,
+          token: reissued.token,
+          invitedBy: await inviterName(context.principal),
+          expiresAt: reissued.invitation.expiresAt,
+        });
 
     return {
       status: 200,
@@ -247,6 +254,7 @@ export const resendInvitationRoute = defineRoute({
         createdAt: iso(reissued.invitation.createdAt),
         expiresAt: iso(reissued.invitation.expiresAt),
         emailed: delivery.sent,
+        held,
       },
     };
   },

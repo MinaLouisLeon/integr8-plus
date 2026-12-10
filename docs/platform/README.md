@@ -83,8 +83,46 @@ company's People screen) is refused with 409 `company_app_not_built` (503
 `releases_unavailable` when GitHub cannot be asked). The company page says which
 it is (`companyApp`). A test company is never held, and neither is a deployment
 with `APP_RELEASES=off` (development only). So the order is: onboard, build the
-forms and the look, **Build apps**, wait for the release, then send. Resending
+forms and the look, **Build apps**, wait for the release, then **Publish** (P46,
+below), which sends the invitations held while the company was in setup. Resending
 makes a fresh link and the old one stops working.
+
+### The setup phase (P46)
+
+Every company onboarded from the staff app (or by the developer MCP server)
+starts **in setup** (`tenants.phase = 'setup'`, migration 0024); every company
+that existed before 0024 started **published**. While a company is in setup:
+
+- the developer MCP server's limited staff session may reach it like a test
+  company: create it (`POST /v1/platform/companies` is open to that session),
+  choose its tabs and modules, its website and assistant switches, act as the
+  company for branding, roles, job types and forms, and add its people;
+- its invitations are **held**: made, but neither emailed nor linked (the
+  invite and resend answers say `held: true`), and the staff resend is refused
+  with 409 `company_in_setup`, so nobody signs in to an unfinished company; the
+  company's desktop app is not needed yet.
+
+**Publish** (company page → Setup, `POST /v1/platform/companies/{id}/publish`,
+full staff session only, an optional note) needs the company's own desktop app
+(409 `company_app_not_built`), issues every held invitation again with a fresh
+seven-day link and emails it, and ends the developer server's access at once,
+including a grant it already holds (the API checks the company's phase on every
+request). It is written to the platform audit log and the company's own
+(`tenant.published`). A test company is never published (409
+`test_company_never_published`).
+
+**Reopen setup** (`POST …/setup/reopen`, a reason of at least 10 characters, 1
+to 24 hours, 8 by default) lets the developer server back into a published
+company until `setup_open_until`, but only on the setup routes pinned in
+`REOPEN_ROUTES` (`apps/api/src/platform/setup-phase.ts`): company settings and
+branding (with picture uploads), roles, job types, qualification types,
+deadline rules, forms and PDF templates; on the staff side
+`REOPEN_PLATFORM_ROUTES`: reading the company, acting as it, its modules, tabs
+and assistant switches (not its website keys). Never customers, jobs, submissions, members, documents, money, stock,
+assets, HR or the audit log (403 `session_scope`). **Close setup now**
+(`POST …/setup/close`) ends it early. Both are audited in both logs
+(`tenant.setup_reopened`, `tenant.setup_closed`). The company directory shows
+`phase`, `publishedAt` and `setupOpenUntil`.
 
 Also on the company page: modules and tabs, branding is set from the desktop app
 (staff, acting as the company), the document link pattern, "Show the company name

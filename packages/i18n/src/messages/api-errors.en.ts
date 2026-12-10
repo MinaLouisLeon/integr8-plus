@@ -187,6 +187,11 @@ export const apiErrorsEn = {
   website_missing:
     'This company has no website set, so its website key serves nothing. Ask Integr8.',
   test_company_no_apps: 'A test company has no phone or desktop apps.',
+  test_company_never_published: 'A test company is never published.',
+  already_published: 'This company is published already.',
+  still_in_setup: 'This company is still in setup. Publish it instead.',
+  company_in_setup:
+    'This company is still in setup. Its invitations are sent when it is published.',
   unknown_tab: 'One of these is not a tab that can be switched. Reload the page and try again.',
   document_not_ready: 'The PDF is not ready yet. Wait a moment and try again.',
   document_template_archived: 'This template is archived. Choose another one.',

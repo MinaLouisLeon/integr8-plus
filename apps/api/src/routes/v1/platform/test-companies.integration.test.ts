@@ -45,6 +45,9 @@ beforeAll(async () => {
   limited = await api.platformAdmin('developer', { scope: 'test_companies' });
   testCompany = await onboard(true);
   realCompany = await onboard(false);
+  // A real company in setup is reachable by design (P46); these prove a
+  // published one is not.
+  await getPlatformDataSource().tenants.publish(realCompany);
 });
 
 afterAll(async () => {
@@ -84,12 +87,16 @@ describe('a session limited to test companies', () => {
     limited = { ...limited, accessToken: tokens.accessToken, refreshToken: tokens.refreshToken };
   });
 
-  it('lists test companies only', async () => {
+  it('lists test companies and companies in setup, never a published one', async () => {
     const list = JSON.parse(
       (await api.call(limited.accessToken, { method: 'GET', url: '/v1/platform/companies' })).body,
-    ) as { items: { id: string; isTest: boolean }[] };
+    ) as { items: { id: string; isTest: boolean; phase: string; setupOpenUntil: string | null }[] };
     expect(list.items.length).toBeGreaterThan(0);
-    expect(list.items.every((company) => company.isTest)).toBe(true);
+    expect(
+      list.items.every(
+        (company) => company.isTest || company.phase === 'setup' || company.setupOpenUntil !== null,
+      ),
+    ).toBe(true);
     expect(list.items.map((company) => company.id)).toContain(testCompany);
     expect(list.items.map((company) => company.id)).not.toContain(realCompany);
   });

@@ -1,0 +1,136 @@
+import { getPlatformDataSource, type Tenant } from '@integr8/db';
+
+/**
+ * How far a staff session limited to test companies (the developer MCP
+ * server, P38) may reach into a company, by the company's setup phase (P46).
+ *
+ * - `test`: a test company, as before: everything the session may do.
+ * - `setup`: a real company still being set up. It has no people signed in
+ *   and no business of its own yet, so the session may set it up fully.
+ * - `reopened`: a published company that staff reopened for setup, with a
+ *   reason, until `setup_open_until`. It has real business records by now, and
+ *   whatever the AI tool reads goes to its model provider, so only the setup
+ *   routes are open (`openDuringReopen`).
+ * - `none`: a published company: refused, like any real company before P46.
+ *
+ * Checked by the API on every request, not when a grant is made, so
+ * publishing or the end of a reopen takes effect at once on a grant already
+ * in hand.
+ */
+export type SetupReach = 'test' | 'setup' | 'reopened' | 'none';
+
+export function setupReach(
+  tenant: Pick<Tenant, 'isTest' | 'phase' | 'setupOpenUntil' | 'deletedAt'> | undefined,
+  now: Date = new Date(),
+): SetupReach {
+  if (tenant?.deletedAt !== null) {
+    return 'none';
+  }
+  if (tenant.isTest) {
+    return 'test';
+  }
+  if (tenant.phase === 'setup') {
+    return 'setup';
+  }
+  if (tenant.setupOpenUntil !== null && tenant.setupOpenUntil.getTime() > now.getTime()) {
+    return 'reopened';
+  }
+  return 'none';
+}
+
+export async function setupReachOf(tenantId: string, now: Date = new Date()): Promise<SetupReach> {
+  return setupReach(await getPlatformDataSource().tenants.findById(tenantId), now);
+}
+
+/** The longest a published company may be reopened for, in hours. */
+export const MAX_REOPEN_HOURS = 24;
+export const DEFAULT_REOPEN_HOURS = 8;
+
+/**
+ * The company routes open to the developer MCP server while a published
+ * company is reopened for setup (P46 D3), by method and path: its settings and
+ * look, its roles, its job types, qualification types and deadline rules, and
+ * its forms with their PDF templates. Nothing here reads a customer, a job, a
+ * submission, money, stock, an asset, a person (their qualifications, HR
+ * record or membership) or the audit log.
+ *
+ * A list rather than a rule on permissions on purpose: `form.read` also opens
+ * submissions, and `qualification.read` people's certificates. A new route
+ * stays closed until somebody adds it here; `setup-phase.test.ts` pins it.
+ */
+export const REOPEN_ROUTES: ReadonlySet<string> = new Set([
+  'GET /v1/settings',
+  'PATCH /v1/settings',
+  // Uploading a new logo or app icon for it; reading files stays closed.
+  'POST /v1/media',
+  'POST /v1/media/:mediaId/complete',
+  'GET /v1/roles',
+  'GET /v1/roles/catalogue',
+  'POST /v1/roles',
+  'PUT /v1/roles/:roleId',
+  'POST /v1/roles/:roleId/archive',
+  'GET /v1/job-types',
+  'GET /v1/job-types/:jobTypeId',
+  'POST /v1/job-types',
+  'PATCH /v1/job-types/:jobTypeId',
+  'PUT /v1/job-types/:jobTypeId/qualifications',
+  'GET /v1/qualification-types',
+  'POST /v1/qualification-types',
+  'PATCH /v1/qualification-types/:qualificationTypeId',
+  'PATCH /v1/qualification-settings',
+  'GET /v1/deadline-rules',
+  'PUT /v1/deadline-rules',
+  'GET /v1/form-templates',
+  'GET /v1/form-templates/:key',
+  'POST /v1/form-templates/:key/clone',
+  'GET /v1/forms',
+  'POST /v1/forms',
+  'POST /v1/forms/import',
+  'GET /v1/forms/:formId',
+  'PATCH /v1/forms/:formId',
+  'POST /v1/forms/:formId/clone',
+  'GET /v1/forms/:formId/export',
+  'GET /v1/forms/:formId/versions',
+  'GET /v1/forms/:formId/versions/:versionId',
+  'PUT /v1/forms/:formId/draft',
+  'PUT /v1/forms/:formId/draft/actions',
+  'POST /v1/forms/:formId/draft/check',
+  'POST /v1/forms/:formId/draft/publish',
+  'GET /v1/document-templates',
+  'POST /v1/document-templates',
+  'GET /v1/document-templates/:templateId',
+  'PATCH /v1/document-templates/:templateId',
+  'POST /v1/document-templates/:templateId/archive',
+  'POST /v1/document-templates/:templateId/copy',
+  'POST /v1/document-templates/:templateId/preview',
+]);
+
+export function openDuringReopen(route: { method: string; path: string }): boolean {
+  return REOPEN_ROUTES.has(`${route.method.toUpperCase()} ${route.path}`);
+}
+
+/**
+ * The staff routes naming a reopened company that stay open to the limited
+ * session (P46 D3): reading the company, acting as it, and its modules, tabs
+ * and assistant switches. Its website keys, outbox and audit stay closed.
+ */
+export const REOPEN_PLATFORM_ROUTES: ReadonlySet<string> = new Set([
+  'GET /v1/platform/companies/:tenantId',
+  'GET /v1/platform/companies/:tenantId/impersonations',
+  'POST /v1/platform/companies/:tenantId/impersonate',
+  'POST /v1/platform/companies/:tenantId/impersonate/:grantId/end',
+  'PUT /v1/platform/companies/:tenantId/tabs',
+  'PUT /v1/platform/companies/:tenantId/flags/:key',
+  'PATCH /v1/platform/companies/:tenantId/settings',
+]);
+
+/**
+ * Whether a company's invitations are held (P46 D2): a real company in setup
+ * adds its people as invitations that are neither emailed nor linked, so
+ * nobody can sign in to a company that is not finished. Publishing sends them
+ * all. A test company sends to its outbox as before.
+ */
+export async function invitationsHeld(tenantId: string): Promise<boolean> {
+  const tenant = await getPlatformDataSource().tenants.findById(tenantId);
+  return tenant !== undefined && !tenant.isTest && tenant.phase === 'setup';
+}

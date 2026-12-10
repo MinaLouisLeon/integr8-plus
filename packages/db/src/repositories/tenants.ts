@@ -2,6 +2,7 @@ import { type PlatformUserId, type TenantId, toTenantId } from '@integr8/core';
 import { type Kysely, type Selectable, sql } from 'kysely';
 import {
   type Database,
+  type TenantPhase,
   type TenantPlan,
   type TenantStatus,
   tenantStatusSchema,
@@ -27,6 +28,11 @@ export interface Tenant {
   onboardedBy: PlatformUserId | null;
   /** A test company (0077); fixed when it is created. */
   isTest: boolean;
+  /** Being set up, or in use (0024, P46). A test company is always `setup`. */
+  phase: TenantPhase;
+  publishedAt: Date | null;
+  /** A published company reopened for setup until this moment (P46). */
+  setupOpenUntil: Date | null;
   createdAt: Date;
   updatedAt: Date;
   deletedAt: Date | null;
@@ -61,6 +67,11 @@ export interface CreateTenantInput {
   onboardedBy?: PlatformUserId | string | null;
   /** A test company (0077). Only now: the mark cannot be set or cleared later. */
   isTest?: boolean;
+  /**
+   * `setup` for a company Integr8 is still setting up (P46). Absent means
+   * published, except for a test company, which is always `setup`.
+   */
+  phase?: TenantPhase;
 }
 
 /**
@@ -109,6 +120,9 @@ export class TenantsRepository {
         ...(input.seats === undefined ? {} : { seats: input.seats }),
         ...(input.onboardedBy === undefined ? {} : { onboarded_by: input.onboardedBy }),
         ...(input.isTest === undefined ? {} : { is_test: input.isTest }),
+        ...(input.isTest === true || input.phase === 'setup'
+          ? { phase: 'setup' as const }
+          : { published_at: new Date() }),
       })
       .returningAll()
       .executeTakeFirstOrThrow();
@@ -212,6 +226,45 @@ export class TenantsRepository {
       .updateTable('tenants')
       .set({ status: 'active', suspended_at: null, suspended_reason: null })
       .where('id', '=', toTenantId(tenantId))
+      .where('deleted_at', 'is', null)
+      .returningAll()
+      .executeTakeFirst();
+
+    return row === undefined ? undefined : toDomain(row);
+  }
+
+  /**
+   * Ends a company's setup phase (P46). Only from `setup`, so publishing twice
+   * returns undefined rather than moving the date; a test company is refused by
+   * the table (`tenants_test_never_published`) and never reaches here.
+   */
+  async publish(tenantId: TenantId | string, now = new Date()): Promise<Tenant | undefined> {
+    const row = await this.db
+      .updateTable('tenants')
+      .set({ phase: 'published', published_at: now, setup_open_until: null })
+      .where('id', '=', toTenantId(tenantId))
+      .where('phase', '=', 'setup')
+      .where('is_test', '=', false)
+      .where('deleted_at', 'is', null)
+      .returningAll()
+      .executeTakeFirst();
+
+    return row === undefined ? undefined : toDomain(row);
+  }
+
+  /**
+   * Opens a published company for setup until `until`, or closes it with null
+   * (P46). Only on a published company: one still in setup is open already.
+   */
+  async setSetupOpenUntil(
+    tenantId: TenantId | string,
+    until: Date | null,
+  ): Promise<Tenant | undefined> {
+    const row = await this.db
+      .updateTable('tenants')
+      .set({ setup_open_until: until })
+      .where('id', '=', toTenantId(tenantId))
+      .where('phase', '=', 'published')
       .where('deleted_at', 'is', null)
       .returningAll()
       .executeTakeFirst();
@@ -431,6 +484,9 @@ function toDomain(row: Selectable<TenantsTable>): Tenant {
     readOnlyReason: row.read_only_reason,
     onboardedBy: row.onboarded_by as PlatformUserId | null,
     isTest: row.is_test,
+    phase: row.phase,
+    publishedAt: row.published_at,
+    setupOpenUntil: row.setup_open_until,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     deletedAt: row.deleted_at,

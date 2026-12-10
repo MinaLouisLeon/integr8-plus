@@ -86,6 +86,15 @@ export const companySummarySchema = z.object({
    * switch; not billed or counted, sends no mail or push. Fixed at creation.
    */
   isTest: z.boolean(),
+  /**
+   * `setup` while Integr8 is still setting the company up (P46): the developer
+   * MCP server may reach it and its invitations are held; `published` once it
+   * is in use. A test company is always `setup`.
+   */
+  phase: z.enum(['setup', 'published']),
+  publishedAt: timestamp.nullable(),
+  /** A published company reopened for setup until this moment, or null (P46). */
+  setupOpenUntil: timestamp.nullable(),
 });
 
 export const companyActivitySchema = z.object({
