@@ -9530,7 +9530,7 @@ export const en = {
       publishHint:
         'Publishing sends every waiting invitation and ends the developer MCP server’s access. The company’s own desktop app must be built first.',
       sent: 'Published. Invitations sent: {sent} of {count}.',
-      notSent: '{email}: {problem}',
+      notSent: 'Not sent to {email}: {problem}',
       openUntil:
         'Reopened for setup until {when}: the developer MCP server may change its settings, roles, job types and forms, and nothing else.',
       reason: 'Reason (what is being set up)',
