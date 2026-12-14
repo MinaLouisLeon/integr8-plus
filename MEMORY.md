@@ -632,6 +632,14 @@ the end of any piece of work that changes one of them, and date each section.
   approved amount and opens `app/expenses/[id].tsx` to change a waiting claim (online, `revise`);
   demo section `daily-expenses` (after `hr`) makes the form, a closed last month and waiting
   lines. Not run: the phone on a real device.
+- **The owner's open decisions closed (2026-12-14, `plan/README.md`):** P40: claims wait;
+  **the km rate moves to company settings**; **a required follow-up is a reminder only** (no
+  longer blocks completing a job); categories matched by name with a create-or-choose step;
+  corrections on every claim; a failed claim never refuses the form. P44: the chart of accounts
+  copied **if staff choose it at copy time**; a made-up person per company role too; twins of
+  twins allowed; the company's log names "Integr8 staff"; **the whole setup can be sent back**.
+  P45: no mailbox for the store reviewer. The accountant role gains **`ledger.unlock`**. The
+  bold ones are still to build.
 - **The demo seeder goes through the API**, in-process with Fastify's `inject`, as the
   company's own people (plus a staff impersonation for staff-only setup). Direct inserts
   were rejected: they skip numbering, stock, ledger postings and audit, and produce data

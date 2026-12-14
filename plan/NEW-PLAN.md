@@ -32,7 +32,7 @@ order.
 
 ### Progress
 
-**Built (2026-12-14), not committed.** Migration `0026_plans`. How it is done:
+**Built (2026-12-14), commit 63f7776.** Migration `0026_plans`. How it is done:
 
 - The plans are the rows of `plan_allowances`, each with a name in English and
   (optionally) Arabic. The fixed four-plan checks became foreign keys, so a

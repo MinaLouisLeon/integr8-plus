@@ -69,7 +69,10 @@ without reaching it. Left:
 - [ ] Run its integration suite against a disposable Postgres.
 - [ ] Make a twin in the staff app, build in it with the developer MCP server,
       copy a form back.
-- [ ] The owner's decisions D1–D5 (taken by default, in the phase file).
+- [x] The owner's decisions D1–D5 (answered 2026-12-14, in the phase file). To
+      build from them: ask at copy time whether to copy the chart of accounts
+      too (D1), a made-up person per company role (D2), and a "send the setup
+      back" step (D5).
 
 ### P45 Company installers and phone apps in the company's own stores
 
@@ -89,8 +92,8 @@ How it works: [platform](../docs/platform/README.md#a-companys-apps-p45),
       with the reviewer account (setup guide Stage 8). Not run here: a real
       submission, the workflow itself, a real phone build.
 - [ ] Look at the two new panels in the real staff app.
-- [ ] The reviewer's address is `store-reviewer+<slug>@integr8-media.com`: decide
-      whether Integr8 wants a mailbox or alias for it (nothing needs its mail).
+- [x] The reviewer's address is `store-reviewer+<slug>@integr8-media.com`: no
+      mailbox is needed (owner, 2026-12-14).
 
 ### P40 Form actions
 
@@ -105,27 +108,28 @@ claim's submission for deciders.
 
 **Not built:**
 
-- [ ] The builder's Actions tab, and the screens that show a submission's
-      actions and next forms (desktop).
+- [ ] The builder's Actions tab for a single expense claim and for a follow-up
+      form (expense lines is built, 2026-12-14), and the screens that show a
+      submission's actions and next forms (desktop).
 - [ ] The phone's next-form button, and its "Update the app" gate (left out until
       a phone release reads follow-ups).
-- [ ] Forms for AI: the format guide, checks and examples for actions.
-- [ ] Actions in `.integr8form` files (export and import, with category
-      matching).
+- [x] Forms for AI: the format guide, checks and examples for actions
+      (2026-12-14, commit d7b9f75).
+- [x] Actions in `.integr8form` files, export and import (2026-12-14). The
+      category choice on import is still to build (decision 4).
 - [ ] The demo seeder's trip form.
 - [ ] The test-company evidence run with the developer MCP server.
 
-**The owner's decisions.** The server follows the recommended answer to each;
-each is small to change.
+**The owner's decisions (answered 2026-12-14).**
 
-| #   | Question                                                                  | Built as (recommended)                                               |
-| --- | ------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| 1   | Do claims made by a form wait for approval?                               | Always wait; the accountant corrects the amount at approval          |
-| 2   | Where does the rate per kilometre live?                                   | In the form's calculation (a rate change is a new version)           |
-| 3   | Must a required follow-up form be submitted before the job can complete?  | Yes, through the job's required forms                                |
-| 4   | How is a claim category matched when a form file goes to another company? | By name, asking "create it or choose another" (import not built yet) |
-| 5   | Does the approved-amount correction apply to every claim?                 | Yes, every claim                                                     |
-| 6   | Should a submission be refused when a claim cannot be made?               | No: the office is told and can make it with one button               |
+| #   | Question                                                                  | Owner's answer                                                   | To build                                                                   |
+| --- | ------------------------------------------------------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| 1   | Do claims made by a form wait for approval?                               | Always wait; the accountant corrects the amount at approval      | Nothing (built so)                                                         |
+| 2   | Where does the rate per kilometre live?                                   | **In the company's settings**, one rate every form uses          | A company km rate, and a way for a form's calculation to read it           |
+| 3   | Must a required follow-up form be submitted before the job can complete?  | **No, a reminder only**                                          | A required follow-up no longer blocks completing the job; it is a reminder |
+| 4   | How is a claim category matched when a form file goes to another company? | By name; when missing, staff choose to create it or pick another | The choice at import or publish                                            |
+| 5   | Does the approved-amount correction apply to every claim?                 | Yes, every claim                                                 | Nothing (built so)                                                         |
+| 6   | Should a submission be refused when a claim cannot be made?               | No: the office is told and can make it with one button           | Nothing (built so)                                                         |
 
 ### Tooling runs still to do
 
@@ -185,7 +189,8 @@ Still open from earlier releases:
       ([docs/legal/](../docs/legal/README.md)).
 - [ ] An accountant signs off the payroll figures and year rule, the invoice
       rounding rule, and the e-invoicing set-up.
-- [ ] Review the accountant role's permissions (`permissions.table.md`).
+- [x] Review the accountant role's permissions (`permissions.table.md`): keep
+      them, and **add `ledger.unlock`** (owner, 2026-12-14; to build).
 - [ ] Code signing, only if certificates are bought (Windows: a token or cloud
       signing; Azure may not accept Egypt).
 - [ ] Reserve the company slug `staff`; check each company's Seats field.
