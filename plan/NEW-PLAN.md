@@ -30,12 +30,36 @@ order.
 4. Choosing a company's plan (company page, onboarding) lists every plan,
    including the new ones.
 
+### Progress
+
+**Built (2026-12-14), not committed.** Migration `0026_plans`. How it is done:
+
+- The plans are the rows of `plan_allowances`, each with a name in English and
+  (optionally) Arabic. The fixed four-plan checks became foreign keys, so a
+  company can only be on a plan that exists.
+- "Ever used" is `first_used_at`, set by the database the first time a company
+  or subscription takes the plan and never cleared. Moving every company off a
+  plan does not make it deletable.
+- The four original plans are marked built in: they can be renamed but never
+  deleted.
+- A new plan's key is made from its English name (`Field crews` → `field_crews`)
+  and never changes. Staff may type a key instead, to match a plan on another
+  server when a company is moved with `transfer`.
+- A new plan's assistant policy starts off, as the others did; staff set it on
+  the same page.
+- The company's Billing screen and the public plan list show the plan's name.
+
+Run: API, desktop (Plans page), dev-mcp and i18n unit tests; the db (511) and
+API (all suites; one older test that listed exactly four plans now checks the
+four are present) integration suites on a local Postgres 16; migration 0026
+down and up. Not checked: a click-through in a real Tauri build.
+
 ### Done when
 
-- [ ] Staff can create, rename and delete (unused only) plans in the staff app.
-- [ ] A plan a company has ever used can't be deleted.
-- [ ] Every change is in the staff audit log.
-- [ ] The four current plans keep working unchanged.
+- [x] Staff can create, rename and delete (unused only) plans in the staff app.
+- [x] A plan a company has ever used can't be deleted.
+- [x] Every change is in the staff audit log.
+- [x] The four current plans keep working unchanged.
 
 ---
 
@@ -216,4 +240,4 @@ Excel file in real Excel.
 2. Part 2, desktop: builder, review screen, Excel export: built
 3. Part 2, AI tools
 4. Part 2, phone
-5. Part 1, subscription plans (small, can be done any time)
+5. Part 1, subscription plans (small, can be done any time): built

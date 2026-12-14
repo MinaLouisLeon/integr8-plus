@@ -627,4 +627,11 @@ export const apiErrorsEn = {
   package_image_invalid: 'A picture in this file is not a usable PNG, JPEG or WebP image.',
   package_form_invalid: 'The form in this file cannot be read.',
   package_template_invalid: 'A PDF template in this file cannot be read.',
+  // Plans staff make (0026).
+  plan_built_in: 'This plan came with Integr8 and cannot be deleted. You can rename it.',
+  plan_key_taken: 'Another plan already has this key.',
+  plan_name_taken: 'Another plan already has this name. Choose a different one.',
+  plan_used: 'A company has been on this plan, so it cannot be deleted. You can rename it instead.',
+  price_needs_currency: 'Give a price and its currency together, or neither.',
+  unknown_plan: 'There is no such plan. Choose one from the list.',
 } as const;

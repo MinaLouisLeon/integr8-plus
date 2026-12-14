@@ -2,7 +2,7 @@ import { assertHolds, PermissionDeniedError } from '@integr8/core';
 import {
   companyThemeSchema,
   getPlatformDataSource,
-  TENANT_PLANS,
+  PLAN_KEY_PATTERN,
   type TenantTransaction,
   withTenant,
 } from '@integr8/db';
@@ -328,7 +328,9 @@ export const publicPlansRoute = defineRoute({
       schema: z.object({
         items: z.array(
           z.object({
-            plan: z.enum(TENANT_PLANS),
+            plan: z.string().regex(PLAN_KEY_PATTERN),
+            /** The plan's name (0026); Arabic is null when not given. */
+            name: z.object({ en: z.string(), ar: z.string().nullable() }),
             priceCents: z.number().int().nullable(),
             currency: z.string().nullable(),
             seats: z.number().int().nullable(),
@@ -349,6 +351,7 @@ export const publicPlansRoute = defineRoute({
       body: {
         items: allowances.map((allowance) => ({
           plan: allowance.plan,
+          name: allowance.name,
           priceCents: allowance.priceCents,
           currency: allowance.currency,
           seats: allowance.seats,

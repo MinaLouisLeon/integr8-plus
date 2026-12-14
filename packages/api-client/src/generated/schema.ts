@@ -8964,7 +8964,11 @@ export interface paths {
         /** What each plan allows */
         get: operations["listPlanAllowances"];
         put?: never;
-        post?: never;
+        /**
+         * Add a plan
+         * @description A new plan with its name, limits and price (0026). Its key is made from the English name unless one is given, and never changes. Its assistant policy starts off, as every plan’s did. Recorded in the platform audit log.
+         */
+        post: operations["createPlan"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8981,7 +8985,11 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete a plan no company ever had
+         * @description Refused for the four plans the product came with (`plan_built_in`) and for any plan a company has ever been on (`plan_used`), even if none is on it now, so history keeps pointing at a plan that exists. Recorded in the platform audit log.
+         */
+        delete: operations["deletePlan"];
         options?: never;
         head?: never;
         /**
@@ -11219,6 +11227,10 @@ export interface operations {
                 content: {
                     "application/json": {
                         plan: string;
+                        planName: {
+                            en: string;
+                            ar: string | null;
+                        } | null;
                         /** @enum {string} */
                         status: "trialing" | "active" | "past_due" | "canceled" | "incomplete";
                         /** Format: date-time */
@@ -12434,8 +12446,11 @@ export interface operations {
                 content: {
                     "application/json": {
                         items: {
-                            /** @enum {string} */
-                            plan: "trial" | "starter" | "standard" | "enterprise";
+                            plan: string;
+                            name: {
+                                en: string;
+                                ar: string | null;
+                            };
                             priceCents: number | null;
                             currency: string | null;
                             seats: number | null;
@@ -84064,8 +84079,7 @@ export interface operations {
                             name: string;
                             /** @enum {string} */
                             status: "active" | "suspended" | "cancelled";
-                            /** @enum {string} */
-                            plan: "trial" | "starter" | "standard" | "enterprise";
+                            plan: string;
                             seats: number | null;
                             members: number;
                             activeMembers: number;
@@ -84149,11 +84163,8 @@ export interface operations {
                 "application/json": {
                     slug: string;
                     name: string;
-                    /**
-                     * @default trial
-                     * @enum {string}
-                     */
-                    plan?: "trial" | "starter" | "standard" | "enterprise";
+                    /** @default trial */
+                    plan?: string;
                     /**
                      * @description The company’s own seat number. When set it replaces the plan’s, higher or lower; null uses the plan’s.
                      * @default null
@@ -84199,8 +84210,7 @@ export interface operations {
                             name: string;
                             /** @enum {string} */
                             status: "active" | "suspended" | "cancelled";
-                            /** @enum {string} */
-                            plan: "trial" | "starter" | "standard" | "enterprise";
+                            plan: string;
                             seats: number | null;
                             members: number;
                             activeMembers: number;
@@ -84255,14 +84265,12 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The request failed validation. */
+            /** @description There is no such plan (`unknown_plan`), or another field is refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
+                content?: never;
             };
             /** @description Rate limit exceeded. */
             429: {
@@ -84317,8 +84325,7 @@ export interface operations {
                         name: string;
                         /** @enum {string} */
                         status: "active" | "suspended" | "cancelled";
-                        /** @enum {string} */
-                        plan: "trial" | "starter" | "standard" | "enterprise";
+                        plan: string;
                         seats: number | null;
                         members: number;
                         activeMembers: number;
@@ -84383,8 +84390,7 @@ export interface operations {
                         billing: {
                             /** @enum {string} */
                             status: "trialing" | "active" | "past_due" | "canceled" | "incomplete";
-                            /** @enum {string} */
-                            plan: "trial" | "starter" | "standard" | "enterprise";
+                            plan: string;
                             /** Format: date-time */
                             trialEndsAt: string | null;
                             /** Format: date-time */
@@ -84498,8 +84504,7 @@ export interface operations {
                         name: string;
                         /** @enum {string} */
                         status: "active" | "suspended" | "cancelled";
-                        /** @enum {string} */
-                        plan: "trial" | "starter" | "standard" | "enterprise";
+                        plan: string;
                         seats: number | null;
                         members: number;
                         activeMembers: number;
@@ -84601,8 +84606,7 @@ export interface operations {
                         name: string;
                         /** @enum {string} */
                         status: "active" | "suspended" | "cancelled";
-                        /** @enum {string} */
-                        plan: "trial" | "starter" | "standard" | "enterprise";
+                        plan: string;
                         seats: number | null;
                         members: number;
                         activeMembers: number;
@@ -84692,8 +84696,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    /** @enum {string} */
-                    plan: "trial" | "starter" | "standard" | "enterprise";
+                    plan: string;
                     /** @description The company’s own seat number. When set it replaces the plan’s, higher or lower; null uses the plan’s. */
                     seats: number | null;
                 };
@@ -84713,8 +84716,7 @@ export interface operations {
                         name: string;
                         /** @enum {string} */
                         status: "active" | "suspended" | "cancelled";
-                        /** @enum {string} */
-                        plan: "trial" | "starter" | "standard" | "enterprise";
+                        plan: string;
                         seats: number | null;
                         members: number;
                         activeMembers: number;
@@ -84754,14 +84756,12 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The request failed validation. */
+            /** @description There is no such plan (`unknown_plan`). */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
+                content?: never;
             };
             /** @description Rate limit exceeded. */
             429: {
@@ -87104,8 +87104,7 @@ export interface operations {
                             maxProviderCalls: number;
                             allowHistory: boolean;
                             retentionDays: number;
-                            /** @enum {string} */
-                            plan: "trial" | "starter" | "standard" | "enterprise";
+                            plan: string;
                             version: number;
                             /** Format: date-time */
                             updatedAt: string;
@@ -87170,7 +87169,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                plan: "trial" | "starter" | "standard" | "enterprise";
+                plan: string;
             };
             cookie?: never;
         };
@@ -87232,8 +87231,7 @@ export interface operations {
                         maxProviderCalls: number;
                         allowHistory: boolean;
                         retentionDays: number;
-                        /** @enum {string} */
-                        plan: "trial" | "starter" | "standard" | "enterprise";
+                        plan: string;
                         version: number;
                         /** Format: date-time */
                         updatedAt: string;
@@ -87312,8 +87310,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @enum {string} */
-                        plan: "trial" | "starter" | "standard" | "enterprise";
+                        plan: string;
                         planPolicy: {
                             /** @enum {string} */
                             level: "off" | "help" | "insights" | "agent";
@@ -87335,8 +87332,7 @@ export interface operations {
                             maxProviderCalls: number;
                             allowHistory: boolean;
                             retentionDays: number;
-                            /** @enum {string} */
-                            plan: "trial" | "starter" | "standard" | "enterprise";
+                            plan: string;
                             version: number;
                             /** Format: date-time */
                             updatedAt: string;
@@ -87549,8 +87545,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @enum {string} */
-                        plan: "trial" | "starter" | "standard" | "enterprise";
+                        plan: string;
                         planPolicy: {
                             /** @enum {string} */
                             level: "off" | "help" | "insights" | "agent";
@@ -87572,8 +87567,7 @@ export interface operations {
                             maxProviderCalls: number;
                             allowHistory: boolean;
                             retentionDays: number;
-                            /** @enum {string} */
-                            plan: "trial" | "starter" | "standard" | "enterprise";
+                            plan: string;
                             version: number;
                             /** Format: date-time */
                             updatedAt: string;
@@ -87764,8 +87758,7 @@ export interface operations {
                             tenantId: string;
                             tenantName: string;
                             tenantSlug: string;
-                            /** @enum {string} */
-                            plan: "trial" | "starter" | "standard" | "enterprise";
+                            plan: string;
                             monthStart: string;
                             messagesUsed: number;
                             messagesReserved: number;
@@ -90038,8 +90031,7 @@ export interface operations {
                                 tenantId: string;
                                 name: string;
                                 slug: string;
-                                /** @enum {string} */
-                                plan: "trial" | "starter" | "standard" | "enterprise";
+                                plan: string;
                                 usedBytes: number;
                                 allowanceBytes: number | null;
                                 overNowBytes: number;
@@ -90240,8 +90232,16 @@ export interface operations {
                 content: {
                     "application/json": {
                         items: {
-                            /** @enum {string} */
-                            plan: "trial" | "starter" | "standard" | "enterprise";
+                            plan: string;
+                            name: {
+                                en: string;
+                                ar: string | null;
+                            };
+                            builtIn: boolean;
+                            /** Format: date-time */
+                            firstUsedAt: string | null;
+                            companies: number;
+                            deletable: boolean;
                             storageBytes: number | null;
                             retentionDays: number | null;
                             /** @enum {string} */
@@ -90304,18 +90304,222 @@ export interface operations {
             };
         };
     };
+    createPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: {
+                        en: string;
+                        ar?: string | null;
+                    };
+                    key?: string;
+                    /** @default null */
+                    storageBytes?: number | null;
+                    /** @default null */
+                    retentionDays?: number | null;
+                    /**
+                     * @default block
+                     * @enum {string}
+                     */
+                    overage?: "block" | "allow";
+                    /** @default 80 */
+                    warnAtPercent?: number;
+                    /** @default null */
+                    seats?: number | null;
+                    /** @default null */
+                    submissionsPerMonth?: number | null;
+                    /** @default null */
+                    priceCents?: number | null;
+                    /** @default null */
+                    currency?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Added. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        plan: string;
+                        name: {
+                            en: string;
+                            ar: string | null;
+                        };
+                        builtIn: boolean;
+                        /** Format: date-time */
+                        firstUsedAt: string | null;
+                        companies: number;
+                        deletable: boolean;
+                        storageBytes: number | null;
+                        retentionDays: number | null;
+                        /** @enum {string} */
+                        overage: "block" | "allow";
+                        warnAtPercent: number;
+                        seats: number | null;
+                        submissionsPerMonth: number | null;
+                        priceCents: number | null;
+                        currency: string | null;
+                        /** Format: date-time */
+                        updatedAt: string;
+                    };
+                };
+            };
+            /** @description A platform session is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Another plan has that name (`plan_name_taken`) or key (`plan_key_taken`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A price without a currency, or the other way round (`price_needs_currency`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Rate limit exceeded. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Something went wrong on our side. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description This client build is older than the minimum supported. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    deletePlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A platform session is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such plan. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Built in (`plan_built_in`) or used by a company (`plan_used`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The request failed validation. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limit exceeded. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Something went wrong on our side. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description This client build is older than the minimum supported. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     setPlanAllowance: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                plan: "trial" | "starter" | "standard" | "enterprise";
+                plan: string;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
                 "application/json": {
+                    name?: {
+                        en: string;
+                        ar?: string | null;
+                    };
                     storageBytes?: number | null;
                     retentionDays?: number | null;
                     /** @enum {string} */
@@ -90336,8 +90540,16 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @enum {string} */
-                        plan: "trial" | "starter" | "standard" | "enterprise";
+                        plan: string;
+                        name: {
+                            en: string;
+                            ar: string | null;
+                        };
+                        builtIn: boolean;
+                        /** Format: date-time */
+                        firstUsedAt: string | null;
+                        companies: number;
+                        deletable: boolean;
                         storageBytes: number | null;
                         retentionDays: number | null;
                         /** @enum {string} */
@@ -90363,6 +90575,13 @@ export interface operations {
             };
             /** @description No such plan. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Another plan has that name (`plan_name_taken`). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

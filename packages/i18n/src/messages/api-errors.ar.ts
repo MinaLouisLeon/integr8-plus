@@ -558,4 +558,11 @@ export const apiErrorsAr: Catalogue<typeof apiErrorsEn> = {
   package_image_invalid: 'صورة في هذا الملف ليست صورة PNG أو JPEG أو WebP صالحة.',
   package_form_invalid: 'تعذّرت قراءة النموذج في هذا الملف.',
   package_template_invalid: 'تعذّرت قراءة أحد قوالب PDF في هذا الملف.',
+  // Plans staff make (0026).
+  plan_built_in: 'جاءت هذه الخطة مع Integr8 ولا يمكن حذفها. يمكنك تغيير اسمها.',
+  plan_key_taken: 'لخطة أخرى المعرّف نفسه.',
+  plan_name_taken: 'لخطة أخرى الاسم نفسه. اختر اسمًا آخر.',
+  plan_used: 'كانت شركة على هذه الخطة، لذا لا يمكن حذفها. يمكنك تغيير اسمها بدلًا من ذلك.',
+  price_needs_currency: 'أدخل السعر وعملته معًا، أو اتركهما فارغين.',
+  unknown_plan: 'لا توجد خطة بهذا الاسم. اختر واحدة من القائمة.',
 };

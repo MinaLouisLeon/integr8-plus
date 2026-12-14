@@ -14,6 +14,8 @@ import { isoOrNull } from './schemas.js';
 
 const subscriptionSchema = z.object({
   plan: z.string(),
+  /** The plan's name, as staff named it (0026); Arabic is null when not given. */
+  planName: z.object({ en: z.string(), ar: z.string().nullable() }).nullable(),
   status: z.enum(['trialing', 'active', 'past_due', 'canceled', 'incomplete']),
   trialEndsAt: z.iso.datetime().nullable(),
   /** Whether writes are refused right now, and why. */
@@ -56,15 +58,17 @@ export const getSubscriptionRoute = defineRoute({
     ]);
 
     const plan = subscription?.plan ?? 'trial';
-    const [entitlements, usage] = await Promise.all([
+    const [entitlements, usage, allowance] = await Promise.all([
       entitlementsFor(plan, tenant?.seats ?? null),
       usageFor(tenantId),
+      platform.metering.allowanceFor(plan),
     ]);
 
     return {
       status: 200,
       body: {
         plan,
+        planName: allowance?.name ?? null,
         status: subscription?.status ?? 'active',
         trialEndsAt: isoOrNull(subscription?.trialEndsAt ?? null),
         readOnly: tenant?.readOnlySince != null,

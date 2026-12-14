@@ -141,8 +141,15 @@ export interface TenantsTable {
 export const TENANT_PHASES = ['setup', 'published'] as const;
 export type TenantPhase = (typeof TENANT_PHASES)[number];
 
-export const TENANT_PLANS = ['trial', 'starter', 'standard', 'enterprise'] as const;
-export type TenantPlan = (typeof TENANT_PLANS)[number];
+/**
+ * The four plans the product came with (0026: built in, never deleted). Staff
+ * add more, so a plan is any key in `plan_allowances`, not one of these.
+ */
+export const BUILT_IN_PLANS = ['trial', 'starter', 'standard', 'enterprise'] as const;
+/** A plan's key: lower case, set once when the plan is created (0026). */
+export type TenantPlan = string;
+/** What a plan's key may look like; the database checks the same (0026). */
+export const PLAN_KEY_PATTERN = /^[a-z][a-z0-9_]{1,39}$/;
 
 export const PLATFORM_SESSION_REVOCATION_REASONS = [
   'signed_out',
@@ -877,6 +884,15 @@ export interface PlanAllowancesTable {
   warn_at_percent: Generated<number>;
   updated_at: UpdatedAt;
   updated_by: string | null;
+  /** What staff and companies see; staff may rename (0026). The key never changes. */
+  name_en: string;
+  name_ar: string | null;
+  /** One of the four the product came with: never deleted (0026). */
+  built_in: Generated<boolean>;
+  /** Set the first time a company takes the plan, never cleared; then never deleted. */
+  first_used_at: ColumnType<Date | null, never, never>;
+  created_at: CreatedAt;
+  created_by: string | null;
 }
 
 export interface TenantStorageSamplesTable {

@@ -5,7 +5,7 @@ import {
   PLAY_TRACKS,
   SUBSCRIPTION_STATUSES,
   TENANT_EXPORT_STATUSES,
-  TENANT_PLANS,
+  PLAN_KEY_PATTERN,
   TENANT_STATUSES,
 } from '@integr8/db';
 import { PLATFORM_SESSION_SCOPES } from '@integr8/core';
@@ -59,7 +59,7 @@ export const platformSignInResponseSchema = z.object({
   platformUser: platformUserSchema,
 });
 
-export const planSchema = z.enum(TENANT_PLANS);
+export const planSchema = z.string().regex(PLAN_KEY_PATTERN);
 export const statusSchema = z.enum(TENANT_STATUSES);
 
 /** One row of the company directory. */

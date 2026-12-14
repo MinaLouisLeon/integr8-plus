@@ -3,7 +3,7 @@ import { formatDate, useTranslation } from '@integr8/i18n';
 import { useQuery } from '@tanstack/react-query';
 import { ErrorState, LoadingState } from '~/components/ui';
 import { formatBytes } from '~/lib/platform-format';
-import { planLabel } from '~/lib/plans';
+import { planName } from '~/lib/plans';
 import { session } from '~/lib/session';
 
 /**
@@ -62,7 +62,9 @@ export function BillingRoute() {
       <section className="flex flex-col gap-2 rounded-lg border border-border-subtle bg-surface p-6">
         <div className="flex flex-wrap items-baseline gap-3">
           <span className="text-lg font-semibold text-content">
-            {t('workspace.billing.planNamed', { plan: planLabel(t, data.plan) })}
+            {t('workspace.billing.planNamed', {
+              plan: planName(t, data.plan, data.planName, locale),
+            })}
           </span>
           <span className="text-sm text-content-muted">{t('workspace.billing.invoiced')}</span>
         </div>

@@ -64,7 +64,14 @@ came from (`form_entry_id`), a customer and the claim it replaced
 (`replaces_claim_id`, when a waiting line is changed); adds `expense_months`
 (closed and reopened months) and `expense_month_exports` (the Excel file kept
 by each close, frozen); and a trigger refuses a claim made, changed or decided
-in a closed month (`expense_month_closed`). The next is `0026`.
+in a closed month (`expense_month_closed`). `0026_plans` makes
+`plan_allowances` the list of plans: each row gains a name in English and
+Arabic, `built_in` (the four the product came with) and `first_used_at` (set by
+a trigger the first time a company or subscription takes the plan, never
+cleared); the fixed `*_plan_known` checks become foreign keys to it, a plan's
+assistant policy is deleted with it, and a trigger refuses to delete a built-in
+or used plan. A company transfer marks its plan used and refuses an archive whose
+plan this server lacks. The next is `0027`.
 
 ### Where the old numbers went
 

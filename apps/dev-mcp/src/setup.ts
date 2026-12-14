@@ -110,7 +110,11 @@ export function registerSetupTools(server: McpServer, deps: SetupToolDeps): void
           .describe('Short name: lower case letters, digits and hyphens. Fixed for good.'),
         ownerEmail: z.string().max(320).describe('The owner’s email; invited when published.'),
         websiteUrl: z.string().max(2048).optional().describe('The company’s website, https.'),
-        plan: z.enum(['trial', 'starter', 'standard', 'enterprise']).optional(),
+        plan: z
+          .string()
+          .regex(/^[a-z][a-z0-9_]{1,39}$/u)
+          .optional()
+          .describe('A plan key from the staff app’s Plans page, such as trial or standard.'),
         tabs: z
           .array(z.string().max(64))
           .max(200)

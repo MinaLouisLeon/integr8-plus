@@ -1,3 +1,4 @@
+import { usePlanNameOf } from '~/features/platform/plan-list';
 import { ApiRequestError } from '@integr8/api-client';
 import { previousMonth, utcMonthOf } from '@integr8/core';
 import { formatCurrency, useTranslation } from '@integr8/i18n';
@@ -19,6 +20,7 @@ import { platformClient } from '~/features/platform/session';
  */
 export function StorageRoute() {
   const { t, i18n } = useTranslation();
+  const nameOf = usePlanNameOf();
   const money = (value: number) => formatCurrency(value, 'USD', { locale: i18n.language });
   // The "Over allowance" list covers this month or the last one: the one being
   // invoiced is usually last month, once it is over.
@@ -142,7 +144,7 @@ export function StorageRoute() {
                       </Link>
                       <span className="ms-2 font-mono text-xs text-content-muted">{row.slug}</span>
                     </td>
-                    <td className="py-1">{t(`common.plan.${row.plan}`)}</td>
+                    <td className="py-1">{nameOf(row.plan)}</td>
                     <td className="py-1 text-end tabular-nums">
                       {row.overNowBytes > 0 ? (
                         <Badge tone="warning">{formatBytes(row.overNowBytes)}</Badge>

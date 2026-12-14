@@ -23,6 +23,12 @@ import type {
 
 export interface PlanAllowance {
   plan: TenantPlan;
+  /** What staff and companies see (0026); Arabic is null when not given. */
+  name: { en: string; ar: string | null };
+  /** One of the four the product came with: never deleted. */
+  builtIn: boolean;
+  /** When a company first took it; a plan ever used is never deleted. */
+  firstUsedAt: Date | null;
   /** Null is uncapped. */
   storageBytes: number | null;
   /** Null keeps media for ever. */
@@ -91,6 +97,87 @@ export class StorageMeteringRepository {
     );
   }
 
+  /** How many companies are on each plan now, for the Plans page. */
+  async companiesPerPlan(): Promise<Map<TenantPlan, number>> {
+    const rows = await this.db
+      .selectFrom('tenants')
+      .select(['plan', (eb) => eb.fn.countAll<string>().as('companies')])
+      .groupBy('plan')
+      .execute();
+    return new Map(rows.map((row) => [row.plan, Number(row.companies)]));
+  }
+
+  /**
+   * Adds a plan (0026), with an assistant policy that starts off, as every
+   * plan's did. The key is made by the caller and never changes.
+   */
+  async createPlan(input: {
+    plan: TenantPlan;
+    name: { en: string; ar: string | null };
+    storageBytes: number | null;
+    retentionDays: number | null;
+    overage: OveragePolicy;
+    warnAtPercent: number;
+    seats: number | null;
+    submissionsPerMonth: number | null;
+    priceCents: number | null;
+    currency: string | null;
+    createdBy: PlatformUserId | string | null;
+  }): Promise<PlanAllowance> {
+    return this.db.transaction().execute(async (trx) => {
+      const row = await trx
+        .insertInto('plan_allowances')
+        .values({
+          plan: input.plan,
+          name_en: input.name.en,
+          name_ar: input.name.ar,
+          storage_bytes: input.storageBytes,
+          retention_days: input.retentionDays,
+          overage: input.overage,
+          warn_at_percent: input.warnAtPercent,
+          seats: input.seats,
+          submissions_per_month: input.submissionsPerMonth,
+          price_cents: input.priceCents,
+          currency: input.currency,
+          created_by: input.createdBy,
+          updated_by: input.createdBy,
+        })
+        .returningAll()
+        .executeTakeFirstOrThrow();
+      await trx
+        .insertInto('ai_plan_policies')
+        .values({ plan: input.plan, updated_by: input.createdBy })
+        .execute();
+      return toAllowance(row);
+    });
+  }
+
+  /**
+   * Deletes a plan no company ever had (0026). Returns what happened, so the
+   * caller can say why it did not; the database refuses the rest as well.
+   */
+  async deletePlan(plan: TenantPlan): Promise<'deleted' | 'missing' | 'built_in' | 'used'> {
+    return this.db.transaction().execute(async (trx) => {
+      const row = await trx
+        .selectFrom('plan_allowances')
+        .select(['built_in', 'first_used_at'])
+        .where('plan', '=', plan)
+        .forUpdate()
+        .executeTakeFirst();
+      if (row === undefined) {
+        return 'missing';
+      }
+      if (row.built_in) {
+        return 'built_in';
+      }
+      if (row.first_used_at !== null) {
+        return 'used';
+      }
+      await trx.deleteFrom('plan_allowances').where('plan', '=', plan).execute();
+      return 'deleted';
+    });
+  }
+
   async allowanceFor(plan: TenantPlan): Promise<PlanAllowance | undefined> {
     const row = await this.db
       .selectFrom('plan_allowances')
@@ -119,12 +206,15 @@ export class StorageMeteringRepository {
       submissionsPerMonth?: number | null | undefined;
       priceCents?: number | null | undefined;
       currency?: string | null | undefined;
+      /** Renames the plan; the key stays (0026). */
+      name?: { en: string; ar: string | null } | undefined;
       updatedBy: PlatformUserId | string | null;
     },
   ): Promise<PlanAllowance | undefined> {
     const row = await this.db
       .updateTable('plan_allowances')
       .set({
+        ...(input.name === undefined ? {} : { name_en: input.name.en, name_ar: input.name.ar }),
         ...(input.storageBytes === undefined ? {} : { storage_bytes: input.storageBytes }),
         ...(input.retentionDays === undefined ? {} : { retention_days: input.retentionDays }),
         ...(input.overage === undefined ? {} : { overage: input.overage }),
@@ -401,6 +491,9 @@ export class StorageMeteringRepository {
 function toAllowance(row: Selectable<PlanAllowancesTable>): PlanAllowance {
   return {
     plan: row.plan,
+    name: { en: row.name_en, ar: row.name_ar },
+    builtIn: row.built_in,
+    firstUsedAt: row.first_used_at,
     storageBytes: row.storage_bytes === null ? null : Number(row.storage_bytes),
     retentionDays: row.retention_days,
     overage: row.overage,

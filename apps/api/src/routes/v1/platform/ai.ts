@@ -13,7 +13,7 @@ import {
   AiPolicyVersionConflictError,
   AiSharesOverTotalError,
   getPlatformDataSource,
-  TENANT_PLANS,
+  PLAN_KEY_PATTERN,
   type AiPlanPolicy,
   type AiTenantPolicy,
   withTenant,
@@ -105,7 +105,7 @@ function keepingNewerFields(
 }
 
 const planPolicySchema = policyFieldsSchema.extend({
-  plan: z.enum(TENANT_PLANS),
+  plan: z.string().regex(PLAN_KEY_PATTERN),
   version: z.number().int(),
   updatedAt: z.iso.datetime(),
   updatedBy: z.uuid().nullable(),
@@ -141,7 +141,7 @@ const effectivePolicySchema = policyFieldsSchema.extend({
 const usageAxisSchema = z.object({ used: z.number().int(), reserved: z.number().int() });
 
 const companyAiSchema = z.object({
-  plan: z.enum(TENANT_PLANS),
+  plan: z.string().regex(PLAN_KEY_PATTERN),
   planPolicy: planPolicySchema,
   override: tenantPolicySchema.nullable(),
   effective: effectivePolicySchema,
@@ -212,7 +212,7 @@ export const setAiPlanPolicyRoute = defineRoute({
     'The whole policy, not a patch: a quota mode and its limits only make sense together. `expectedVersion` must be the version last read, or the write is refused with 409 `ai_policy_changed` and the current version. Takes effect for every company inheriting the plan within thirty seconds, and at once on the instance that served this request.',
   tags: TAGS,
   security: 'platform',
-  params: z.object({ plan: z.enum(TENANT_PLANS) }),
+  params: z.object({ plan: z.string().regex(PLAN_KEY_PATTERN) }),
   query: noSchema,
   body: z.object({
     policy: policyFieldsSchema,
@@ -372,7 +372,7 @@ export const aiUsageReportRoute = defineRoute({
           tenantId: z.uuid(),
           tenantName: z.string(),
           tenantSlug: z.string(),
-          plan: z.enum(TENANT_PLANS),
+          plan: z.string().regex(PLAN_KEY_PATTERN),
           monthStart: z.string(),
           messagesUsed: z.number().int(),
           messagesReserved: z.number().int(),

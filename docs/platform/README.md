@@ -180,10 +180,21 @@ and the answer's `storageProblem` says why.
 
 ## Plans and billing
 
-`plan_allowances` (dashboard → Plans): one row per plan (trial, starter,
-standard, enterprise) with storage, seats, submissions a month, overage policy,
-warning threshold, retention, price and the assistant policy. Three limits are
-enforced by the API at the moment something is taken:
+`plan_allowances` (dashboard → Plans): one row per plan with its name in English
+and Arabic, storage, seats, submissions a month, overage policy, warning
+threshold, retention, price and the assistant policy. Four plans came with the
+product (trial, starter, standard, enterprise). Since migration 0026 staff
+**add** plans (`POST /v1/platform/plans`; the key is made from the English name,
+or given to match another server, and never changes; the assistant policy starts
+off), **rename** any plan (`PATCH /v1/platform/plans/{plan}` with `name`), and
+**delete** one only while no company has ever been on it
+(`DELETE /v1/platform/plans/{plan}`: 409 `plan_built_in` for the four, 409
+`plan_used` once any company or subscription has taken it, even after moving
+off). Each is in the staff audit log (`plan.created`, `plan.renamed`,
+`plan.deleted`). Onboarding and the company page list every plan; an unknown key
+is 422 `unknown_plan`. A company moved with `transfer` keeps its plan's key, so
+the target server needs a plan with that key first. Three limits are enforced
+by the API at the moment something is taken:
 
 | Limit       | Refused when                                             | Error                          |
 | ----------- | -------------------------------------------------------- | ------------------------------ |

@@ -9658,6 +9658,23 @@ export const en = {
       providerPriceHint:
         'The price id from the payment provider. A plan with neither cannot be bought.',
       unpriced: 'Not for sale',
+      // Plans staff make (0026): add, rename, and delete one no company ever had.
+      add: 'Add a plan',
+      addTitle: 'A new plan',
+      create: 'Add the plan',
+      nameEn: 'Name (English)',
+      nameAr: 'Name (Arabic)',
+      nameArHint: 'Leave empty to show the English name in Arabic too.',
+      key: 'Key',
+      keyHint:
+        'Made from the English name and never changed, so invoices and history keep pointing at the plan.',
+      builtIn: 'Came with Integr8',
+      companies_one: '{{count}} company on it',
+      companies_other: '{{count}} companies on it',
+      usedNote: 'A company has been on this plan, so it can be renamed but not deleted.',
+      builtInNote: 'One of the four plans Integr8 came with: it can be renamed but not deleted.',
+      delete: 'Delete',
+      deleteConfirm: 'Delete the plan “{{name}}”? No company has ever been on it.',
     },
     support: {
       title: 'Support',

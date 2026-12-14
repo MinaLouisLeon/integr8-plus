@@ -36,7 +36,7 @@ import {
 import { messageForError } from '~/lib/errors';
 import { formatBytes, formatDate, formatDuration, formatWhen } from '~/lib/platform-format';
 import { openCompany, platformClient } from '~/features/platform/session';
-import { planLabel } from '~/lib/plans';
+import { PlanSelect, usePlanNameOf } from '~/features/platform/plan-list';
 import { CompanyInstallersPanel, PhoneDistributionPanel } from './company-phone-apps';
 import { WebsiteKeysPanel } from './website-keys';
 import { SetupPanel } from './company-setup';
@@ -58,6 +58,7 @@ type CompanyAppReadiness = 'ready' | 'apps_off' | 'not_built' | 'unavailable';
  */
 export function CompanyRoute() {
   const { t } = useTranslation();
+  const nameOf = usePlanNameOf();
   const params = useParams<{ tenantId: string }>();
   const tenantId = params.tenantId ?? '';
 
@@ -109,7 +110,7 @@ export function CompanyRoute() {
 
       <Panel title={t('platform.company.overview')}>
         <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
-          <Fact label={t('platform.companies.plan')} value={detail.plan} />
+          <Fact label={t('platform.companies.plan')} value={nameOf(detail.plan)} />
           <Fact
             label={t('platform.companies.seats')}
             value={
@@ -259,7 +260,7 @@ function PlanPanel({
       await platformClient().PATCH('/v1/platform/companies/{tenantId}/plan', {
         params: { path: { tenantId } },
         body: {
-          plan: draftPlan as 'trial' | 'starter' | 'standard' | 'enterprise',
+          plan: draftPlan,
           seats: draftSeats.trim() === '' ? null : Number(draftSeats),
         },
       });
@@ -286,19 +287,7 @@ function PlanPanel({
           save.mutate();
         }}
       >
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium text-content">{t('platform.plan.plan')}</span>
-          <select
-            value={draftPlan}
-            onChange={(event) => setDraftPlan(event.target.value)}
-            className="rounded-md border border-border-subtle bg-surface px-3 py-2 text-content"
-          >
-            <option value="trial">trial</option>
-            <option value="starter">starter</option>
-            <option value="standard">standard</option>
-            <option value="enterprise">enterprise</option>
-          </select>
-        </label>
+        <PlanSelect label={t('platform.plan.plan')} value={draftPlan} onChange={setDraftPlan} />
         <Field
           label={t('platform.plan.seats')}
           hint={t('platform.plan.seatsHint')}
@@ -851,6 +840,7 @@ interface CompanyAi {
 
 function AiPanelForm({ tenantId, data }: { tenantId: string; data: CompanyAi }) {
   const { t, i18n } = useTranslation();
+  const nameOf = usePlanNameOf();
   const locale = i18n.language;
   const queries = useQueryClient();
   const companyDataId = useId();
@@ -976,7 +966,7 @@ function AiPanelForm({ tenantId, data }: { tenantId: string; data: CompanyAi }) 
       ) : null}
 
       <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
-        <Fact label={t('platform.ai.plan')} value={planLabel(t, data.plan)} />
+        <Fact label={t('platform.ai.plan')} value={nameOf(data.plan)} />
         <div className="flex flex-col gap-0.5">
           <dt className="text-content-muted">{t('platform.ai.source')}</dt>
           <dd>
@@ -1523,6 +1513,7 @@ function BillingPanel({
   } | null;
 }) {
   const { t } = useTranslation();
+  const nameOf = usePlanNameOf();
 
   if (billing === null) {
     return (
@@ -1541,7 +1532,7 @@ function BillingPanel({
       )}
       <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
         <Fact label={t('platform.billing.status')} value={billing.status} />
-        <Fact label={t('platform.companies.plan')} value={billing.plan} />
+        <Fact label={t('platform.companies.plan')} value={nameOf(billing.plan)} />
         <Fact
           label={t('platform.billing.trialEnds')}
           value={billing.trialEndsAt === null ? '—' : formatDate(billing.trialEndsAt)}

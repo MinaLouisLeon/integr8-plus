@@ -26,7 +26,7 @@ the end of any piece of work that changes one of them, and date each section.
   `apps/api/src/app-info.ts` has a copy a test keeps equal. A version bump must also change
   every place listed under "Places that state the version".
 - **Migrations (2.0.0):** a new baseline, **0001_foundation … 0019_assistant**, one per module (P41),
-  then **0020_desktop_only** (P42, unreleased, branch `ccr-982c2137-h4as2m`), **0021_test_company_localhost** (P43, unreleased, branch `ccr-3cd2290c-d9znqu`), **0022_definer_functions_closed** (SEC-002, branch `ccr-87dc93be-pye3tx`), **0023_phone_stores** (P45, unreleased, branch `feat/remove-marketing-pages`), **0024_setup_phase** (P46, branch `feat/setup-phase`) and **0025_expense_lines** (the daily expense form, unreleased, branch `claude/busy-pascal-zwjt7k`); the next one is **0026**. A 1.x database is refused (`before-baseline`) and is created again (setup guide
+  then **0020_desktop_only** (P42, unreleased, branch `ccr-982c2137-h4as2m`), **0021_test_company_localhost** (P43, unreleased, branch `ccr-3cd2290c-d9znqu`), **0022_definer_functions_closed** (SEC-002, branch `ccr-87dc93be-pye3tx`), **0023_phone_stores** (P45, unreleased, branch `feat/remove-marketing-pages`), **0024_setup_phase** (P46, branch `feat/setup-phase`), **0025_expense_lines** (the daily expense form) and **0026_plans** (plans staff make), both unreleased on branch `claude/busy-pascal-zwjt7k`; the next one is **0027**. A 1.x database is refused (`before-baseline`) and is created again (setup guide
   Stage 11 part AJ). **Before 2.0.0** (history): `packages/db/migrations` reached **0079** (0079 `form_actions`, P40, unreleased,
   branch `ccr-916cc1b1-6sp5my`; 0078 `accountant_role`, unreleased, merged into `dev` in PR #188; 0077 `test_companies`, P38, unreleased, branch
   `ccr-56fb45d1-5mq6bt`). Before that it reached **0076** (0075 merged into `dev`, released
@@ -616,8 +616,15 @@ the end of any piece of work that changes one of them, and date each section.
   close, reopen, draft and kept Excel files), Change and "approve a different amount" on the claim
   page, and the builder's **Actions** tab (`apps/desktop/src/features/forms/components/actions-panel.tsx`,
   expense lines only, others kept). Run: unit tests, typechecks, lint; not run: a real Tauri
-  click-through. Still to build: the AI tools' guide and example, the phone's My expenses,
-  demo data, Part 1.
+  click-through. Committed as a5b4b7f. **Part 1, plans (same day, uncommitted; migration 0026):**
+  `plan_allowances` is the list of plans (names in English/Arabic, `built_in`, `first_used_at`
+  set by a trigger and never cleared); the `*_plan_known` checks became foreign keys (AI policy
+  cascades); `TENANT_PLANS` is now `BUILT_IN_PLANS` and `TenantPlan` is a string
+  (`PLAN_KEY_PATTERN`); `POST`/`DELETE /v1/platform/plans`, rename via `PATCH`; 422
+  `unknown_plan` on onboarding and plan change; transfer import marks the plan used and refuses a
+  missing one. Staff app: Plans page add/rename/delete, `PlanSelect`/`usePlanNameOf`
+  (`features/platform/plan-list.tsx`). Still to build: the AI tools' guide and example, the
+  phone's My expenses, demo data.
 - **The demo seeder goes through the API**, in-process with Fastify's `inject`, as the
   company's own people (plus a staff impersonation for staff-only setup). Direct inserts
   were rejected: they skip numbering, stock, ledger postings and audit, and produce data
