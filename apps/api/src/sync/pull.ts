@@ -256,6 +256,9 @@ export async function pullPage(
             name: category.name,
           }))
         : null,
+    // What a form's calculations read from the company (the rate per kilometre,
+    // 0027), with the first page, so a form fills offline with today's rate.
+    companyValues: options.page === undefined ? { kmRate: (await tx.settings.get()).kmRate } : null,
   };
 }
 

@@ -38,7 +38,7 @@ async function token(who: Member): Promise<string> {
 
 async function call(
   who: Member | string,
-  method: 'GET' | 'POST' | 'PUT',
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH',
   url: string,
   payload?: Record<string, unknown>,
 ) {
@@ -52,7 +52,7 @@ async function call(
 
 async function ok<T>(
   who: Member | string,
-  method: 'GET' | 'POST' | 'PUT',
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH',
   url: string,
   payload?: Record<string, unknown>,
   status = 200,
@@ -134,7 +134,7 @@ const definition = {
                 kind: 'arithmetic',
                 operator: 'multiply',
                 left: { kind: 'answer', field: 'km' },
-                right: { kind: 'number', value: '2.5' },
+                right: { kind: 'company_value', name: 'km_rate' },
               },
             },
             { id: 'spent_on', type: 'date', label: { en: 'Date' } },
@@ -247,6 +247,8 @@ beforeAll(async () => {
     payload: { enabled: true },
   });
   expect(flag.statusCode, flag.body).toBe(200);
+  // The company pays 2.5 a kilometre; the mileage calculation reads it.
+  await ok(owner, 'PATCH', '/v1/settings', { kmRate: '2.5' });
   // One of the form's types is already a category, in another case.
   await ok(admin, 'POST', '/v1/expenses/categories', { name: 'meals' }, 201);
 
@@ -388,6 +390,28 @@ describe('submitting lines', () => {
     expect(forCustomer?.customer).toEqual({ id: nile.id, name: 'Nile Clinics' });
     expect(neither?.workOrder).toBeNull();
     expect(neither?.customer).toBeNull();
+  });
+
+  it('keeps the amount worked out at the submit when the rate changes later', async () => {
+    const done = await submitLines(engineer, [
+      { id: 'm1', values: { type: 'mileage', km: '10', spent_on: dayOf(0, 1) } },
+    ]);
+    const [line] = linesOf(done);
+    expect(line?.amount).toBe('25');
+    expect(
+      (await ok<{ kmRate: string }>(owner, 'PATCH', '/v1/settings', { kmRate: '3' })).kmRate,
+    ).toBe('3');
+    const later = await submitLines(engineer, [
+      { id: 'm1', values: { type: 'mileage', km: '10', spent_on: dayOf(0, 1) } },
+    ]);
+    expect(linesOf(later)[0]?.amount).toBe('30');
+    // The earlier submission reads back with the amount it was made with.
+    const again = await ok<{
+      submission: { answers: { expenses: { values: Record<string, unknown> }[] } };
+    }>(admin, 'GET', `/v1/submissions/${done.submission.id}`);
+    expect(again.submission.answers.expenses[0]?.values.mileage_amount).toBe('25.00');
+    expect((await claim(line!.claimId)).amount).toBe('25');
+    await ok(owner, 'PATCH', '/v1/settings', { kmRate: '2.5' });
   });
 
   it('refuses a fuel line without its receipt while filling', async () => {

@@ -45,11 +45,12 @@ const differs = (field: string, value: string) => ({ ...equals(field, value), op
 
 /**
  * The daily expense form (the guide's "actions"): one entry per expense, each
- * becoming a claim. Mileage is kilometres times the company's rate; a receipt
+ * becoming a claim. Mileage is kilometres times the company's rate (`km_rate`,
+ * kept in Company settings); a receipt
  * is required for everything but mileage.
  */
 const DAILY_EXPENSES = {
-  schemaVersion: 1,
+  schemaVersion: 2,
   title: t('Daily expenses', 'المصروفات اليومية'),
   pages: [
     {
@@ -106,7 +107,7 @@ const DAILY_EXPENSES = {
                 kind: 'arithmetic',
                 operator: 'multiply',
                 left: answer('km'),
-                right: { kind: 'number', value: '2.5' },
+                right: { kind: 'company_value', name: 'km_rate' },
               },
             },
             {

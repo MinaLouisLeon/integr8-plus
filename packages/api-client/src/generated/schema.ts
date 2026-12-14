@@ -503,7 +503,7 @@ export interface paths {
         head?: never;
         /**
          * Change how this company works
-         * @description Only what is sent is changed, so a screen that edits branding cannot blank working hours it never showed. The branding fields — logo, app icon, colours, default theme, website and whether the company’s own apps are built — are Integr8’s to set (`branding.manage`), and a company owner sending one of them is refused with 403; timezone, currency, locale and working hours stay the owner’s. The currency changes only while the company has no money records yet (409 `currency_in_use`): sending the current one is always fine.
+         * @description Only what is sent is changed, so a screen that edits branding cannot blank working hours it never showed. The branding fields — logo, app icon, colours, default theme, website and whether the company’s own apps are built — are Integr8’s to set (`branding.manage`), and a company owner sending one of them is refused with 403; timezone, currency, locale, working hours and the rate per kilometre stay the owner’s. The currency changes only while the company has no money records yet (409 `currency_in_use`): sending the current one is always fine.
          */
         patch: operations["updateSettings"];
         trace?: never;
@@ -12084,6 +12084,7 @@ export interface operations {
                         aiDesktopEnabled: boolean;
                         aiMobileEnabled: boolean;
                         showCompanyName: boolean;
+                        kmRate: string | null;
                     };
                 };
             };
@@ -12172,6 +12173,7 @@ export interface operations {
                     aiDesktopEnabled?: boolean;
                     aiMobileEnabled?: boolean;
                     showCompanyName?: boolean;
+                    kmRate?: string | null;
                 };
             };
         };
@@ -12202,6 +12204,7 @@ export interface operations {
                         aiDesktopEnabled: boolean;
                         aiMobileEnabled: boolean;
                         showCompanyName: boolean;
+                        kmRate: string | null;
                     };
                 };
             };
@@ -82630,6 +82633,9 @@ export interface operations {
                             id: string;
                             name: string;
                         }[] | null;
+                        companyValues: {
+                            kmRate: string | null;
+                        } | null;
                     };
                 };
             };

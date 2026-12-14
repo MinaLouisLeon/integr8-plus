@@ -1,4 +1,5 @@
 import type { WorkOrderDetail } from './api-types.js';
+import { companyValues } from './expenses.js';
 import type { SqlConnection } from './sql.js';
 
 /**
@@ -102,6 +103,8 @@ export interface FillSession {
   /** The version's definition, as published. Undefined when it is not on the phone. */
   definition: unknown;
   job: { id: string; referenceLabel: string; title: string; siteId: string } | null;
+  /** What the form's calculations read from the company: its rate per kilometre, as last pulled. */
+  companyValues: { km_rate?: string };
 }
 
 /** Everything a fill screen needs, from the phone alone. */
@@ -156,6 +159,7 @@ export async function fillSession(
             title: row.job_title ?? '',
             siteId: row.site_id ?? '',
           },
+    companyValues: await companyValues(sql),
   };
 }
 

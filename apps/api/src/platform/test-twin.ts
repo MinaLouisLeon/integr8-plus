@@ -395,6 +395,7 @@ export async function makeTestTwin(input: MakeTestTwinInput): Promise<MadeTestTw
         qualificationWarningDays: s.qualificationWarningDays,
         showCompanyName: s.showCompanyName,
         hiddenNavSections: s.hiddenNavSections,
+        kmRate: s.kmRate,
       });
 
       for (const role of setup.roles) {

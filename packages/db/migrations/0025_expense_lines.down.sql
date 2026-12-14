@@ -12,6 +12,13 @@ DROP TABLE expense_month_exports;
 DROP FUNCTION public.expense_month_exports_frozen();
 DROP TABLE expense_months;
 
+-- The outcomes of expense-lines actions have no kind in the older shape; the
+-- claims they made stay, and only the record of the action's outcome goes
+-- (the guard that keeps outcomes is held off for that one change).
+ALTER TABLE submission_action_results DISABLE TRIGGER submission_action_results_guard;
+DELETE FROM submission_action_results WHERE kind = 'expense_lines';
+ALTER TABLE submission_action_results ENABLE TRIGGER submission_action_results_guard;
+
 ALTER TABLE submission_action_results
     DROP CONSTRAINT submission_action_results_kind_known,
     DROP CONSTRAINT submission_action_results_pairing,

@@ -71,7 +71,9 @@ a trigger the first time a company or subscription takes the plan, never
 cleared); the fixed `*_plan_known` checks become foreign keys to it, a plan's
 assistant policy is deleted with it, and a trigger refuses to delete a built-in
 or used plan. A company transfer marks its plan used and refuses an archive whose
-plan this server lacks. The next is `0027`.
+plan this server lacks. `0027_km_rate` adds `tenant_settings.km_rate`, the
+company's rate per kilometre (above zero, or null), which forms read as
+`company_value` `km_rate`. The next is `0028`.
 
 ### Where the old numbers went
 

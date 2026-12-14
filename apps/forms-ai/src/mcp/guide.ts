@@ -177,6 +177,8 @@ export const EXPRESSION_NOTES: Readonly<Record<Expression['kind'], string>> = {
     '{ "kind": "answer", "field": "<question id>" } — the current answer; unknown while unanswered or hidden.',
   today: '{ "kind": "today" } — the date the form is filled (a date).',
   now: '{ "kind": "now" } — the moment the form is filled (a datetime). Version 2.',
+  company_value:
+    '{ "kind": "company_value", "name": "km_rate" } — a number the company keeps in its settings: `km_rate` is its rate per kilometre, in its currency. Every form reads the same one, so never write a rate as a number of your own. No value while the company has not set it (the preview shows none). Version 2.',
   answered:
     '{ "kind": "answered", "field": "<id>" } — true/false, never unknown: the one way to test "left blank", and the only test for photo, file, signature and location answers.',
   includes:
@@ -392,7 +394,7 @@ You are building a **form** for Integr8 Plus, a field-service platform used in E
 
 - A form has 1–${String(LIMITS.pages)} **pages**; a page has an \`id\`, optional \`title\`, \`description\` and \`visibleWhen\`, and 1+ **sections**; a section has an \`id\`, optional \`title\`, \`description\`, \`visibleWhen\`, \`repeat\`, and \`fields\`: its **questions** and **Information blocks** in reading order. Sections do not nest.
 - Every object is **strict**: an unknown property is an error. Ids are \`^[a-z][a-z0-9_]{0,63}$\` and unique across the whole form.
-- \`schemaVersion\` is the lowest format that has everything the form uses: **2** when it has Information blocks, page/section descriptions, \`job\` or \`customer\` questions, or version-2 calculations (\`now\`, \`round\`, \`percentage\`, \`statistic\`, \`difference\`, \`shift_date\`, a calculated date); otherwise **1**. The tools set it for you when saving; \`check_form\` reports \`schema_version_too_low\` if you wrote it by hand too low. Phones older than 1.3.0 are asked to update before opening a version 2 form, so prefer version 1 features when they do the job. This engine reads versions ${String(DEFINITION_SCHEMA_VERSION)} and below.
+- \`schemaVersion\` is the lowest format that has everything the form uses: **2** when it has Information blocks, page/section descriptions, \`job\` or \`customer\` questions, or version-2 calculations (\`now\`, \`company_value\`, \`round\`, \`percentage\`, \`statistic\`, \`difference\`, \`shift_date\`, a calculated date); otherwise **1**. The tools set it for you when saving; \`check_form\` reports \`schema_version_too_low\` if you wrote it by hand too low. Phones older than 1.3.0 are asked to update before opening a version 2 form, so prefer version 1 features when they do the job. This engine reads versions ${String(DEFINITION_SCHEMA_VERSION)} and below.
 - Settings outside the definition (\`save_package\` → \`settings\`): \`fillRoles\` — who may fill the form (default ${list(DEFAULT_FILL_ROLES)}; also \`hr_manager\`, \`inventory_manager\`, \`accountant\`), and \`signatureRequired\` — whether a job using it needs a signature before closing (default false).
 - A file never holds answers, customers, jobs, company branding or people. It is checked strictly when imported; anything \`check_package\` reports would be refused or would block publishing.
 
@@ -596,7 +598,7 @@ The engineer adds one entry per expense (fuel, meals, a trip…) to a repeating 
 
 - \`section\`: a repeating section. Every question named below must be **inside it**.
 - \`type\`: a \`dropdown\` or \`radio\` question. Each option is an expense type: its **English label** is the name of the company's expense category (up to ${String(EXPENSE_TYPE_NAME_MAX)} characters, no two the same ignoring case), created when the form is published if the company has none by that name. Make it \`required\`.
-- \`amount\`: 1–${String(EXPENSE_LINE_AMOUNT_FIELDS_MAX)} number questions or calculations; **the first with a value** is the line's amount. The usual pattern: a typed \`amount\` shown for every type but mileage, and a \`mileage_amount\` calculation (kilometres × the company's rate, written in the calculation) shown only for mileage.
+- \`amount\`: 1–${String(EXPENSE_LINE_AMOUNT_FIELDS_MAX)} number questions or calculations; **the first with a value** is the line's amount. The usual pattern: a typed \`amount\` shown for every type but mileage, and a \`mileage_amount\` calculation (kilometres × \`{ "kind": "company_value", "name": "km_rate" }\`, the rate the company keeps in Company settings) shown only for mileage. Never write the rate into the form: a new rate is then one change in the company's settings, and amounts already submitted keep the rate they had.
 - \`date\` (a \`date\` question, optional): the day spent; left out or unanswered, the day of the submit.
 - \`receipts\` (a \`photo\` or \`file\` question, optional): kept with the claim. **Which types need a receipt** is that question's own \`requiredWhen\` (e.g. required unless the type is mileage), so every app enforces it while filling.
 - \`note\` (a text question, optional).

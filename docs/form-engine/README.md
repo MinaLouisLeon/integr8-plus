@@ -208,7 +208,13 @@ The form decides the types of expense; nothing about them is built in.
   company lacks (matched by name, ignoring case), when HR is on.
 - `amount` lists up to 5 number questions; the first one answered is the line's
   amount. A typed amount and a kilometres × rate calculation, each shown only
-  for its type (`visibleWhen`), are both covered this way.
+  for its type (`visibleWhen`), are both covered this way. The rate is the
+  company's own, kept in Company settings (`km_rate`, 0027) and read by the
+  calculation as `{ "kind": "company_value", "name": "km_rate" }` (`km_rate` in
+  the builder's formula; schema version 2), never written into the form. Filling
+  and submitting pass the company's current rate (the phone the one it last
+  pulled); a submission read back later keeps the amount stored with it, so a
+  new rate changes no earlier claim. Without a rate the amount has no value.
 - `date` (else the day submitted), `receipts` (photo or file question; its
   files are attached to the claim) and `note` are optional. "Receipt required
   for this type" is the receipts question's own `requiredWhen`, so every app

@@ -135,7 +135,7 @@ function Session({
     const opened = new FillModel({
       form,
       answers: session.submission.answers,
-      context: { today },
+      context: { today, companyValues: session.companyValues },
       newEntryId: () => Crypto.randomUUID(),
       save: async (answers) => {
         const context = localData.changeContext();

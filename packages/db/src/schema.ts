@@ -997,6 +997,8 @@ export interface TenantSettingsTable {
   play_track: Generated<PlayTrack>;
   /** The App Store's number for the company's app record (0023). */
   app_store_id: string | null;
+  /** The amount paid per kilometre, in the company's currency; what forms read as `km_rate` (0027). */
+  km_rate: string | null;
   created_at: CreatedAt;
   updated_at: UpdatedAt;
 }

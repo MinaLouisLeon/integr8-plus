@@ -78,8 +78,8 @@ company's website run on localhost (P43); 0022 closes the functions that run as
 their owner (SEC-002); 0023 says how each company's phone app is published and
 adds the app stores' reviewer account (P45); 0024 gives each company a setup
 phase (P46); 0025 adds the daily expense form's lines and closed months; 0026
-lets staff create, rename and delete plans; a new feature adds the next number
-after `0026`.
+lets staff create, rename and delete plans; 0027 keeps the company's rate per
+kilometre; a new feature adds the next number after `0027`.
 
 | Migration | Module                                                                               |
 | --------- | ------------------------------------------------------------------------------------ |
@@ -109,6 +109,7 @@ after `0026`.
 | 0024      | A company's setup phase: in setup until published, reopened for a while (P46)        |
 | 0025      | Expense lines from a form, changed claims, closed expense months and their files     |
 | 0026      | Plans staff create, rename and delete (unused only), named in English and Arabic     |
+| 0027      | The company's rate per kilometre, which forms read for mileage                       |
 
 See [`docs/database/`](./docs/database/README.md).
 

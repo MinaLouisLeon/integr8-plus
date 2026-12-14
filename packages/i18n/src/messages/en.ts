@@ -530,6 +530,11 @@ export const en = {
       dayEnds: 'Day ends',
       workingDays: 'Working days',
       closed: 'Closed — no working days selected.',
+      expenses: 'Expenses',
+      kmRate: 'Rate per kilometre',
+      kmRateHint:
+        'What the company pays for each kilometre, in its currency. Every form that works out mileage uses it; amounts already submitted keep the rate they had. Leave it empty until you pay mileage.',
+      kmRateInvalid: 'Enter an amount above zero, with up to 3 decimal places, such as 2.5.',
       save: 'Save settings',
       saved: 'Saved.',
       websiteAccess: {
@@ -1011,6 +1016,7 @@ export const en = {
         sum: 'sum([Section], [Question]): the total across its entries; or sum(a, b, …)',
         today: 'today: the date the form is filled',
         now: 'now: the date and time the form is worked out',
+        km_rate: 'km_rate: the company’s rate per kilometre, from Company settings',
       },
       kind: {
         number: 'number',

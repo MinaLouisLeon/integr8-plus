@@ -44,6 +44,7 @@ import { assertFeatureEnabled } from '../../http/features.js';
 import { planFor } from '../../http/suspension.js';
 import { defineRoute, noSchema, type RequestContext } from '../../http/routes.js';
 import { actionsOf, openNextForms, runFormActions, type NextForm } from '../../forms/actions.js';
+import { companyValuesOf } from '../../forms/company-values.js';
 import { readableAsset } from './assets.js';
 import { readableWorkOrder, requireWork } from './operations.js';
 import { iso, isoOrNull } from './schemas.js';
@@ -641,7 +642,9 @@ export function engineNow(at: Date): string {
  * Everything the server checks before answers become a submission.
  * Returns the answers to store: the engine's, with calculated values its own.
  * A calculation that reads `now` (schema version 2) is worked out at `now`:
- * when the form was submitted, or when the phone recorded it.
+ * when the form was submitted, or when the phone recorded it. One that reads a
+ * company value (the rate per kilometre) uses the company's value now, and the
+ * stored answer keeps the amount, so a later rate never changes it.
  */
 export async function revalidate(
   tx: TenantTransaction,
@@ -650,7 +653,11 @@ export async function revalidate(
   today: string,
   now: Date = new Date(),
 ): Promise<Record<string, unknown>> {
-  const check = validateSubmission(compiled, answers, { today, now: engineNow(now) });
+  const check = validateSubmission(compiled, answers, {
+    today,
+    now: engineNow(now),
+    companyValues: companyValuesOf(await tx.settings.get()),
+  });
   const details = [
     ...check.issues.map(issueDetail),
     ...check.errors.map((error) => errorDetail(compiled, error)),

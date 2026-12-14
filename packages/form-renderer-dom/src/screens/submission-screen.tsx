@@ -47,6 +47,16 @@ export function SubmissionScreen({ submissionId }: { submissionId: string }) {
     staleTime: Number.POSITIVE_INFINITY,
   });
 
+  // What the form's calculations read from the company: its rate per kilometre.
+  const settings = useQuery({
+    queryKey: ['settings'],
+    queryFn: async () => (await client.GET('/v1/settings')).data!,
+  });
+  const companyValues = useMemo(
+    () => (settings.data?.kmRate == null ? {} : { km_rate: settings.data.kmRate }),
+    [settings.data],
+  );
+
   const compiled = useMemo(
     () =>
       detail.data === undefined ? undefined : compileDefinition(detail.data.version.definition),
@@ -169,6 +179,7 @@ export function SubmissionScreen({ submissionId }: { submissionId: string }) {
             detail={detail.data}
             form={compiled.form}
             media={media}
+            companyValues={companyValues}
             onSubmitted={(next) => {
               setJustSubmitted(true);
               refresh(next);
@@ -208,12 +219,14 @@ function Editor({
   detail,
   form,
   media,
+  companyValues,
   onSubmitted,
   onReload,
 }: {
   detail: SubmissionDetail;
   form: Parameters<typeof FormFiller>[0]['form'];
   media: ReturnType<typeof apiMediaAdapter>;
+  companyValues: Parameters<typeof FormFiller>[0]['companyValues'];
   onSubmitted: (next: SubmissionDetail) => void;
   onReload: () => void;
 }) {
@@ -370,6 +383,7 @@ function Editor({
         locale={locale}
         media={media}
         today={localToday()}
+        {...(companyValues === undefined ? {} : { companyValues })}
         correction={detail.submission.status === 'reopened'}
         submissionTitle={detail.submission.title ?? detail.submission.formTitle}
         onAnswersChange={onAnswersChange}

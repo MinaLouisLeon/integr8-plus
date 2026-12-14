@@ -54,6 +54,11 @@ const settingsSchema = z.object({
   aiMobileEnabled: z.boolean(),
   /** Whether the apps print the company name beside its logo; ignored without a logo (0075). */
   showCompanyName: z.boolean(),
+  /**
+   * The amount paid per kilometre, in the company's currency, as decimal text;
+   * what a form's calculation reads as `km_rate` (0027). Null until it is set.
+   */
+  kmRate: z.string().nullable(),
 });
 
 export const getSettingsRoute = defineRoute({
@@ -81,7 +86,7 @@ export const updateSettingsRoute = defineRoute({
   operationId: 'updateSettings',
   summary: 'Change how this company works',
   description:
-    'Only what is sent is changed, so a screen that edits branding cannot blank working hours it never showed. The branding fields — logo, app icon, colours, default theme, website and whether the company’s own apps are built — are Integr8’s to set (`branding.manage`), and a company owner sending one of them is refused with 403; timezone, currency, locale and working hours stay the owner’s. The currency changes only while the company has no money records yet (409 `currency_in_use`): sending the current one is always fine.',
+    'Only what is sent is changed, so a screen that edits branding cannot blank working hours it never showed. The branding fields — logo, app icon, colours, default theme, website and whether the company’s own apps are built — are Integr8’s to set (`branding.manage`), and a company owner sending one of them is refused with 403; timezone, currency, locale, working hours and the rate per kilometre stay the owner’s. The currency changes only while the company has no money records yet (409 `currency_in_use`): sending the current one is always fine.',
   tags: TAGS,
   security: 'authenticated',
   permission: 'tenant.update',
@@ -120,6 +125,16 @@ export const updateSettingsRoute = defineRoute({
     aiMobileEnabled: z.boolean().optional(),
     /** Integr8's to set, with the rest of the look (0075). */
     showCompanyName: z.boolean().optional(),
+    /**
+     * The rate per kilometre, a positive amount with up to 3 decimal places
+     * (`2.5`), or null to clear it. Forms read it when they are filled and
+     * submitted; amounts already submitted keep the rate they had.
+     */
+    kmRate: z
+      .string()
+      .regex(/^(?!0+(?:\.0+)?$)\d{1,7}(?:\.\d{1,3})?$/u)
+      .nullable()
+      .optional(),
   }),
   responses: {
     200: { description: 'The settings, as they now are.', schema: settingsSchema },
@@ -416,6 +431,7 @@ function toBody(settings: {
   aiDesktopEnabled: boolean;
   aiMobileEnabled: boolean;
   showCompanyName: boolean;
+  kmRate: string | null;
 }) {
   return {
     logoMediaId: settings.logoMediaId,
@@ -434,6 +450,7 @@ function toBody(settings: {
     aiDesktopEnabled: settings.aiDesktopEnabled,
     aiMobileEnabled: settings.aiMobileEnabled,
     showCompanyName: settings.showCompanyName,
+    kmRate: settings.kmRate,
   };
 }
 

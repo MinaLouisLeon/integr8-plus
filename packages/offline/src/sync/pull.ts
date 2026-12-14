@@ -3,7 +3,7 @@ import type { PullPage, SyncSubmission, WorkOrderDetail } from '../api-types.js'
 import { applyPulledAssets } from '../assets.js';
 import type { LocalDatabase } from '../database.js';
 import { evict, type EvictionOutcome, type RetentionPolicy } from '../eviction.js';
-import { saveExpenseCategories } from '../expenses.js';
+import { saveCompanyValues, saveExpenseCategories } from '../expenses.js';
 import { saveMyQualifications } from '../qualifications.js';
 import { identity } from '../queries.js';
 import { upsertCustomer, upsertForm, upsertSite, upsertWorkOrder } from '../snapshot.js';
@@ -221,6 +221,13 @@ async function applyPage(
   const categories = (page as Partial<PullPage>).expenseCategories;
   if (firstPage && categories !== undefined) {
     await saveExpenseCategories(sql, categories, at);
+  }
+
+  // What forms read from the company (the rate per kilometre), with the first
+  // page; a server from before it sends no field, and the phone keeps what it had.
+  const values = (page as Partial<PullPage>).companyValues;
+  if (firstPage && values !== undefined && values !== null) {
+    await saveCompanyValues(sql, values);
   }
 
   // The engineer's own skills and certificates (P26), whole, with the first page.

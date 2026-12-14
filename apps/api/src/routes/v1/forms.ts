@@ -29,6 +29,7 @@ import {
 import { type AffectedTemplate, templatesAffected } from '../../documents/attention.js';
 import { actionIssueDetails, actionIssues } from '../../forms/action-checks.js';
 import { actionsOf, ensureExpenseCategories, expenseTypeNames } from '../../forms/actions.js';
+import { companyValuesOf } from '../../forms/company-values.js';
 import { conflict, type ErrorDetail, notFound, unprocessable } from '../../http/errors.js';
 import { isFeatureEnabled } from '../../http/features.js';
 import { defineRoute, noSchema, type RequestContext } from '../../http/routes.js';
@@ -980,9 +981,11 @@ export const testSubmissionRoute = defineRoute({
       );
     }
 
+    const settings = await withTenant(context.principal.tenantId, (tx) => tx.settings.get());
     const check = validateSubmission(compiled.form, body.answers, {
       ...(body.today === undefined ? {} : { today: body.today }),
       now: `${new Date().toISOString().slice(0, 19)}Z`,
+      companyValues: companyValuesOf(settings),
     });
     return {
       status: 200,

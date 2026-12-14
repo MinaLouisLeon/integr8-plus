@@ -62,6 +62,7 @@ const page = (cursor: string, myQualifications?: PullPage['myQualifications']): 
     assetSiteIds: [],
     assets: [],
     expenseCategories: null,
+    companyValues: null,
     myQualifications: myQualifications ?? null,
   };
   if (myQualifications === undefined) {

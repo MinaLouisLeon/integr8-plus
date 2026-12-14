@@ -26,7 +26,7 @@ the end of any piece of work that changes one of them, and date each section.
   `apps/api/src/app-info.ts` has a copy a test keeps equal. A version bump must also change
   every place listed under "Places that state the version".
 - **Migrations (2.0.0):** a new baseline, **0001_foundation … 0019_assistant**, one per module (P41),
-  then **0020_desktop_only** (P42, unreleased, branch `ccr-982c2137-h4as2m`), **0021_test_company_localhost** (P43, unreleased, branch `ccr-3cd2290c-d9znqu`), **0022_definer_functions_closed** (SEC-002, branch `ccr-87dc93be-pye3tx`), **0023_phone_stores** (P45, unreleased, branch `feat/remove-marketing-pages`), **0024_setup_phase** (P46, branch `feat/setup-phase`), **0025_expense_lines** (the daily expense form) and **0026_plans** (plans staff make), both unreleased on branch `claude/busy-pascal-zwjt7k`; the next one is **0027**. A 1.x database is refused (`before-baseline`) and is created again (setup guide
+  then **0020_desktop_only** (P42, unreleased, branch `ccr-982c2137-h4as2m`), **0021_test_company_localhost** (P43, unreleased, branch `ccr-3cd2290c-d9znqu`), **0022_definer_functions_closed** (SEC-002, branch `ccr-87dc93be-pye3tx`), **0023_phone_stores** (P45, unreleased, branch `feat/remove-marketing-pages`), **0024_setup_phase** (P46, branch `feat/setup-phase`), **0025_expense_lines** (the daily expense form) and **0026_plans** (plans staff make) and **0027_km_rate** (the company's rate per kilometre), all unreleased on branch `claude/busy-pascal-zwjt7k`; the next one is **0028**. A 1.x database is refused (`before-baseline`) and is created again (setup guide
   Stage 11 part AJ). **Before 2.0.0** (history): `packages/db/migrations` reached **0079** (0079 `form_actions`, P40, unreleased,
   branch `ccr-916cc1b1-6sp5my`; 0078 `accountant_role`, unreleased, merged into `dev` in PR #188; 0077 `test_companies`, P38, unreleased, branch
   `ccr-56fb45d1-5mq6bt`). Before that it reached **0076** (0075 merged into `dev`, released
@@ -643,6 +643,19 @@ the end of any piece of work that changes one of them, and date each section.
   holds (`pickableRecords` in `@integr8/offline`); PDFs print the label. Builder Actions tab,
   preview, Forms for AI guide (20 question types) and docs updated. Run: unit tests, typechecks,
   the expense-lines integration suite on a local Postgres 16; not run: a real phone or Tauri.
+- **The company's rate per kilometre (2026-12-14, branch `claude/busy-pascal-zwjt7k`,
+  uncommitted when written; migration 0027), the owner's P40 decision 2:**
+  `tenant_settings.km_rate` (above zero or null), `kmRate` on `GET`/`PATCH /v1/settings`
+  (the owner's, like the working hours; Company settings → Expenses on the desktop) and on
+  the first page of `/v1/sync/pull` (`companyValues`, kept in the phone's `meta`). A form
+  reads it with the expression `{ kind: 'company_value', name: 'km_rate' }` (schema version
+  2; `km_rate` in the builder's formula). Filling and submitting pass the company's values
+  (`EvaluationContext.companyValues`); left out, the engine reads a calculation that uses one
+  back from the stored answer, so answer views, PDFs and actions keep the amount it was
+  submitted with. Test twins copy it; the demo company sets 2.50 and its form reads it.
+  0025's down step now drops expense-lines outcomes first (it failed with data). Run: unit
+  tests, the db (511) and API expense-lines, settings, sync, forms, submissions and twin
+  integration suites, the demo seeder; not run: a real phone or Tauri.
 - **The owner's open decisions closed (2026-12-14, `plan/README.md`):** P40: claims wait;
   **the km rate moves to company settings**; **a required follow-up is a reminder only** (no
   longer blocks completing a job); categories matched by name with a create-or-choose step;
@@ -650,7 +663,7 @@ the end of any piece of work that changes one of them, and date each section.
   copied **if staff choose it at copy time**; a made-up person per company role too; twins of
   twins allowed; the company's log names "Integr8 staff"; **the whole setup can be sent back**.
   P45: no mailbox for the store reviewer. The accountant role gains **`ledger.unlock`**. The
-  bold ones are still to build.
+  bold ones are still to build (the km rate was built the same day).
 - **The demo seeder goes through the API**, in-process with Fastify's `inject`, as the
   company's own people (plus a staff impersonation for staff-only setup). Direct inserts
   were rejected: they skip numbering, stock, ledger postings and audit, and produce data

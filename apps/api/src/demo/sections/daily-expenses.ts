@@ -25,7 +25,7 @@ const isType = (value: string, operator: 'eq' | 'ne') => ({
 });
 
 const DEFINITION = {
-  schemaVersion: 1,
+  schemaVersion: 2,
   title: t('Daily expenses', 'المصروفات اليومية'),
   pages: [
     {
@@ -72,7 +72,7 @@ const DEFINITION = {
             {
               id: 'mileage_amount',
               type: 'decimal',
-              label: t('Mileage amount (2.50 per km)', 'مبلغ الانتقال (2.50 لكل كم)'),
+              label: t('Mileage amount', 'مبلغ الانتقال'),
               unit: 'EGP',
               decimalPlaces: 2,
               visibleWhen: isType('mileage', 'eq'),
@@ -80,7 +80,8 @@ const DEFINITION = {
                 kind: 'arithmetic',
                 operator: 'multiply',
                 left: { kind: 'answer', field: 'km' },
-                right: { kind: 'number', value: '2.5' },
+                // The company's own rate, from Company settings.
+                right: { kind: 'company_value', name: 'km_rate' },
               },
             },
             {
@@ -191,6 +192,9 @@ function values(line: Line, spentOn: string): Record<string, unknown> {
 }
 
 export async function seedDailyExpenses(ctx: DemoContext): Promise<void> {
+  // 0. The company pays 2.50 a kilometre; the form reads the rate from its settings.
+  await ctx.call('owner', 'PATCH', '/v1/settings', { kmRate: '2.5' });
+
   // 1. The form, written by staff, with its expense lines; engineers fill it.
   const created = await ctx.call<{ form: { id: string } }>('staff', 'POST', '/v1/forms', {
     title: 'Daily expenses',
