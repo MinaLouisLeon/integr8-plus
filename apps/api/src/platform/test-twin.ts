@@ -1,7 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import {
+  type AccountType,
   type DeadlineRule,
   type PlatformUserId,
+  POSTING_ROLES,
+  type PostingRole,
   ROLES,
   type Role,
   toTenantId,
@@ -9,6 +12,7 @@ import {
 } from '@integr8/core';
 import {
   getPlatformDataSource,
+  type LedgerSettings,
   type Tenant,
   type TenantSettings,
   type TenantTransaction,
@@ -48,23 +52,41 @@ import { onboardCompany } from './onboarding.js';
  * with their forms and required qualifications, deadline rules, expense
  * categories, and every form that is not archived (its last published version
  * published again, its draft kept as a draft) with its PDF templates and their
- * pictures.
+ * pictures. When staff choose it (`chartOfAccounts`, the owner's decision D1,
+ * 2026-12-14), the ledger's chart of accounts and its settings come too, and
+ * each expense category keeps its account; never a journal or a balance.
  *
  * What it never carries: people (it gets made-up ones, below), customers,
- * sites, jobs, submissions, documents, stock, money, the ledger, HR and
+ * sites, jobs, submissions, documents, stock, money, journals, HR and
  * payroll, contracts, website keys, its website address and document link
  * pattern, e-invoicing settings and sign-in accounts. Its own apps are off and
  * never built (it is a test company), and the assistant is off.
  *
- * The made-up people: one active member per built-in role, with addresses
- * under `example.com` and no sign-in account, so the developer MCP server can
- * act as each role (it acts through impersonation grants and needs nobody to
- * sign in). A test company's mail goes to its outbox, never out.
+ * The made-up people: one active member per built-in role and one per
+ * company role (D2), with addresses under `example.com` and no sign-in
+ * account, so the developer MCP server can act as each role (it acts through
+ * impersonation grants and needs nobody to sign in). A test company's mail
+ * goes to its outbox, never out.
  */
 
 /** Addresses no mail server will ever accept (RFC 2606). */
 export function twinEmail(role: Role, slug: string): string {
   return `${role.replaceAll('_', '.')}@${slug}.test-twin.example.com`;
+}
+
+/**
+ * The made-up person holding the company's `n`th role (from 1): the role's
+ * name in plain letters when it has any (an Arabic name has none), and its
+ * number so two names alike stay two addresses.
+ */
+export function twinRoleEmail(roleName: string, n: number, slug: string): string {
+  const plain = roleName
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/gu, '-')
+    .replace(/^-+|-+$/gu, '')
+    .slice(0, 40)
+    .replace(/-+$/u, '');
+  return `${plain === '' ? 'company-role' : plain}-${String(n)}@${slug}.test-twin.example.com`;
 }
 
 const ROLE_NAMES: Record<Role, string> = {
@@ -134,7 +156,7 @@ export function remapActions(
 // Reading the source's setup
 // ---------------------------------------------------------------------------
 
-interface SourceForm {
+export interface SourceForm {
   id: string;
   title: string;
   fillRoles: Role[];
@@ -145,7 +167,7 @@ interface SourceForm {
   pictures: PictureSource[];
 }
 
-interface SourceSetup {
+export interface SourceSetup {
   settings: TenantSettings;
   /** The logo and app icon as stored, when the company has them. */
   brandPictures: PictureSource[];
@@ -155,11 +177,16 @@ interface SourceSetup {
   jobTypes: Awaited<ReturnType<TenantTransaction['jobTypes']['list']>>;
   jobTypeQualifications: Map<string, string[]>;
   deadlineRules: DeadlineRule[];
-  expenseCategories: string[];
+  expenseCategories: { name: string; accountId: string | null }[];
   forms: SourceForm[];
+  /** The ledger's settings and every account, when it is set up. */
+  ledger: {
+    settings: LedgerSettings;
+    accounts: { id: string; code: string; name: string; type: AccountType; archived: boolean }[];
+  } | null;
 }
 
-async function readSetup(tenantId: string): Promise<SourceSetup> {
+export async function readSetup(tenantId: string): Promise<SourceSetup> {
   const flags = await getPlatformDataSource().settings.flagsFor(tenantId);
   return withTenant(toTenantId(tenantId), async (tx) => {
     const settings = await tx.settings.get();
@@ -221,10 +248,89 @@ async function readSetup(tenantId: string): Promise<SourceSetup> {
         clock: rule.clock,
         warnMinutes: rule.warnMinutes,
       })),
-      expenseCategories: (await tx.hrExpenses.categories()).map((category) => category.name),
+      expenseCategories: (await tx.hrExpenses.categories()).map((category) => ({
+        name: category.name,
+        accountId: category.accountId,
+      })),
       forms,
+      ledger: await readLedger(tx),
     };
   });
+}
+
+async function readLedger(tx: TenantTransaction): Promise<SourceSetup['ledger']> {
+  const settings = await tx.ledger.settings();
+  if (settings === undefined) {
+    return null;
+  }
+  const accounts = await tx.ledger.accounts({ includeArchived: true });
+  return {
+    settings,
+    accounts: accounts.map((account) => ({
+      id: account.id,
+      code: account.code,
+      name: account.name,
+      type: account.type,
+      archived: account.archivedAt !== null,
+    })),
+  };
+}
+
+/**
+ * The source's chart in the twin, with the same settings. Returns the twin's
+ * account id for each of the source's, so expense categories keep theirs.
+ */
+async function copyLedger(
+  tx: TenantTransaction,
+  ledger: NonNullable<SourceSetup['ledger']>,
+  actor: ReturnType<typeof toUserId>,
+): Promise<Map<string, string>> {
+  const roleOf = new Map<string, PostingRole>();
+  for (const role of POSTING_ROLES) {
+    roleOf.set(ledger.settings.accounts[role], role);
+  }
+  const made = await tx.ledger.setUp(
+    {
+      startDate: ledger.settings.startDate,
+      fiscalStartMonth: ledger.settings.fiscalStartMonth,
+      chart: ledger.accounts.map((account) => {
+        const role = roleOf.get(account.id);
+        return {
+          code: account.code,
+          name: account.name,
+          type: account.type,
+          ...(role === undefined ? {} : { role }),
+        };
+      }),
+    },
+    actor,
+  );
+  if (made === 'already_set_up') {
+    throw conflict('already_set_up', 'The twin already has a ledger.');
+  }
+  await tx.ledger.saveSettings(
+    made.version,
+    {
+      autoPostSales: ledger.settings.autoPostSales,
+      autoPostStock: ledger.settings.autoPostStock,
+      autoPostExpenses: ledger.settings.autoPostExpenses,
+      autoPostPayroll: ledger.settings.autoPostPayroll,
+      allowSelfApproval: ledger.settings.allowSelfApproval,
+    },
+    actor,
+  );
+  const ids = new Map<string, string>();
+  for (const account of ledger.accounts) {
+    const copy = await tx.ledger.accountByCode(account.code);
+    if (copy === undefined) {
+      continue;
+    }
+    ids.set(account.id, copy.id);
+    if (account.archived) {
+      await tx.ledger.updateAccount(copy.id, copy.version, { archived: true }, actor);
+    }
+  }
+  return ids;
 }
 
 // ---------------------------------------------------------------------------
@@ -237,6 +343,8 @@ export interface MakeTestTwinInput {
   name?: string;
   /** Defaults to the first free `<source slug>-twin`. */
   slug?: string;
+  /** Copy the ledger's chart of accounts and settings too (D1). */
+  chartOfAccounts?: boolean;
   /** The super admin making it. */
   by: PlatformUserId;
   media: MediaStorage;
@@ -249,6 +357,8 @@ export interface TestTwinCounts {
   jobTypes: number;
   deadlineRules: number;
   expenseCategories: number;
+  /** Ledger accounts copied; 0 unless the chart was asked for. */
+  ledgerAccounts: number;
   forms: number;
   publishedForms: number;
   documentTemplates: number;
@@ -258,10 +368,18 @@ export interface TestTwinCounts {
   droppedActions: number;
 }
 
+export interface TwinPerson {
+  role: Role;
+  companyRole: string | null;
+  email: string;
+  userId: string;
+}
+
 export interface MadeTestTwin {
   source: Tenant;
   twin: Tenant;
-  people: { role: Role; email: string; userId: string }[];
+  /** `companyRole` names the company role a person holds, or null for a built-in one. */
+  people: TwinPerson[];
   counts: TestTwinCounts;
   /** Set when storage could not be prepared and pictures were left out. */
   storageProblem: string | null;
@@ -292,8 +410,9 @@ export async function makeTestTwin(input: MakeTestTwinInput): Promise<MadeTestTw
   const setup = await readSetup(source.id);
   const allPictures = [...setup.brandPictures, ...setup.forms.flatMap((form) => form.pictures)];
 
-  const people = ROLES.map((role) => ({
+  const people: TwinPerson[] = ROLES.map((role) => ({
     role,
+    companyRole: null,
     email: twinEmail(role, slug),
     userId: randomUUID(),
   }));
@@ -398,8 +517,9 @@ export async function makeTestTwin(input: MakeTestTwinInput): Promise<MadeTestTw
         kmRate: s.kmRate,
       });
 
-      for (const role of setup.roles) {
-        await tx.tenantRoles.create(
+      // Each company role, and a made-up person holding it (D2).
+      for (const [index, role] of setup.roles.entries()) {
+        const created = await tx.tenantRoles.create(
           {
             name: role.name,
             description: role.description,
@@ -409,7 +529,30 @@ export async function makeTestTwin(input: MakeTestTwinInput): Promise<MadeTestTw
           },
           actor,
         );
+        if (created === 'name_taken') {
+          continue;
+        }
+        const person: TwinPerson = {
+          role: role.baseRole,
+          companyRole: role.name,
+          email: twinRoleEmail(role.name, index + 1, slug),
+          userId: randomUUID(),
+        };
+        await tx.tenantUsers.create({
+          userId: person.userId,
+          email: person.email,
+          displayName: `Twin ${role.name}`.slice(0, 200),
+          role: role.baseRole,
+          status: 'active',
+        });
+        await tx.tenantUsers.updateRole(person.userId, role.baseRole, created.id);
+        people.push(person);
       }
+
+      const accountIds =
+        input.chartOfAccounts === true && setup.ledger !== null
+          ? await copyLedger(tx, setup.ledger, actor)
+          : new Map<string, string>();
 
       const qualificationIds = new Map<string, string>();
       for (const type of setup.qualificationTypes) {
@@ -512,8 +655,15 @@ export async function makeTestTwin(input: MakeTestTwinInput): Promise<MadeTestTw
       if (setup.deadlineRules.length > 0) {
         await tx.deadlines.replaceRules(setup.deadlineRules, actor);
       }
-      for (const name of setup.expenseCategories) {
-        await tx.hrExpenses.createCategory({ name, accountId: null }, actor);
+      for (const category of setup.expenseCategories) {
+        await tx.hrExpenses.createCategory(
+          {
+            name: category.name,
+            accountId:
+              category.accountId === null ? null : (accountIds.get(category.accountId) ?? null),
+          },
+          actor,
+        );
       }
 
       await tx.auditLog.append({
@@ -533,6 +683,7 @@ export async function makeTestTwin(input: MakeTestTwinInput): Promise<MadeTestTw
         jobTypes: setup.jobTypes.length,
         deadlineRules: setup.deadlineRules.length,
         expenseCategories: setup.expenseCategories.length,
+        ledgerAccounts: accountIds.size,
         forms: setup.forms.length,
         publishedForms,
         documentTemplates,

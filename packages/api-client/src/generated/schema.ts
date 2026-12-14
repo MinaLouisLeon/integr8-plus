@@ -5399,7 +5399,7 @@ export interface paths {
         get?: never;
         /**
          * Change the ledger settings
-         * @description With `expectedVersion` (409 `version_conflict`). The start date and fiscal year are fixed once a journal is posted (409 `settings_fixed`). Allowing self-approval is the owner’s (`ledger.unlock`). A posting account must be in use.
+         * @description With `expectedVersion` (409 `version_conflict`). The start date and fiscal year are fixed once a journal is posted (409 `settings_fixed`). Allowing self-approval is the owner’s and the accountant’s (`ledger.unlock`). A posting account must be in use.
          */
         put: operations["saveLedgerSettings"];
         post?: never;
@@ -5501,7 +5501,7 @@ export interface paths {
         put?: never;
         /**
          * Unlock a month, saying why
-         * @description The owner’s (`ledger.unlock`). The reason is kept with the month’s history and audited. A month of a closed fiscal year is unlocked after reopening the year (409 `year_closed`).
+         * @description The owner’s and the accountant’s (`ledger.unlock`). The reason is kept with the month’s history and audited. A month of a closed fiscal year is unlocked after reopening the year (409 `year_closed`).
          */
         post: operations["unlockLedgerPeriod"];
         delete?: never;
@@ -8254,9 +8254,33 @@ export interface paths {
         put?: never;
         /**
          * Make a test twin of a company
-         * @description Creates a new test company with this company’s setup and none of its business: settings and branding (logo and app icon copied), modules and tabs, company roles, qualification types, job types with their forms and required qualifications, deadline rules, expense categories, and every form that is not archived (its last published version published again, its draft kept) with its PDF templates and their pictures. Never copied: people, customers, sites, jobs, submissions, documents, stock, money, the ledger, HR, payroll, contracts, website keys, the website address, e-invoicing settings, sign-in accounts. The twin gets one made-up member per built-in role (addresses under example.com, no sign-in), so the developer MCP server can act as each. Full staff session only; audited in the platform audit log and in both companies’ own logs.
+         * @description Creates a new test company with this company’s setup and none of its business: settings and branding (logo and app icon copied), modules and tabs, company roles, qualification types, job types with their forms and required qualifications, deadline rules, expense categories, and every form that is not archived (its last published version published again, its draft kept) with its PDF templates and their pictures. With `chartOfAccounts`, the ledger’s chart of accounts and settings too, and expense categories keep their accounts. Never copied: people, customers, sites, jobs, submissions, documents, stock, money, journals, HR, payroll, contracts, website keys, the website address, e-invoicing settings, sign-in accounts. The twin gets one made-up member per built-in role and per company role (addresses under example.com, no sign-in), so the developer MCP server can act as each. Full staff session only; audited in the platform audit log and in both companies’ own logs.
          */
         post: operations["makeTestTwin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/companies/{tenantId}/test-twin/send-back": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What sending a test twin’s setup back would change
+         * @description The preview of sending this test twin’s setup back to the real company it was made from (P44, D5); nothing changes. Adds and updates, never removes: settings and branding (not the currency, website or e-invoicing), modules, company roles by name, qualification types, expense categories, job types by code, deadline rules, ledger accounts by code (when both have a ledger), and forms by title, each arriving as a draft that is never published here, with PDF templates the form does not have yet. 409 `not_a_twin` for a company that is not a twin. Full staff session only.
+         */
+        get: operations["previewTestTwinSendBack"];
+        put?: never;
+        /**
+         * Send a test twin’s setup back to its real company
+         * @description Sends this test twin’s whole setup back to the real company it was made from (P44, D5). Adds and updates, never removes: settings and branding (not the currency, website or e-invoicing), modules, company roles by name, qualification types, expense categories, job types by code, deadline rules, ledger accounts by code (when both have a ledger), and forms by title, each arriving as a draft that is never published here, with PDF templates the form does not have yet. A reason is required; audited in the platform audit log and in both companies’ own logs. Full staff session only.
+         */
+        post: operations["sendTestTwinSetupBack"];
         delete?: never;
         options?: never;
         head?: never;
@@ -85869,6 +85893,7 @@ export interface operations {
                 "application/json": {
                     reason: string;
                     name?: string;
+                    chartOfAccounts?: boolean;
                     slug?: string;
                 };
             };
@@ -85896,6 +85921,7 @@ export interface operations {
                         people: {
                             /** @enum {string} */
                             role: "owner" | "admin" | "hr_manager" | "inventory_manager" | "accountant" | "dispatcher" | "engineer" | "viewer";
+                            companyRole: string | null;
                             email: string;
                             /** Format: uuid */
                             userId: string;
@@ -85907,6 +85933,7 @@ export interface operations {
                             jobTypes: number;
                             deadlineRules: number;
                             expenseCategories: number;
+                            ledgerAccounts: number;
                             forms: number;
                             publishedForms: number;
                             documentTemplates: number;
@@ -85942,6 +85969,270 @@ export interface operations {
                 content?: never;
             };
             /** @description The company is closed (`company_closed`), the slug is taken (`slug_taken`), or a picture its PDF templates use is gone from storage (`document_template_image_missing`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The request failed validation. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limit exceeded. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Something went wrong on our side. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description This client build is older than the minimum supported. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    previewTestTwinSendBack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What would change. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        twin: {
+                            /** Format: uuid */
+                            id: string;
+                            slug: string;
+                            name: string;
+                        };
+                        source: {
+                            /** Format: uuid */
+                            id: string;
+                            slug: string;
+                            name: string;
+                        };
+                        applied: boolean;
+                        changes: {
+                            settings: string[];
+                            modules: {
+                                key: string;
+                                enabled: boolean;
+                            }[];
+                            roles: {
+                                added: string[];
+                                updated: string[];
+                                skipped: string[];
+                            };
+                            qualificationTypes: string[];
+                            jobTypes: {
+                                added: string[];
+                                updated: string[];
+                            };
+                            deadlineRules: boolean;
+                            expenseCategories: string[];
+                            ledgerAccounts: string[];
+                            forms: {
+                                added: string[];
+                                drafted: string[];
+                            };
+                            documentTemplates: string[];
+                            droppedActions: number;
+                        };
+                        storageProblem: string | null;
+                    };
+                };
+            };
+            /** @description A platform session is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description A staff session limited to test companies (`session_scope`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such company. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a test twin (`not_a_twin`), or the real company is gone (`twin_source_gone`) or closed (`company_closed`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The request failed validation. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limit exceeded. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Something went wrong on our side. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description This client build is older than the minimum supported. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    sendTestTwinSetupBack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description What changed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        twin: {
+                            /** Format: uuid */
+                            id: string;
+                            slug: string;
+                            name: string;
+                        };
+                        source: {
+                            /** Format: uuid */
+                            id: string;
+                            slug: string;
+                            name: string;
+                        };
+                        applied: boolean;
+                        changes: {
+                            settings: string[];
+                            modules: {
+                                key: string;
+                                enabled: boolean;
+                            }[];
+                            roles: {
+                                added: string[];
+                                updated: string[];
+                                skipped: string[];
+                            };
+                            qualificationTypes: string[];
+                            jobTypes: {
+                                added: string[];
+                                updated: string[];
+                            };
+                            deadlineRules: boolean;
+                            expenseCategories: string[];
+                            ledgerAccounts: string[];
+                            forms: {
+                                added: string[];
+                                drafted: string[];
+                            };
+                            documentTemplates: string[];
+                            droppedActions: number;
+                        };
+                        storageProblem: string | null;
+                    };
+                };
+            };
+            /** @description A platform session is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description A staff session limited to test companies (`session_scope`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such company. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a test twin (`not_a_twin`), the real company is gone (`twin_source_gone`) or closed (`company_closed`), or a picture its PDF templates use is gone from storage (`document_template_image_missing`). */
             409: {
                 headers: {
                     [name: string]: unknown;

@@ -159,21 +159,40 @@ refused (403 `session_scope`), because the twin is read from a real company.
 Everything an AI tool reads goes to its model provider, which is why the tool
 never reaches the real company itself.
 
-| Copied                                                                                                                                                                                                                           | Never copied                                                                                                                                                                                         |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Settings and branding (logo and app icon copied), modules, hidden tabs, company roles, qualification types, job types with their forms and required qualifications, deadline rules, expense categories (without ledger accounts) | People, customers, sites, jobs, submissions, documents, stock, money, the ledger, HR, payroll, contracts, website keys, the website address and link pattern, e-invoicing settings, sign-in accounts |
-| Every form not archived: its last published version published again (version 1 in the twin), its draft kept as a draft, form actions pointed at the twin's forms; its PDF templates and pictures                                 | An `open_form` action whose form is archived (left out, counted in `droppedActions`)                                                                                                                 |
+| Copied                                                                                                                                                                                                 | Never copied                                                                                                                                                                                       |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Settings and branding (logo and app icon copied), modules, hidden tabs, company roles, qualification types, job types with their forms and required qualifications, deadline rules, expense categories | People, customers, sites, jobs, submissions, documents, stock, money, journals, HR, payroll, contracts, website keys, the website address and link pattern, e-invoicing settings, sign-in accounts |
+| When staff tick **Copy the chart of accounts too** (`chartOfAccounts`): the ledger's accounts (archived ones archived), its start date, fiscal year and switches, and each expense category's account  | Without the tick: the ledger (expense categories arrive without accounts)                                                                                                                          |
+| Every form not archived: its last published version published again (version 1 in the twin), its draft kept as a draft, form actions pointed at the twin's forms; its PDF templates and pictures       | An `open_form` action whose form is archived (left out, counted in `droppedActions`)                                                                                                               |
 
 The twin gets one made-up active member per built-in role
-(`<role>@<slug>.test-twin.example.com`, no sign-in account), so the developer MCP
-server can act as each; its apps are off and the assistant is off. The platform
+(`<role>@<slug>.test-twin.example.com`) and one per company role, holding it
+(`<role name>-<n>@<slug>.test-twin.example.com`, `companyRole` in the answer),
+none with a sign-in account, so the developer MCP server can act as each; its apps are off and the assistant is off. The platform
 audit log (`tenant.test_twin_made`, with the reason) and the real company's own
 audit log both record it.
 
-What is built in the twin goes back by a person in the staff app: open the twin,
-**Work inside this company**, and on the form use **Copy to another company**
-(with its PDF templates). It arrives in the real company as an unpublished draft;
-check it there and publish. Job types and other settings are changed by hand. A
+What is built in the twin goes back in one step (the owner's decision D5): open
+the twin's page in the staff app, **Send the setup back**. It first shows what
+would change in the real company (`GET
+/v1/platform/companies/{twinId}/test-twin/send-back`), then sends it with a
+reason (`POST`, full staff session only, audited in the platform log and both
+companies' logs as `tenant.test_twin_sent_back`). The real company is found from
+the twin's own audit log (`tenant.test_twin_filled`); any other company answers
+409 `not_a_twin`. It **adds and updates, never removes**:
+
+- settings and branding (a changed logo or icon copied), never the currency,
+  website settings or e-invoicing; modules as they are in the twin;
+- company roles by name (one whose base role differs is left, `skipped`);
+  qualification types and expense categories by name, added; job types by code,
+  added or updated; deadline rules replaced when they differ; ledger accounts by
+  code, added, only when both companies have a ledger;
+- forms by title, **as drafts, never published**: a form the company has gets a
+  new draft (replacing its draft), a new one is created; "open the next form"
+  steps point at the company's forms of the same titles; PDF templates whose name
+  the form lacks are added with their pictures.
+
+A single form can still go back on its own with **Copy to another company**. A
 twin is closed like any company (suspend, export, close). If storage could not
 take the pictures, the twin is made without its logo, app icon and PDF templates,
 and the answer's `storageProblem` says why.

@@ -69,10 +69,10 @@ without reaching it. Left:
 - [ ] Run its integration suite against a disposable Postgres.
 - [ ] Make a twin in the staff app, build in it with the developer MCP server,
       copy a form back.
-- [x] The owner's decisions D1–D5 (answered 2026-12-14, in the phase file). To
-      build from them: ask at copy time whether to copy the chart of accounts
-      too (D1), a made-up person per company role (D2), and a "send the setup
-      back" step (D5).
+- [x] The owner's decisions D1–D5 (answered 2026-12-14, in the phase file), built
+      the same day: **Copy the chart of accounts too** at copy time (D1), a
+      made-up person per company role (D2), and **Send the setup back** on the
+      twin's page (D5, adds and updates, forms as drafts).
 
 ### P45 Company installers and phone apps in the company's own stores
 
@@ -102,8 +102,8 @@ expense claims from its answers and opens a follow-up form; the accountant
 corrects amounts. How it works: [form actions](../docs/form-engine/README.md#form-actions).
 
 **Built (server):** actions on form versions, checks, running them on submit from
-both submit paths, results and **Make it now**, follow-ups as linked drafts that
-can block completing a job, `approvedAmount` with a note on every claim, the
+both submit paths, results and **Make it now**, follow-ups as linked drafts listed on
+the job (a reminder, never a block), `approvedAmount` with a note on every claim, the
 claim's submission for deciders.
 
 **Not built:**
@@ -115,21 +115,22 @@ claim's submission for deciders.
       a phone release reads follow-ups).
 - [x] Forms for AI: the format guide, checks and examples for actions
       (2026-12-14, commit d7b9f75).
-- [x] Actions in `.integr8form` files, export and import (2026-12-14). The
-      category choice on import is still to build (decision 4).
+- [x] Actions in `.integr8form` files, export and import (2026-12-14), and the
+      category choice when a form names one the company lacks (decision 4,
+      built 2026-12-14 in the builder's Changes tab and publish dialog).
 - [ ] The demo seeder's trip form.
 - [ ] The test-company evidence run with the developer MCP server.
 
 **The owner's decisions (answered 2026-12-14).**
 
-| #   | Question                                                                  | Owner's answer                                                   | To build                                                                   |
-| --- | ------------------------------------------------------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| 1   | Do claims made by a form wait for approval?                               | Always wait; the accountant corrects the amount at approval      | Nothing (built so)                                                         |
-| 2   | Where does the rate per kilometre live?                                   | **In the company's settings**, one rate every form uses          | Built 2026-12-14: Company settings' rate, read as `km_rate` (0027)         |
-| 3   | Must a required follow-up form be submitted before the job can complete?  | **No, a reminder only**                                          | A required follow-up no longer blocks completing the job; it is a reminder |
-| 4   | How is a claim category matched when a form file goes to another company? | By name; when missing, staff choose to create it or pick another | The choice at import or publish                                            |
-| 5   | Does the approved-amount correction apply to every claim?                 | Yes, every claim                                                 | Nothing (built so)                                                         |
-| 6   | Should a submission be refused when a claim cannot be made?               | No: the office is told and can make it with one button           | Nothing (built so)                                                         |
+| #   | Question                                                                  | Owner's answer                                                   | To build                                                               |
+| --- | ------------------------------------------------------------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| 1   | Do claims made by a form wait for approval?                               | Always wait; the accountant corrects the amount at approval      | Nothing (built so)                                                     |
+| 2   | Where does the rate per kilometre live?                                   | **In the company's settings**, one rate every form uses          | Built 2026-12-14: Company settings' rate, read as `km_rate` (0027)     |
+| 3   | Must a required follow-up form be submitted before the job can complete?  | **No, a reminder only**                                          | Built 2026-12-14: it joins the job's forms as optional, listed to fill |
+| 4   | How is a claim category matched when a form file goes to another company? | By name; when missing, staff choose to create it or pick another | Built 2026-12-14: Create or Use this one, in Changes and publishing    |
+| 5   | Does the approved-amount correction apply to every claim?                 | Yes, every claim                                                 | Nothing (built so)                                                     |
+| 6   | Should a submission be refused when a claim cannot be made?               | No: the office is told and can make it with one button           | Nothing (built so)                                                     |
 
 ### Tooling runs still to do
 
@@ -190,7 +191,7 @@ Still open from earlier releases:
 - [ ] An accountant signs off the payroll figures and year rule, the invoice
       rounding rule, and the e-invoicing set-up.
 - [x] Review the accountant role's permissions (`permissions.table.md`): keep
-      them, and **add `ledger.unlock`** (owner, 2026-12-14; to build).
+      them, and **add `ledger.unlock`** (owner, 2026-12-14; built the same day).
 - [ ] Code signing, only if certificates are bought (Windows: a token or cloud
       signing; Azure may not accept Egypt).
 - [ ] Reserve the company slug `staff`; check each company's Seats field.

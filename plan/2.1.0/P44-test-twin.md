@@ -48,16 +48,18 @@ No migration: the twin's source is recorded in the audit logs, not in a column.
 - [x] **D1 What is copied.** Setup, as listed in the docs, and **staff choose at
       copy time whether the chart of accounts comes too** (with expense
       categories linked to it). Never e-invoicing settings or the website
-      address. (To build: the choice.)
+      address. (Built 2026-12-14: `chartOfAccounts`, the staff app's tick box.)
 - [x] **D2 The made-up people.** One per built-in role **and one per company
-      role**. (To build: the company-role people.)
+      role**. (Built 2026-12-14.)
 - [x] **D3 Twins of twins.** Allowed (any company that is not closed), so a
       twin can be copied before a risky change.
 - [x] **D4 The real company's log.** It records that a twin was made, by
       "Integr8 staff", with the reason, so the company's own audit screen shows
       its setup was copied.
 - [x] **D5 Going back.** **The whole setup is sent back** to the real company
-      with a new step (forms still arrive as drafts). (To build.)
+      with a new step (forms still arrive as drafts). (Built 2026-12-14: **Send
+      the setup back** on the twin's page, with a preview first; the routes are
+      under `/v1/platform/companies/{id}/test-twin/send-back`.)
 
 ## Left
 

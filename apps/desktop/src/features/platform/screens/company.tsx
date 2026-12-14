@@ -39,6 +39,7 @@ import { openCompany, platformClient } from '~/features/platform/session';
 import { PlanSelect, usePlanNameOf } from '~/features/platform/plan-list';
 import { CompanyInstallersPanel, PhoneDistributionPanel } from './company-phone-apps';
 import { WebsiteKeysPanel } from './website-keys';
+import { SendBackPanel } from './company-send-back';
 import { SetupPanel } from './company-setup';
 
 /** Whether the company's people have an app to sign in to, as the API reports it (P42). */
@@ -230,6 +231,7 @@ export function CompanyRoute() {
       <RecentErrors tenantId={tenantId} />
       <SupportActions tenantId={tenantId} />
       {detail.status === 'cancelled' ? null : <TestTwinPanel tenantId={tenantId} />}
+      {detail.isTest ? <SendBackPanel tenantId={tenantId} /> : null}
       <Lifecycle tenantId={tenantId} name={detail.name} status={detail.status} />
     </main>
   );
@@ -1911,17 +1913,19 @@ function TestTwinPanel({ tenantId }: { tenantId: string }) {
   const navigate = useNavigate();
   const queries = useQueryClient();
   const [reason, setReason] = useState('');
+  const [chartOfAccounts, setChartOfAccounts] = useState(false);
 
   const make = useMutation({
     mutationFn: async () => {
       const { data } = await platformClient().POST('/v1/platform/companies/{tenantId}/test-twin', {
         params: { path: { tenantId } },
-        body: { reason: reason.trim() },
+        body: { reason: reason.trim(), chartOfAccounts },
       });
       return data;
     },
     onSuccess: () => {
       setReason('');
+      setChartOfAccounts(false);
       void queries.invalidateQueries({ queryKey: ['platform', 'companies'] });
     },
   });
@@ -1955,6 +1959,14 @@ function TestTwinPanel({ tenantId }: { tenantId: string }) {
         >
           {make.isPending ? t('platform.testTwin.making') : t('platform.testTwin.make')}
         </Button>
+        <label className="flex w-full items-center gap-2 text-sm text-content">
+          <input
+            type="checkbox"
+            checked={chartOfAccounts}
+            onChange={(event) => setChartOfAccounts(event.target.checked)}
+          />
+          {t('platform.testTwin.chartOfAccounts')}
+        </label>
       </form>
       {made === undefined ? null : (
         <div className="flex flex-col gap-2 text-sm">

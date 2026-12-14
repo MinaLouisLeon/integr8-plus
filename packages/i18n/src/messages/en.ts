@@ -1254,6 +1254,19 @@ export const en = {
         duplicate_type_name: 'Two choices have the same English name.',
       },
     },
+    actionIssues: {
+      title: 'What the form does on submit',
+      unknownCategory:
+        'A claim it makes is for “{{name}}”, an expense category this company does not have. Create it, or use one the company has.',
+      formUnavailable: 'A next form it opens is archived, missing or not published yet.',
+      needsModule:
+        'It makes expense claims, which need the HR module. Switch HR on for the company.',
+      create: 'Create “{{name}}”',
+      or: 'or',
+      useLabel: 'An expense category the company has',
+      choose: 'Choose a category…',
+      use: 'Use this one',
+    },
     builder: {
       back: 'All forms',
       tabs: {
@@ -5244,7 +5257,7 @@ export const en = {
       cost_unknown:
         'Some of this stock has no cost recorded. Write the lines out with the amounts to post it.',
       period_locked:
-        'Its month is locked. Post it on a date in an open month, or ask the owner to unlock the month.',
+        'Its month is locked. Post it on a date in an open month, or ask the owner or the accountant to unlock the month.',
       waits_for_invoice:
         'It posts after the invoice it follows. Post or set aside that invoice first.',
       failed:
@@ -5517,7 +5530,7 @@ export const en = {
     periods: {
       title: 'Months and years',
       intro:
-        'Nothing posts into a locked month. Lock a month once it is closed; only the owner unlocks one, saying why.',
+        'Nothing posts into a locked month. Lock a month once it is closed; only the owner or the accountant unlocks one, saying why.',
       years: 'Fiscal years',
       noYears: 'No fiscal year yet.',
       yearRange: '{{from}} to {{to}}',
@@ -5531,7 +5544,7 @@ export const en = {
       closeIntro:
         'Closing the year from {{from}} to {{to}} posts a closing journal on its last day that brings every income and expense account to zero against retained earnings.',
       closeLocks:
-        'Every month of the year is locked. Only the owner can reopen the year, with a reason.',
+        'Every month of the year is locked. Only the owner or the accountant can reopen the year, with a reason.',
       reopen: 'Reopen',
       reopenTitle: 'Reopen this fiscal year',
       reopenIntro:
@@ -9769,33 +9782,63 @@ export const en = {
     testTwin: {
       title: 'Test twin',
       description:
-        'A new test company with this company’s setup (settings, branding, modules, tabs, roles, job types, forms and PDF templates) and none of its business: no customers, people, jobs, submissions, money or HR. The developer MCP server builds there; finished forms are copied back to this company from the form screen, as drafts.',
+        'A new test company with this company’s setup (settings, branding, modules, tabs, roles, job types, forms and PDF templates) and none of its business: no customers, people, jobs, submissions, money or HR. The developer MCP server builds there; the twin’s page then sends the whole setup back to this company, forms as drafts.',
       reason: 'Reason (whose build this is for)',
       make: 'Make a test twin',
       making: 'Making the twin…',
-      made: 'Made {name} ({slug}).',
+      made: 'Made {{name}} ({{slug}}).',
       open: 'Open the twin',
       copied:
-        'Copied — forms: {forms}, PDF templates: {templates}, job types: {jobTypes}, company roles: {roles}. Its made-up people, one per role, cannot sign in.',
+        'Copied — forms: {{forms}}, PDF templates: {{templates}}, job types: {{jobTypes}}, company roles: {{roles}}. Its made-up people, one per role and per company role, cannot sign in.',
       droppedActions:
-        '“Open the next form” steps left out because their form is archived: {steps}.',
-      storageProblem: 'The pictures were left out (logo, app icon and PDF templates): {problem}',
+        '“Open the next form” steps left out because their form is archived: {{steps}}.',
+      storageProblem: 'The pictures were left out (logo, app icon and PDF templates): {{problem}}',
+      chartOfAccounts:
+        'Copy the chart of accounts too (its accounts and ledger settings; never a journal or balance)',
+      sendBack: {
+        title: 'Send the setup back',
+        description:
+          'Sends this test twin’s setup back to the real company it was made from. It adds and updates and never removes; forms arrive as drafts that somebody publishes there. People, business, the currency, the website and e-invoicing are never sent.',
+        loading: 'Reading what would change…',
+        to: 'To {{name}} ({{slug}}):',
+        nothing: 'Nothing to send: the real company already has this setup.',
+        reason: 'Reason (what is being sent back)',
+        send: 'Send the setup back',
+        sending: 'Sending…',
+        sent: 'Sent to {{name}}.',
+        settings: 'Settings: {{list}}',
+        modules: 'Modules: {{list}}',
+        on: '{{key}} on',
+        off: '{{key}} off',
+        rolesAdded: 'New company roles: {{list}}',
+        rolesUpdated: 'Company roles updated: {{list}}',
+        rolesSkipped: 'Left as they are (their base role differs): {{list}}',
+        qualificationTypes: 'New qualification types: {{list}}',
+        jobTypesAdded: 'New job types: {{list}}',
+        jobTypesUpdated: 'Job types updated: {{list}}',
+        deadlineRules: 'The deadline rules are replaced.',
+        expenseCategories: 'New expense categories: {{list}}',
+        ledgerAccounts: 'New ledger accounts: {{list}}',
+        formsAdded: 'New forms, as drafts: {{list}}',
+        formsDrafted: 'New drafts of forms it has: {{list}}',
+        documentTemplates: 'New PDF templates: {{list}}',
+      },
     },
     setup: {
       title: 'Setup',
       inSetup:
         'In setup. The developer MCP server may set this company up, and the people added to it are not invited yet.',
-      published: 'Published on {when}. The developer MCP server cannot reach it.',
-      held: 'Invitations waiting to be sent: {count}',
+      published: 'Published on {{when}}. The developer MCP server cannot reach it.',
+      held: 'Invitations waiting to be sent: {{count}}',
       note: 'Note for the audit log (optional)',
       publish: 'Publish',
       publishing: 'Publishing…',
       publishHint:
         'Publishing sends every waiting invitation and ends the developer MCP server’s access. The company’s own desktop app must be built first.',
-      sent: 'Published. Invitations sent: {sent} of {count}.',
-      notSent: 'Not sent to {email}: {problem}',
+      sent: 'Published. Invitations sent: {{sent}} of {{count}}.',
+      notSent: 'Not sent to {{email}}: {{problem}}',
       openUntil:
-        'Reopened for setup until {when}: the developer MCP server may change its settings, roles, job types and forms, and nothing else.',
+        'Reopened for setup until {{when}}: the developer MCP server may change its settings, roles, job types and forms, and nothing else.',
       reason: 'Reason (what is being set up)',
       hours: 'Hours',
       reopen: 'Reopen setup',

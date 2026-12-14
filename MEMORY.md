@@ -662,8 +662,24 @@ the end of any piece of work that changes one of them, and date each section.
   corrections on every claim; a failed claim never refuses the form. P44: the chart of accounts
   copied **if staff choose it at copy time**; a made-up person per company role too; twins of
   twins allowed; the company's log names "Integr8 staff"; **the whole setup can be sent back**.
-  P45: no mailbox for the store reviewer. The accountant role gains **`ledger.unlock`**. The
-  bold ones are still to build (the km rate was built the same day).
+  P45: no mailbox for the store reviewer. The accountant role gains **`ledger.unlock`**. All of
+  them were built the same day (entry below).
+- **The rest of the owner's decisions built (2026-12-14, branch `claude/busy-pascal-zwjt7k`,
+  uncommitted when written; no migration):** the accountant role holds `ledger.unlock`
+  (unlock a month, reopen a year, allow self-approval). A required follow-up form joins the
+  job's forms as optional: listed to fill, never `completion_blocked`. Test twins:
+  `chartOfAccounts` copies the ledger's chart and settings (no journals; categories keep their
+  accounts); one made-up person per company role too (`companyRole` in the answer); **Send the
+  setup back** on the twin's page (`apps/api/src/platform/test-twin-send-back.ts`, `GET` preview
+  and `POST` with a reason, `…/test-twin/send-back`; the source is read from the twin's own
+  `tenant.test_twin_filled` audit line, 409 `not_a_twin`): adds and updates, never removes;
+  forms by title as drafts, job types by code, roles by name, never currency, website or
+  e-invoicing. The builder's Changes tab and publish dialog now list action problems and offer
+  **Create** / **Use this one** for a claim category the company lacks
+  (`action-issues.tsx`). Also fixed: the test-twin and setup panels' strings used `{name}`
+  instead of i18next's `{{name}}` and showed the placeholders. Run: unit tests, the ledger,
+  form-actions and test-twin integration suites on a local Postgres 16; not run: a Tauri
+  click-through.
 - **The demo seeder goes through the API**, in-process with Fastify's `inject`, as the
   company's own people (plus a staff impersonation for staff-only setup). Direct inserts
   were rejected: they skip numbering, stock, ledger postings and audit, and produce data

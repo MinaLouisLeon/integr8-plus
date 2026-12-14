@@ -166,7 +166,13 @@ form opened** for the same job.
 - `when` is the engine's expression on the submitted answers; unknown does not
   hold. `amount` names a top-level number or calculation, rounded to piastres;
   nothing, zero or less makes no claim. `category` is matched by name, ignoring
-  case, so a form travels between companies. At most 10 actions.
+  case, so a form travels between companies. When the company has no category
+  of that name (a form imported or copied in), the builder's Changes tab and
+  publish dialog list it under "What the form does on submit" with **Create**
+  (adds the category) or **Use this one** (the claim names a category the
+  company has): the owner's decision 4 (2026-12-14),
+  `apps/desktop/src/features/forms/components/action-issues.tsx`. At most 10
+  actions.
 - Schema, form-only checks and the plan of a submit are in `@integr8/form-engine`
   (`actions.ts`); the company's checks (category exists, next form published, HR
   on) in `apps/api/src/forms/action-checks.ts`.
@@ -177,7 +183,8 @@ form opened** for the same job.
 /v1/submissions/{id}/actions/retry`) runs failed ones again.
 - Claims wait for approval; the approver may set `approvedAmount` and a note.
   A follow-up form is a draft linked in `submission_links`, added to the job's
-  forms, so a required one blocks completing the job.
+  forms as optional: a required one is listed as one to fill (a reminder) and
+  never blocks completing the job (the owner's decision, 2026-12-14).
 - Routes: `PUT /v1/forms/{id}/draft/actions` (staff), `POST
 /v1/forms/{id}/draft/check` (`actionIssues`), publish (422 `invalid_actions`,
   `form_action_needs_module`), submit (answers `formActions` and `nextForms`),

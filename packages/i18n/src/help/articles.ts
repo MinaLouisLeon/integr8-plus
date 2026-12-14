@@ -99,7 +99,7 @@ Every screen is available in English and Arabic, and the Dashboard shows where y
       title: 'Roles, permissions and the People screen',
       summary:
         'The eight built-in roles, what each may do, the HR and inventory grants, company roles of your own, and inviting or removing people.',
-      body: `Everybody in a company holds one role. Owner does everything, including company settings, billing, defining company roles and unlocking closed months. Admin does everything an owner does except change the company itself and its subscription. Dispatcher runs the day: customers, work orders, dispatching, filling forms, and the day-to-day CRM, stock, purchasing drafts, quotes and draft invoices. Engineer works the jobs assigned to them, fills forms, records parts from their van and registers assets on site. Viewer reads everything and changes nothing. HR manager keeps employees, expense claims and payroll. Inventory manager keeps items, stock, vans, suppliers, purchase orders and manufacturing. Accountant keeps the books: issues invoices and credit notes, records payments, posts the ledger, approves and pays expense claims and sends e-invoices; it reads sales, purchases and stock without changing them, and has no HR, payroll or job work.
+      body: `Everybody in a company holds one role. Owner does everything, including company settings, billing, defining company roles and unlocking closed months. Admin does everything an owner does except change the company itself and its subscription. Dispatcher runs the day: customers, work orders, dispatching, filling forms, and the day-to-day CRM, stock, purchasing drafts, quotes and draft invoices. Engineer works the jobs assigned to them, fills forms, records parts from their van and registers assets on site. Viewer reads everything and changes nothing. HR manager keeps employees, expense claims and payroll. Inventory manager keeps items, stock, vans, suppliers, purchase orders and manufacturing. Accountant keeps the books: issues invoices and credit notes, records payments, posts the ledger and unlocks closed months, approves and pays expense claims and sends e-invoices; it reads sales, purchases and stock without changing them, and has no HR, payroll or job work.
 
 Three things are never done by the company: building forms, setting up job types and company branding. Those are done by Integr8 staff.
 
@@ -131,7 +131,7 @@ The owner can define Company roles: a role of your own, built on a built-in role
       title: 'الأدوار والصلاحيات وشاشة الأشخاص',
       summary:
         'الأدوار الثمانية المضمّنة وما يستطيعه كل منها، وصلاحيات الموارد البشرية والمخزون الإضافية، وأدوار الشركة الخاصة، ودعوة الأشخاص أو إزالتهم.',
-      body: `لكل شخص في الشركة دور واحد. المالك يفعل كل شيء، بما فيه إعدادات الشركة والفوترة وتعريف أدوار الشركة وفتح الأشهر المقفلة. المسؤول يفعل كل ما يفعله المالك عدا تغيير الشركة نفسها واشتراكها. المنسّق يدير اليوم: العملاء وأوامر العمل والتوجيه وتعبئة النماذج، والعمل اليومي في إدارة علاقات العملاء والمخزون ومسودات الشراء وعروض الأسعار ومسودات الفواتير. المهندس ينفّذ المهام المسندة إليه ويعبّئ النماذج ويسجّل القطع من سيارته ويسجّل الأصول في الموقع. المشاهد يقرأ كل شيء ولا يغيّر شيئًا. مدير الموارد البشرية يتولى الموظفين ومطالبات المصروفات والرواتب. مدير المخزون يتولى الأصناف والمخزون والسيارات والموردين وأوامر الشراء والتصنيع. المحاسب يتولى الحسابات: يصدر الفواتير وإشعارات الدائن، ويسجّل المدفوعات، ويرحّل القيود في دفتر الأستاذ، ويوافق على مطالبات المصروفات ويصرفها، ويرسل الفواتير الإلكترونية؛ ويطّلع على المبيعات والمشتريات والمخزون دون تغييرها، ولا علاقة له بالموارد البشرية أو الرواتب أو المهام.
+      body: `لكل شخص في الشركة دور واحد. المالك يفعل كل شيء، بما فيه إعدادات الشركة والفوترة وتعريف أدوار الشركة وفتح الأشهر المقفلة. المسؤول يفعل كل ما يفعله المالك عدا تغيير الشركة نفسها واشتراكها. المنسّق يدير اليوم: العملاء وأوامر العمل والتوجيه وتعبئة النماذج، والعمل اليومي في إدارة علاقات العملاء والمخزون ومسودات الشراء وعروض الأسعار ومسودات الفواتير. المهندس ينفّذ المهام المسندة إليه ويعبّئ النماذج ويسجّل القطع من سيارته ويسجّل الأصول في الموقع. المشاهد يقرأ كل شيء ولا يغيّر شيئًا. مدير الموارد البشرية يتولى الموظفين ومطالبات المصروفات والرواتب. مدير المخزون يتولى الأصناف والمخزون والسيارات والموردين وأوامر الشراء والتصنيع. المحاسب يتولى الحسابات: يصدر الفواتير وإشعارات الدائن، ويسجّل المدفوعات، ويرحّل القيود في دفتر الأستاذ ويفتح الأشهر المقفلة، ويوافق على مطالبات المصروفات ويصرفها، ويرسل الفواتير الإلكترونية؛ ويطّلع على المبيعات والمشتريات والمخزون دون تغييرها، ولا علاقة له بالموارد البشرية أو الرواتب أو المهام.
 
 ثلاثة أمور لا تقوم بها الشركة أبدًا: بناء النماذج، وإعداد أنواع المهام، وهوية الشركة. يقوم بها موظفو Integr8.
 
@@ -1313,7 +1313,7 @@ Reading the ledger needs ledger access, which viewers also hold; posting is for 
 
 Every report counts posted journals only; it says how many draft journals and waiting documents dated in the range were left out. Each can be downloaded as CSV or printed, and each is marked as a management report, not statutory accounts.
 
-Months and years keeps the fiscal years and their months. Lock a month once it is closed: nothing posts into a locked month, and a document dated in one waits in the unposted list until it is posted on another date or the month is unlocked. Only the owner unlocks a month, saying why, and the reason is kept in the month’s history.
+Months and years keeps the fiscal years and their months. Lock a month once it is closed: nothing posts into a locked month, and a document dated in one waits in the unposted list until it is posted on another date or the month is unlocked. Only the owner or the accountant unlocks a month, saying why, and the reason is kept in the month’s history.
 
 Close the year posts a closing journal on the year’s last day that brings every income and expense account to zero against retained earnings, and locks every month of the year. Reopen, for the owner only and with a reason, reverses the closing journal; the months stay locked, so unlock the ones that need work and close the year again afterwards.
 
@@ -1341,7 +1341,7 @@ Ledger settings, for owners and admins, hold the automatic posting switches for 
 
 كل تقرير يحتسب القيود المرحَّلة فقط؛ ويذكر عدد مسودات القيود والمستندات المنتظرة المؤرخة في الفترة التي استُبعدت. ويمكن تنزيل كل تقرير بصيغة CSV أو طباعته، وكل منها معلَّم كتقرير إداري لا حسابات قانونية.
 
-تحفظ «الأشهر والسنوات» السنوات المالية وأشهرها. اقفل الشهر بعد انتهائه: لا يُرحَّل شيء في شهر مقفل، وينتظر المستند المؤرخ فيه في قائمة ما ينتظر الترحيل حتى يُرحَّل بتاريخ آخر أو يُفتح الشهر. والمالك وحده يفتح الشهر مع ذكر السبب، ويُحفظ السبب في سجل الشهر.
+تحفظ «الأشهر والسنوات» السنوات المالية وأشهرها. اقفل الشهر بعد انتهائه: لا يُرحَّل شيء في شهر مقفل، وينتظر المستند المؤرخ فيه في قائمة ما ينتظر الترحيل حتى يُرحَّل بتاريخ آخر أو يُفتح الشهر. والمالك أو المحاسب وحدهما يفتحان الشهر مع ذكر السبب، ويُحفظ السبب في سجل الشهر.
 
 يرحّل «إقفال السنة» قيد إقفال في آخر يوم من السنة يصفّر كل حسابات الإيرادات والمصروفات مقابل الأرباح المحتجزة، ويقفل كل أشهر السنة. و«إعادة الفتح»، للمالك وحده وبسبب، يعكس قيد الإقفال؛ وتبقى الأشهر مقفلة، فافتح ما يحتاج منها إلى عمل ثم أقفل السنة مجددًا.
 

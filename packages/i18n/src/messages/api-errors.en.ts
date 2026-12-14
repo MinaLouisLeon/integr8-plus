@@ -180,6 +180,8 @@ export const apiErrorsEn = {
   expense_month_not_closed: 'This month is not closed, so there is nothing to reopen.',
   expense_month_waiting:
     'Some claims in this month are still waiting for a decision. Approve or reject them before closing the month.',
+  not_a_twin: 'This company is not a test twin, so it has no setup to send back.',
+  twin_source_gone: 'The company this test twin was made from no longer exists.',
   website_url_local_only:
     'Only a test company may use a website on this computer (localhost). Use the company’s https address.',
   form_action_needs_module:

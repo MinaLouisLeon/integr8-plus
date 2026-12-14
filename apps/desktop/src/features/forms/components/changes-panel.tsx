@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { Button, ErrorState, LoadingState } from '~/components/ui';
 import { checkDraft, type DraftCheck, formKeys, publishDraft, type VersionSummary } from '../api';
 import { breakingText, issueElement, issueText } from '../model/issues';
+import { ActionIssueList } from './action-issues';
 import { AffectedTemplates } from '../../documents/affected-templates';
 import { nameOf } from './canvas';
 import { Dialog } from './dialog';
@@ -66,6 +67,13 @@ function useCheck(formId: string, flush: () => Promise<number | null>) {
   return { state, run: () => query.refetch() };
 }
 
+/** The draft's actions, for fixing what stops them publishing (`ActionIssueList`). */
+interface ActionsFix {
+  actions: readonly unknown[];
+  readOnly: boolean;
+  onSaved: (actions: unknown[], revision: number) => void;
+}
+
 export function ChangesPanel({
   formId,
   definition,
@@ -74,6 +82,7 @@ export function ChangesPanel({
   flush,
   onShow,
   onTranslations,
+  actionsFix,
 }: {
   formId: string;
   definition: FormDefinition;
@@ -83,6 +92,7 @@ export function ChangesPanel({
   onShow: (elementId: string) => void;
   /** Opens the Translations tab on the texts with no Arabic. */
   onTranslations: () => void;
+  actionsFix: ActionsFix;
 }) {
   const { t } = useTranslation();
   const { state, run } = useCheck(formId, flush);
@@ -104,6 +114,17 @@ export function ChangesPanel({
         <p className="text-sm text-content-muted">{t('forms.changes.noDraft')}</p>
       ) : null}
       {state.kind === 'done' ? (
+        <ActionIssueList
+          formId={formId}
+          issues={actionIssuesOf(state.check)}
+          actions={actionsFix.actions}
+          readOnly={actionsFix.readOnly}
+          flush={flush}
+          onSaved={actionsFix.onSaved}
+          onFixed={() => void run()}
+        />
+      ) : null}
+      {state.kind === 'done' ? (
         <CheckReport
           check={state.check}
           definition={definition}
@@ -115,6 +136,11 @@ export function ChangesPanel({
       ) : null}
     </div>
   );
+}
+
+/** A server from before P40 sends no action issues. */
+function actionIssuesOf(check: DraftCheck): DraftCheck['actionIssues'] {
+  return (check as { actionIssues?: DraftCheck['actionIssues'] }).actionIssues ?? [];
 }
 
 function CheckReport({
@@ -339,6 +365,7 @@ export function PublishDialog({
   onPublished,
   onShow,
   onTranslations,
+  actionsFix,
 }: {
   formId: string;
   definition: FormDefinition;
@@ -350,6 +377,7 @@ export function PublishDialog({
   onPublished: (version: VersionSummary) => void;
   onShow: (elementId: string) => void;
   onTranslations: () => void;
+  actionsFix: ActionsFix;
 }) {
   const { t } = useTranslation();
   const queries = useQueryClient();
@@ -440,6 +468,15 @@ export function PublishDialog({
               onClose();
               onShow(id);
             }}
+          />
+          <ActionIssueList
+            formId={formId}
+            issues={actionIssuesOf(check)}
+            actions={actionsFix.actions}
+            readOnly={actionsFix.readOnly}
+            flush={flush}
+            onSaved={actionsFix.onSaved}
+            onFixed={() => void run()}
           />
         </>
       ) : null}

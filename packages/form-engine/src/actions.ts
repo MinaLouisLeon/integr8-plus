@@ -84,7 +84,10 @@ export const openFormActionSchema = z.strictObject({
   when: expressionSchema.optional(),
   /** The form to open next, for the same job: its id in the company. */
   form: z.uuid(),
-  /** A required follow-up must be submitted before the job is completed. */
+  /**
+   * A required follow-up is shown as one to fill (a reminder). It never stops
+   * the job from being completed (the owner's decision, 2026-12-14).
+   */
   required: z.boolean(),
 });
 

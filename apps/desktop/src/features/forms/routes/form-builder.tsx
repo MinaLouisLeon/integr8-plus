@@ -243,6 +243,16 @@ function Builder({
     ...(documents.design ? (['pdf'] as const) : []),
   ];
   const problems = compiled.ok ? 0 : compiled.issues.length;
+  // The Actions tab and the fixes offered beside a check both change the
+  // draft's actions; the builder takes the new revision either way.
+  const actionsFix = {
+    actions,
+    readOnly: !manage,
+    onSaved: (saved: unknown[], revision: number) => {
+      setActions(saved);
+      sync.reset({ revision, definition: editor.definition });
+    },
+  };
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -464,10 +474,7 @@ function Builder({
           locale={locale}
           readOnly={!manage}
           flush={sync.flush}
-          onSaved={(saved, revision) => {
-            setActions(saved);
-            sync.reset({ revision, definition: editor.definition });
-          }}
+          onSaved={actionsFix.onSaved}
         />
       ) : null}
 
@@ -480,6 +487,7 @@ function Builder({
           flush={sync.flush}
           onShow={show}
           onTranslations={openTranslations}
+          actionsFix={actionsFix}
         />
       ) : null}
 
@@ -513,6 +521,7 @@ function Builder({
           hasLive={live !== null}
           flush={sync.flush}
           onClose={() => setPublishing(false)}
+          actionsFix={actionsFix}
           onShow={show}
           onTranslations={() => {
             setPublishing(false);

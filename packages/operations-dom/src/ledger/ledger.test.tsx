@@ -616,7 +616,7 @@ describe('months and years', { timeout: 20_000 }, () => {
     const { container } = renderScreen(<LedgerPeriodsScreen />, client);
 
     expect(await screen.findByRole('button', { name: 'Lock February 2026' })).toBeInTheDocument();
-    // Only the owner unlocks: an admin sees no unlock.
+    // Only the owner and the accountant unlock: an admin sees no unlock.
     expect(screen.queryByRole('button', { name: 'Unlock January 2026' })).not.toBeInTheDocument();
     expect(await accessibilityViolations(container)).toEqual([]);
 

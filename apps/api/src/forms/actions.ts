@@ -455,19 +455,15 @@ async function openFollowUp(
       return fail('work_order_closed', 'The job is closed, so the next form was not opened.');
     }
     // A job's submissions are for its own forms, so the next form joins the
-    // job's list: phones show it there, and a required one holds the job open
-    // like a required form of its type. One already on the job is never made
-    // optional by this.
+    // job's list, where phones show it. It joins as optional even when the
+    // action marks it required: a required follow-up is a reminder, never a
+    // reason the job cannot be completed (the owner's decision, 2026-12-14).
+    // One already on the job keeps what its job type says.
     const listed = (await tx.workOrders.listForms(submission.workOrderId)).find(
       (entry) => entry.formId === target.id,
     );
-    if (listed === undefined || (action.required && !listed.required)) {
-      await tx.workOrders.addForm(
-        submission.workOrderId,
-        target.id,
-        action.required,
-        submission.submittedBy,
-      );
+    if (listed === undefined) {
+      await tx.workOrders.addForm(submission.workOrderId, target.id, false, submission.submittedBy);
     }
   }
   const draft = await tx.submissions.startDraft({

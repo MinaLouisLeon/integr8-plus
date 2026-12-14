@@ -151,6 +151,8 @@ export const apiErrorsAr: Catalogue<typeof apiErrorsEn> = {
   expense_month_not_closed: 'هذا الشهر غير مُغلق، فلا شيء لإعادة فتحه.',
   expense_month_waiting:
     'ما زالت بعض المطالبات في هذا الشهر تنتظر قرارًا. اعتمدها أو ارفضها قبل إغلاق الشهر.',
+  not_a_twin: 'هذه الشركة ليست نسخة تجريبية، فلا إعداد لديها لإعادته.',
+  twin_source_gone: 'الشركة التي صُنعت منها هذه النسخة التجريبية لم تعد موجودة.',
   website_url_local_only:
     'لا تستخدم موقعًا على هذا الجهاز (localhost) إلا شركة تجريبية. استخدم عنوان https الخاص بالشركة.',
   form_action_needs_module:

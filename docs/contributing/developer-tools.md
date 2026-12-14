@@ -105,10 +105,11 @@ never reaches a published company outside a reopen. Instead a super admin makes 
 staff app (company page → **Test twin**,
 [platform/](../platform/README.md#test-twins-p44)): a new test company,
 `<slug>-twin`, with the real company's settings, branding, modules, roles, job
-types, forms and PDF templates, one made-up person per role, and no customers,
-people or records. Pick it with `use_company`, build and test there, then the
-super admin copies the finished forms to the real company from the staff app
-(they arrive as drafts to check and publish).
+types, forms and PDF templates (its chart of accounts too, when chosen), one
+made-up person per built-in and per company role, and no customers, people or
+records. Pick it with `use_company`, build and test there, then the super admin
+opens the twin in the staff app and uses **Send the setup back**: the whole
+setup goes back to the real company, forms as drafts to check and publish.
 
 A grant is reused only for the same purpose, so each call's purpose reaches the
 audit log. From building to testing in one server: `save_package` →
