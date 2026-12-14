@@ -58,8 +58,13 @@ company's phone app is published (`tenant_settings.phone_distribution`,
 `play_track`, `app_store_id`) and `tenant_users.store_reviewer`, one per company,
 left out of the seat count. `0024_setup_phase` (P46) adds `tenants.phase`
 (`setup` | `published`; companies that existed before it start published, test
-companies stay in setup), `published_at` and `setup_open_until`; the next is
-`0025`.
+companies stay in setup), `published_at` and `setup_open_until`.
+`0025_expense_lines` (the daily expense form) gives a claim the form entry it
+came from (`form_entry_id`), a customer and the claim it replaced
+(`replaces_claim_id`, when a waiting line is changed); adds `expense_months`
+(closed and reopened months) and `expense_month_exports` (the Excel file kept
+by each close, frozen); and a trigger refuses a claim made, changed or decided
+in a closed month (`expense_month_closed`). The next is `0026`.
 
 ### Where the old numbers went
 

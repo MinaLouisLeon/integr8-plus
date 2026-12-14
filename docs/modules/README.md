@@ -173,6 +173,10 @@ Employee profiles (sensitive fields sealed with `HR_DATA_KEY`; rotation with
 `HR_DATA_KEYS_PREVIOUS` and `admin-cli hr-reseal`), expense categories and claims
 with receipts (from the phone too), approval with an approved amount and a note
 (the ledger, direct payment and payroll use `coalesce(approved_amount, amount)`),
+the daily expense form (a form's `expense_lines` action makes one claim per
+line; the claimant changes a line while it waits; reviewers approve or reject
+several at once and close each month, which keeps an Excel file and refuses claims in it
+until reopened; see [form-engine](../form-engine/README.md#expense-lines-the-daily-expense-form)),
 and Egyptian payroll: pay terms, yearly rule sets the owner approves, pay runs
 and payslips. A pay run refuses a rule set waiting for approval or from an
 earlier year. An accountant has to sign off the figures before real use.

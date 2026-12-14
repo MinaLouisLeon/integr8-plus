@@ -26,6 +26,11 @@ export { canonicalJson, CanonicalJsonError, compareCodeUnits } from './canonical
 export {
   checkFormActions,
   expenseClaimActionSchema,
+  expenseLinesActionSchema,
+  expenseTypesOf,
+  EXPENSE_LINE_AMOUNT_FIELDS_MAX,
+  EXPENSE_LINE_PLACEHOLDERS,
+  EXPENSE_TYPE_NAME_MAX,
   fillActionText,
   FORM_ACTION_ID,
   FORM_ACTION_ISSUE_CODES,
@@ -38,6 +43,9 @@ export {
   openFormActionSchema,
   planFormActions,
   type ExpenseClaimAction,
+  type ExpenseLinePlaceholder,
+  type ExpenseLinesAction,
+  type ExpenseType,
   type FormAction,
   type FormActionIssue,
   type FormActionIssueCode,
@@ -46,6 +54,7 @@ export {
   type FormActionsCheck,
   type OpenFormAction,
   type PlannedAction,
+  type PlannedExpenseLine,
 } from './actions.js';
 
 export {

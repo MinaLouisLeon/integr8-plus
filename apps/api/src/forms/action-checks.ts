@@ -7,7 +7,8 @@ import { isFeatureEnabled } from '../http/features.js';
  * What stands between a draft's actions and publishing (P40): the engine's own
  * checks against the form, then the company's — each claim's category is in
  * use, each next form exists and has something published, and the HR module is
- * on when any action makes claims (expenses live there).
+ * on when any action makes claims (expenses live there). An `expense_lines`
+ * action's types need no category yet: publishing makes the missing ones.
  */
 
 export const COMPANY_ACTION_ISSUE_CODES = [
@@ -35,7 +36,9 @@ export async function actionIssues(
     return checked.issues;
   }
   const issues: ActionIssue[] = [];
-  const claims = checked.actions.filter((action) => action.kind === 'expense_claim');
+  const claims = checked.actions.filter(
+    (action) => action.kind === 'expense_claim' || action.kind === 'expense_lines',
+  );
   if (claims.length > 0 && !(await isFeatureEnabled(tenantId, 'hr'))) {
     issues.push({
       code: 'needs_module',
@@ -58,6 +61,11 @@ export async function actionIssues(
           action: action.id,
         });
       }
+      continue;
+    }
+    if (action.kind === 'expense_lines') {
+      // Its types become categories when the form is published, so a type the
+      // company has no category for yet is no problem.
       continue;
     }
     const target = await tx.forms.findForm(action.form);

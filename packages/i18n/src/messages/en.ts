@@ -8401,6 +8401,58 @@ export const en = {
     },
   },
 
+  // The Excel file of a month's expense claims (the daily expense form), in the
+  // company's language. Read by the API through `@integr8/i18n/core`.
+  expenseExport: {
+    linesSheet: 'Expense lines',
+    summarySheet: 'Summary',
+    columns: {
+      reference: 'Claim',
+      employee: 'Employee',
+      spentOn: 'Spent on',
+      type: 'Type',
+      description: 'Description',
+      job: 'Job',
+      customer: 'Customer',
+      amount: 'Amount claimed',
+      approvedAmount: 'Approved amount',
+      amountNote: 'Why the amount changed',
+      payable: 'Amount to pay',
+      currency: 'Currency',
+      status: 'Status',
+      rejectReason: 'Why rejected',
+      settleVia: 'Paid back through',
+      paidVia: 'Paid by',
+      form: 'Form',
+      replaces: 'Replaces claim',
+    },
+    summary: {
+      title: 'Expenses of {{month}}',
+      closed: 'Closed on {{date}}',
+      open: 'Open: figures may still change',
+      byEmployee: 'By employee',
+      byType: 'By type',
+      employee: 'Employee',
+      type: 'Type',
+      lines: 'Lines',
+      claimed: 'Claimed',
+      approved: 'Approved to pay',
+      waiting: 'Waiting',
+      rejected: 'Rejected',
+      paid: 'Paid back',
+      total: 'Total',
+    },
+    status: {
+      submitted: 'Waiting',
+      approved: 'Approved',
+      rejected: 'Rejected',
+      withdrawn: 'Withdrawn',
+      paid: 'Paid back',
+    },
+    settleVia: { direct: 'Directly', payroll: 'Payslip' },
+    paidVia: { cash: 'Cash', bank_transfer: 'Bank transfer', payroll: 'Payslip' },
+  },
+
   // What the server writes to people on its own: push notifications, in the
   // phone's language, and reminder emails and banners, in the company's.
   // Read by the API through `@integr8/i18n/core`; `{{…}}` is filled there.

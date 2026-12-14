@@ -134,7 +134,8 @@ draft ──submit──▶ submitted ──reopen (reason)──▶ reopened �
 
 A form version may carry **actions** (`form_versions.actions`, beside the
 definition, so phones never read them): **expense claims** made from answers,
-and **another form opened** for the same job.
+**expense lines** made from the entries of a repeating section, and **another
+form opened** for the same job.
 
 ```json
 [
@@ -181,9 +182,59 @@ and **another form opened** for the same job.
   `form_action_needs_module`), submit (answers `formActions` and `nextForms`),
   `GET /v1/expenses/{id}/submission` for claim deciders.
 
+### Expense lines (the daily expense form)
+
+An `expense_lines` action makes one claim for **each entry** of a repeating
+section, so a person fills one form a day with as many expenses as they had.
+The form decides the types of expense; nothing about them is built in.
+
+```json
+{
+  "id": "lines",
+  "kind": "expense_lines",
+  "section": "expenses",
+  "type": { "field": "type" },
+  "amount": { "fields": ["amount", "mileage_amount"] },
+  "date": { "field": "spent_on" },
+  "receipts": { "field": "receipt" },
+  "note": { "field": "note" },
+  "description": { "en": "{{line.type}}: {{line.note}}" }
+}
+```
+
+- `type` is a dropdown or radio question in the section; each option's English
+  label is the **expense category**. Publishing the form makes any category the
+  company lacks (matched by name, ignoring case), when HR is on.
+- `amount` lists up to 5 number questions; the first one answered is the line's
+  amount. A typed amount and a kilometres × rate calculation, each shown only
+  for its type (`visibleWhen`), are both covered this way.
+- `date` (else the day submitted), `receipts` (photo or file question; its
+  files are attached to the claim) and `note` are optional. "Receipt required
+  for this type" is the receipts question's own `requiredWhen`, so every app
+  enforces it while filling. `{{line.type}}` and `{{line.note}}` fill the
+  description. An entry without a type or a positive amount is skipped.
+- A line becomes a claim with the job's customer, if any. Its
+  `client_action_id` is a UUID v5 of submission + action + entry, so a resent
+  submit makes it once. A line in a **closed month** fails with
+  `expense_month_closed` and leaves the submission saved.
+- The submission's `formActions.results[].lines` lists each entry's current
+  claim. The claimant changes a waiting line with `POST
+/v1/expenses/{id}/revise`: the old claim is withdrawn, the new one names it
+  (`replacesClaimId`) and keeps its receipts.
+- Reviewers (`expense.approve`) approve or reject several at once with `POST
+/v1/expenses/approve` and `POST /v1/expenses/reject` (all or none, 409
+  `claims_not_approved`); one claim is still corrected with the single approve.
+  They close each
+  month: `GET /v1/expenses/months?year=`, `GET /v1/expenses/months/{month}`,
+  `POST …/close` (409 `expense_month_waiting` while any claim waits; keeps the
+  Excel file), `POST …/reopen` (with a reason), `GET …/export` (a draft any
+  time) and `GET …/exports/{id}` (a kept file). The workbook has a Summary sheet
+  (by person and by type) and a Lines sheet, in the company's language.
+
 **Not built yet:** the builder's Actions tab and the other screens, the phone's
 next-form button, Forms for AI support, actions in `.integr8form` files, and
-the demo seeder's trip form. The owner's decisions on how actions behave are
+the demo seeder's trip form. For expense lines: the desktop and phone "My
+expenses" screens and the reviewers' screens ([plan](../../plan/NEW-PLAN.md)). The owner's decisions on how actions behave are
 still open ([plan](../../plan/README.md)).
 
 ## Adding a field type

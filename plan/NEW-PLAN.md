@@ -61,27 +61,28 @@ of the month**. At the end of the month a reviewer **closes the month** and gets
 
 ### Decisions (as chosen)
 
-| Topic | Decision |
-| --- | --- |
-| Job | The form is filled on its own; a job is optional |
-| Lines | Several lines per form; one claim per line |
-| Expense types | Written in the form. When the form is published, any type the company doesn't have yet is added to its expense categories automatically |
-| A line holds | Type, amount, receipt photos, a note; optionally a job or a customer |
-| Mileage | A type can be "km × rate": the employee enters km, and the form works out the amount from its own rate |
-| Receipts | The form can say which types must have a receipt photo |
-| Who approves | Anyone with the `expense.approve` permission (today: HR manager, accountant, owner, admin, or any company role given it). Nobody approves their own lines |
-| How they approve | One line, or several or all of an employee's waiting lines at once; they can correct an amount (with a note) or reject |
-| Editing | The employee can edit or delete a line while it is waiting. Once approved or rejected it is final. Every version is kept |
-| Payment | The reviewer chooses payslip or direct payment at approval, as today |
-| Month close | A reviewer closes the month. Lines still waiting must be decided first. A closed month accepts no new or changed lines. Reopening needs a reason and is recorded |
-| Months | Follow the company's time zone (Cairo by default) |
-| Export | One Excel file: a sheet with every line (employee, date, type, amount, approved amount, status, payment, job or customer) and a summary sheet with totals per employee and per type. It can be downloaded any time as a draft, and closing the month saves it with that month |
-| Who builds the form | The AI through the developer MCP server and Forms for AI, and staff in the desktop form builder, with full editing in both |
-| Apps | Phone (works offline) and desktop. Both get a **My expenses** screen showing each line and its status |
+| Topic               | Decision                                                                                                                                                                                                                                                                      |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Job                 | The form is filled on its own; a job is optional                                                                                                                                                                                                                              |
+| Lines               | Several lines per form; one claim per line                                                                                                                                                                                                                                    |
+| Expense types       | Written in the form. When the form is published, any type the company doesn't have yet is added to its expense categories automatically                                                                                                                                       |
+| A line holds        | Type, amount, receipt photos, a note; optionally a job or a customer                                                                                                                                                                                                          |
+| Mileage             | A type can be "km × rate": the employee enters km, and the form works out the amount from its own rate                                                                                                                                                                        |
+| Receipts            | The form can say which types must have a receipt photo                                                                                                                                                                                                                        |
+| Who approves        | Anyone with the `expense.approve` permission (today: HR manager, accountant, owner, admin, or any company role given it). Nobody approves their own lines                                                                                                                     |
+| How they approve    | One line, or several or all of an employee's waiting lines at once; they can correct an amount (with a note) or reject                                                                                                                                                        |
+| Editing             | The employee can edit or delete a line while it is waiting. Once approved or rejected it is final. Every version is kept                                                                                                                                                      |
+| Payment             | The reviewer chooses payslip or direct payment at approval, as today                                                                                                                                                                                                          |
+| Month close         | A reviewer closes the month. Lines still waiting must be decided first. A closed month accepts no new or changed lines. Reopening needs a reason and is recorded                                                                                                              |
+| Months              | Follow the company's time zone (Cairo by default)                                                                                                                                                                                                                             |
+| Export              | One Excel file: a sheet with every line (employee, date, type, amount, approved amount, status, payment, job or customer) and a summary sheet with totals per employee and per type. It can be downloaded any time as a draft, and closing the month saves it with that month |
+| Who builds the form | The AI through the developer MCP server and Forms for AI, and staff in the desktop form builder, with full editing in both                                                                                                                                                    |
+| Apps                | Phone (works offline) and desktop. Both get a **My expenses** screen showing each line and its status                                                                                                                                                                         |
 
 ### What gets built
 
 **Form builder and form engine**
+
 - An **expense lines** section type: the list of types, each type's amount kind
   (typed amount, or km × rate), whether a receipt is required, and whether a job
   or customer can be picked.
@@ -90,6 +91,7 @@ of the month**. At the end of the month a reviewer **closes the month** and gets
 - The same section works on the phone, the desktop and the form preview.
 
 **Server**
+
 - On submit, each line becomes a claim in the Expenses section, created only
   once even if the phone sends the form again.
 - Editing a waiting line withdraws its claim and makes a new one. The old one
@@ -105,6 +107,7 @@ of the month**. At the end of the month a reviewer **closes the month** and gets
   categories.
 
 **Desktop app**
+
 - Form builder: build and edit an expense lines section.
 - **Expense review** screen: pick a month and see every employee's lines with
   their totals. Approve, correct or reject one line or many. Close or reopen the
@@ -112,18 +115,52 @@ of the month**. At the end of the month a reviewer **closes the month** and gets
 - **My expenses** screen.
 
 **Phone app**
+
 - Filling the expense lines section offline, with receipt photos.
 - **My expenses**: each line's status, and editing while it is waiting.
 - A new phone release is needed. Older phones show "Update the app" for these
   forms and never fill them wrongly.
 
 **AI tools (developer MCP server and Forms for AI)**
+
 - The format guide, checks, preview and a worked example for an expense form,
   so an AI can build one from a conversation.
 
 **Demo company and docs**
+
 - The demo company gets an expense form and a month of lines.
 - Docs: forms, expenses, and a short page for reviewers.
+
+### Progress
+
+**Step 1, server and form engine: built (2026-12-14), not committed.** Migration
+`0025_expense_lines`. How it differs from "What gets built" above:
+
+- The lines are not a new section type. They are an ordinary **repeating
+  section** plus a form action, `expense_lines`, that names its questions: the
+  type (a dropdown, whose English labels are the categories), up to five amount
+  questions (the first answered counts, so a typed amount and a km × rate
+  calculation shown only for mileage both work), and optional date, receipts
+  and note. "Receipt required for a type" is the receipts question's own
+  "required when". So the phone, the desktop and the preview already fill it,
+  and the form builder, the AI tools and older phones need nothing new to read
+  it. Repeating sections and "required when" are already part of form format 1,
+  so phones in use today can fill the form; only the phone's **My expenses**
+  screen needs a new release. The "older phone shows Update the app" item below
+  may therefore not be needed: to decide.
+- A job or customer: the line takes the customer of the form's job. Picking one
+  per line is not built (the claim has the field; the form has no customer
+  question yet).
+- Editing a waiting line is `POST /v1/expenses/{id}/revise` (withdraws the old
+  claim, the new one names it and keeps its receipts). Deleting is the existing
+  withdraw.
+- Approve several and reject several: all or none, so a reviewer never wonders
+  which went through.
+
+Run: form engine, db, i18n and API unit tests; the db (511) and API (all,
+including the new `expense-lines` suite) integration suites on a local
+Postgres 16; migration 0025 down and up. Not checked: the Excel file opened in
+real Excel (its parts are checked in the tests).
 
 ### Done when
 
@@ -131,13 +168,13 @@ of the month**. At the end of the month a reviewer **closes the month** and gets
       can open and change it in the desktop builder.
 - [ ] An employee fills several lines on the phone with no signal; they arrive
       as claims once it syncs.
-- [ ] The employee edits a waiting line; the claim is replaced and the old one
-      kept in history.
+- [x] The employee edits a waiting line; the claim is replaced and the old one
+      kept in history. (Server; the screens are still to do.)
 - [ ] An accountant approves several lines at once, corrects one amount and
       rejects one; the employee sees each status.
-- [ ] Nobody can approve their own lines.
-- [ ] Closing a month is refused while lines are waiting. Once closed, the month
-      accepts no new or changed lines. Reopening asks for a reason.
+- [x] Nobody can approve their own lines.
+- [x] Closing a month is refused while lines are waiting. Once closed, the month
+      accepts no new or changed lines. Reopening asks for a reason. (Server.)
 - [ ] The Excel file opens in Excel with correct totals, in English and Arabic
       names.
 - [ ] Payslip payment and accounting entries work as they do for any claim.

@@ -28,7 +28,9 @@ import {
 } from '../../documents/template-copies.js';
 import { type AffectedTemplate, templatesAffected } from '../../documents/attention.js';
 import { actionIssueDetails, actionIssues } from '../../forms/action-checks.js';
+import { actionsOf, ensureExpenseCategories, expenseTypeNames } from '../../forms/actions.js';
 import { conflict, type ErrorDetail, notFound, unprocessable } from '../../http/errors.js';
+import { isFeatureEnabled } from '../../http/features.js';
 import { defineRoute, noSchema, type RequestContext } from '../../http/routes.js';
 import { iso, isoOrNull, listSchema } from './schemas.js';
 
@@ -896,6 +898,26 @@ export const publishDraftRoute = defineRoute({
           'draft_changed',
           'The draft was saved or published elsewhere at the same moment.',
         );
+      }
+
+      // An expense form's types are the company's expense categories: the
+      // ones it does not have yet are made now, so claims find them.
+      const typeNames = expenseTypeNames(compiled.form, actionsOf(published));
+      if (typeNames.length > 0 && (await isFeatureEnabled(context.principal.tenantId, 'hr'))) {
+        const { created } = await ensureExpenseCategories(tx, typeNames, context.principal.userId);
+        for (const category of created) {
+          await tx.auditLog.append({
+            actorKind: 'tenant_user',
+            actorId: context.principal.userId,
+            actorLabel: context.principal.userId,
+            action: 'expense.category_created',
+            resourceType: 'expense_category',
+            resourceId: category.id,
+            ipAddress: context.ipAddress,
+            userAgent: context.userAgent,
+            metadata: { name: category.name, formId: params.formId },
+          });
+        }
       }
 
       await tx.auditLog.append({

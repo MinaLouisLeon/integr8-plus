@@ -18,7 +18,14 @@ import {
   withTenant,
 } from '@integr8/db';
 import { z } from 'zod';
-import { conflict, forbidden, notFound, unprocessable } from '../../http/errors.js';
+import {
+  ApiError,
+  conflict,
+  type ErrorDetail,
+  forbidden,
+  notFound,
+  unprocessable,
+} from '../../http/errors.js';
 import { isFeatureEnabled } from '../../http/features.js';
 import { defineRoute, noSchema, type RequestContext } from '../../http/routes.js';
 import { crmAudit as audit, versionConflict } from './crm-shared.js';
@@ -65,6 +72,8 @@ export const expenseClaimSchema = z.object({
   claimant: personSchema,
   category: z.object({ id: z.uuid(), name: z.string() }),
   workOrder: z.object({ id: z.uuid(), reference: z.string() }).nullable(),
+  /** The customer it was spent for (0025): named on the claim, or its job's customer. */
+  customer: z.object({ id: z.uuid(), name: z.string() }).nullable(),
   spentOn: z.iso.date(),
   amount: z.string(),
   currency: z.string(),
@@ -86,14 +95,22 @@ export const expenseClaimSchema = z.object({
   payableAmount: z.string(),
   /** The submitted form whose action made this claim (P40). */
   submission: z.object({ id: z.uuid(), formId: z.uuid(), title: z.string() }).nullable(),
+  /** The expense line of that submission it was made from (0025, the daily expense form). */
+  formEntryId: z.string().nullable(),
+  /** The claim this one replaced when its claimant changed a waiting line (0025). */
+  replacesClaimId: z.uuid().nullable(),
   version: z.number().int(),
 });
 
 const claimDetailSchema = expenseClaimSchema.extend({
   receipts: z.array(attachmentSchema),
+  /** The claim that replaced this one when its line was changed (0025). */
+  replacedBy: z.object({ id: z.uuid(), reference: z.string() }).nullable(),
   can: z.object({
     attach: z.boolean(),
     withdraw: z.boolean(),
+    /** Change it while it waits: `POST /v1/expenses/{id}/revise` (0025). */
+    revise: z.boolean(),
     decide: z.boolean(),
     pay: z.boolean(),
   }),
@@ -133,6 +150,28 @@ async function claimBodies(
     ),
     claimSources(tx, claims),
   ]);
+  const jobCustomer = new Map(
+    jobs.flatMap((job) => (job === undefined ? [] : [[job.id, job.customerId] as const])),
+  );
+  const customerOf = (claim: ExpenseClaim): string | null =>
+    claim.customerId ??
+    (claim.workOrderId === null ? null : (jobCustomer.get(claim.workOrderId) ?? null));
+  const customerNames = new Map(
+    (
+      await Promise.all(
+        [
+          ...new Set(
+            claims.flatMap((claim) => {
+              const id = customerOf(claim);
+              return id === null ? [] : [id];
+            }),
+          ),
+        ].map((id) => tx.customers.find(id)),
+      )
+    ).flatMap((customer) =>
+      customer === undefined ? [] : [[customer.id, customer.name] as const],
+    ),
+  );
   const categoryName = new Map(categories.map((category) => [category.id, category.name]));
   const jobReference = new Map(
     jobs.flatMap((job) =>
@@ -148,6 +187,9 @@ async function claimBodies(
       claim.workOrderId === null
         ? null
         : { id: claim.workOrderId, reference: jobReference.get(claim.workOrderId) ?? '' },
+    customer: ((id) => (id === null ? null : { id, name: customerNames.get(id) ?? '' }))(
+      customerOf(claim),
+    ),
     spentOn: claim.spentOn,
     amount: claim.amount,
     currency: claim.currency,
@@ -166,6 +208,8 @@ async function claimBodies(
     amountNote: claim.amountNote,
     payableAmount: claim.payableAmount,
     submission: claim.submissionId === null ? null : (sources.get(claim.submissionId) ?? null),
+    formEntryId: claim.formEntryId,
+    replacesClaimId: claim.replacesClaimId,
     version: claim.version,
   }));
 }
@@ -246,12 +290,19 @@ async function claimDetail(
   if (body === undefined) {
     throw notFound('This expense claim does not exist.');
   }
+  const replacement =
+    claim.status === 'withdrawn' ? await tx.hrExpenses.replacementOf(claim.id) : undefined;
   return {
     ...body,
     receipts,
+    replacedBy:
+      replacement === undefined
+        ? null
+        : { id: replacement.id, reference: formatExpenseReference(replacement.reference) },
     can: {
       attach: mayAttachReceipt(principal, claim),
       withdraw: own(principal, claim) && claim.status === 'submitted',
+      revise: own(principal, claim) && claim.status === 'submitted',
       decide: approver && !own(principal, claim) && claim.status === 'submitted',
       pay: approver && claim.status === 'approved' && claim.settleVia === 'direct',
     },
@@ -448,7 +499,7 @@ export const listExpenseClaimsRoute = defineRoute({
   operationId: 'listExpenseClaims',
   summary: 'Expense claims, newest first',
   description:
-    '`scope=mine` (the default) is one’s own claims; `scope=all` is everybody’s, for approvers (owners, admins, HR managers). `q` is a claim number (`EX-000123`).',
+    '`scope=mine` (the default) is one’s own claims; `scope=all` is everybody’s, for approvers (owners, admins, HR managers, accountants). `q` is a claim number (`EX-000123`); `from` and `to` are the days spent, inclusive.',
   tags: TAGS,
   security: 'authenticated',
   permission: 'expense.submit',
@@ -459,6 +510,10 @@ export const listExpenseClaimsRoute = defineRoute({
     status: many(z.enum(EXPENSE_CLAIM_STATUSES), 5),
     claimantId: z.uuid().optional(),
     q: z.string().trim().max(40).optional(),
+    /** Spent on or after this day (0025). */
+    from: z.iso.date().optional(),
+    /** Spent on or before this day (0025). */
+    to: z.iso.date().optional(),
     cursor: z.string().max(300).optional(),
     limit: z.coerce.number().int().min(1).max(200).default(50),
   }),
@@ -490,6 +545,8 @@ export const listExpenseClaimsRoute = defineRoute({
             : { claimantId: query.claimantId }),
         statuses: query.status,
         ...(query.q === undefined ? {} : { reference: reference ?? -1 }),
+        from: query.from,
+        to: query.to,
         before: decodeCursor(query.cursor),
         limit: query.limit,
       });
@@ -534,6 +591,8 @@ export const submitClaimBody = z.object({
   amount: ledgerAmountSchema,
   description: z.string().trim().min(1).max(1000),
   workOrderId: z.uuid().nullable().optional(),
+  /** The customer it was spent for (0025). */
+  customerId: z.uuid().nullable().optional(),
   /** The phone's id for this claim, so a resent one lands once. */
   clientActionId: z.uuid().optional(),
 });
@@ -546,7 +605,13 @@ export async function submitClaim(
   tx: TenantTransaction,
   principal: Principal,
   body: z.infer<typeof submitClaimBody>,
-  origin?: { submissionId: string; formActionId: string },
+  origin?: {
+    submissionId: string | null;
+    formActionId: string | null;
+    formEntryId?: string | null;
+    /** The waiting claim this one replaces (a changed line); withdrawn by the caller. */
+    replacesClaimId?: string;
+  },
 ): Promise<{ claim: ExpenseClaim; created: boolean }> {
   const category = await tx.hrExpenses.category(body.categoryId);
   if (category?.archivedAt !== null) {
@@ -562,11 +627,30 @@ export async function submitClaim(
   if (body.workOrderId !== undefined && body.workOrderId !== null) {
     await readableWorkOrder(tx, principal, body.workOrderId);
   }
+  if (
+    body.customerId !== undefined &&
+    body.customerId !== null &&
+    (await tx.customers.find(body.customerId)) === undefined
+  ) {
+    throw unprocessable('customer_not_found', 'Choose a customer of this company.', [
+      { field: 'body.customerId', code: 'customer_not_found', message: 'A customer.' },
+    ]);
+  }
+  // A phone resending a claim it already made gets that claim, even once its
+  // month has closed; only a new claim is refused there.
+  const resent =
+    body.clientActionId === undefined
+      ? undefined
+      : await tx.hrExpenses.findByClientAction(body.clientActionId);
+  if (resent === undefined) {
+    await refuseClosedMonth(tx, body.spentOn);
+  }
   const company = await tx.settings.get();
   return tx.hrExpenses.submit({
     claimantId: principal.userId,
     categoryId: category.id,
     workOrderId: body.workOrderId ?? null,
+    customerId: body.customerId ?? null,
     spentOn: body.spentOn,
     amount: body.amount,
     currency: company.currency,
@@ -574,7 +658,20 @@ export async function submitClaim(
     clientActionId: body.clientActionId ?? null,
     submissionId: origin?.submissionId ?? null,
     formActionId: origin?.formActionId ?? null,
+    formEntryId: origin?.formEntryId ?? null,
+    replacesClaimId: origin?.replacesClaimId ?? null,
   });
+}
+
+/** 409 `expense_month_closed` for a day in a month a reviewer has closed (0025). */
+export async function refuseClosedMonth(tx: TenantTransaction, day: string): Promise<void> {
+  const month = await tx.expenseMonths.find(`${day.slice(0, 7)}-01`);
+  if (month?.closedAt !== null && month !== undefined) {
+    throw conflict(
+      'expense_month_closed',
+      `The expenses of ${day.slice(0, 7)} are closed. Ask a reviewer to reopen the month first.`,
+    );
+  }
 }
 
 export const submitExpenseClaimRoute = defineRoute({
@@ -636,6 +733,7 @@ export const withdrawExpenseClaimRoute = defineRoute({
       if (claim.status !== 'submitted') {
         throw conflict('not_waiting', 'Only a claim waiting for a decision is withdrawn.');
       }
+      await refuseClosedMonth(tx, claim.spentOn);
       const moved = await tx.hrExpenses.withdraw(claim.id, body.expectedVersion);
       if (moved === undefined) {
         throw versionConflict();
@@ -646,6 +744,223 @@ export const withdrawExpenseClaimRoute = defineRoute({
     return { status: 200, body: detail };
   },
 });
+
+export const reviseExpenseClaimRoute = defineRoute({
+  method: 'post',
+  path: '/v1/expenses/:claimId/revise',
+  operationId: 'reviseExpenseClaim',
+  summary: 'Change one’s own claim while it waits',
+  description:
+    'Withdraws the claim and makes a new one with these values that names it (`replacesClaimId`); both are kept, so the change can be followed. A line of the daily expense form stays that line of its submission. Receipts are carried over unless `keepReceipts` is false; add more with `POST /v1/attachments`. Refused for somebody else’s claim (409 `not_own_claim`), once decided (409 `not_waiting`), and when the old or the new day is in a closed month (409 `expense_month_closed`). Honours `Idempotency-Key`; `clientActionId` makes a phone’s resent change land once.',
+  tags: TAGS,
+  security: 'authenticated',
+  permission: 'expense.submit',
+  feature: HR,
+  idempotent: true,
+  params: claimParams,
+  query: noSchema,
+  body: submitClaimBody.extend({
+    expectedVersion: z.number().int().min(1),
+    keepReceipts: z.boolean().default(true),
+  }),
+  responses: {
+    201: { description: 'The new claim.', schema: claimDetailSchema },
+    404: { description: 'No such claim.' },
+    409: { description: 'Not one’s own, not waiting, changed elsewhere, or in a closed month.' },
+    422: { description: 'A category not in use, a date ahead, or a job or customer not found.' },
+  },
+  handler: async ({ params, body }, context) => {
+    const { principal } = context;
+    const detail = await withTenant(principal.tenantId, async (tx) => {
+      const { expectedVersion, keepReceipts, ...values } = body;
+      const resent =
+        values.clientActionId === undefined
+          ? undefined
+          : await tx.hrExpenses.findByClientAction(values.clientActionId);
+      if (resent?.replacesClaimId === params.claimId) {
+        return claimDetail(tx, principal, resent);
+      }
+      const claim = await readableClaim(tx, principal, params.claimId, true);
+      if (!own(principal, claim)) {
+        throw conflict('not_own_claim', 'Only the person who claimed changes a claim.');
+      }
+      if (claim.status !== 'submitted') {
+        throw conflict('not_waiting', 'Only a claim waiting for a decision is changed.');
+      }
+      await refuseClosedMonth(tx, claim.spentOn);
+      const withdrawn = await tx.hrExpenses.withdraw(claim.id, expectedVersion);
+      if (withdrawn === undefined) {
+        throw versionConflict();
+      }
+      const { claim: replacement } = await submitClaim(tx, principal, values, {
+        submissionId: claim.submissionId,
+        formActionId: claim.formActionId,
+        formEntryId: claim.formEntryId,
+        replacesClaimId: claim.id,
+      });
+      if (keepReceipts) {
+        for (const receipt of await tx.attachments.list({ expenseClaimId: claim.id })) {
+          await tx.attachments.add(
+            { expenseClaimId: replacement.id },
+            { fileId: receipt.fileId, title: receipt.title, kind: receipt.kind },
+            principal.userId,
+          );
+        }
+      }
+      await auditClaim(tx, context, 'expense.revised', replacement, {
+        replacesClaimId: claim.id,
+        replacesReference: formatExpenseReference(claim.reference),
+        previousAmount: claim.amount,
+      });
+      return claimDetail(tx, principal, replacement);
+    });
+    return { status: 201, body: detail };
+  },
+});
+
+/** The most claims one request approves or rejects. */
+export const APPROVE_MANY_LIMIT = 200;
+
+const manyClaimsSchema = z
+  .array(z.object({ claimId: z.uuid(), expectedVersion: z.number().int().min(1) }))
+  .min(1)
+  .max(APPROVE_MANY_LIMIT);
+
+export const approveExpenseClaimsRoute = defineRoute({
+  method: 'post',
+  path: '/v1/expenses/approve',
+  operationId: 'approveExpenseClaims',
+  summary: 'Approve several claims at once, all paid back the same way',
+  description:
+    'Up to 200 waiting claims, each at the amount claimed (correct an amount with the single approve). All or none: when any claim cannot be approved — one’s own, already decided, changed elsewhere (its `expectedVersion`), or not found — nothing is, and 409 `claims_not_approved` lists each in `details` by its id. `settleVia: payroll` needs the payroll module (422 `payroll_off`). Each posts to the ledger when it is set up.',
+  tags: TAGS,
+  security: 'authenticated',
+  permission: 'expense.approve',
+  feature: HR,
+  params: noSchema,
+  query: noSchema,
+  body: z.object({
+    claims: manyClaimsSchema,
+    settleVia: expenseSettlementSchema.default('direct'),
+  }),
+  responses: {
+    200: {
+      description: 'The approved claims.',
+      schema: z.object({ items: z.array(expenseClaimSchema) }),
+    },
+    409: { description: 'At least one claim could not be approved; none were.' },
+    422: { description: 'Payroll is not switched on.' },
+  },
+  handler: async ({ body }, context) => {
+    const { principal } = context;
+    if (body.settleVia === 'payroll' && !(await isFeatureEnabled(principal.tenantId, 'payroll'))) {
+      throw unprocessable('payroll_off', 'Payroll is not switched on; pay it back directly.');
+    }
+    const items = await withTenant(principal.tenantId, async (tx) => {
+      const approved = await decideAll(tx, principal, body.claims, 'approved', (claim, version) =>
+        tx.hrExpenses.approve(claim.id, version, principal.userId, body.settleVia),
+      );
+      for (const claim of approved) {
+        await auditClaim(tx, context, 'expense.approved', claim, {
+          settleVia: body.settleVia,
+          together: approved.length,
+        });
+      }
+      return claimBodies(tx, approved);
+    });
+    return { status: 200, body: { items } };
+  },
+});
+
+export const rejectExpenseClaimsRoute = defineRoute({
+  method: 'post',
+  path: '/v1/expenses/reject',
+  operationId: 'rejectExpenseClaims',
+  summary: 'Reject several claims at once, for one reason',
+  description:
+    'Up to 200 waiting claims. All or none, as approving several: 409 `claims_not_approved` lists in `details` each claim that cannot be rejected (one’s own, already decided, changed elsewhere, or not found), and none is.',
+  tags: TAGS,
+  security: 'authenticated',
+  permission: 'expense.approve',
+  feature: HR,
+  params: noSchema,
+  query: noSchema,
+  body: z.object({
+    claims: manyClaimsSchema,
+    reason: z.string().trim().min(1).max(1000),
+  }),
+  responses: {
+    200: {
+      description: 'The rejected claims.',
+      schema: z.object({ items: z.array(expenseClaimSchema) }),
+    },
+    409: { description: 'At least one claim could not be rejected; none were.' },
+  },
+  handler: async ({ body }, context) => {
+    const { principal } = context;
+    const items = await withTenant(principal.tenantId, async (tx) => {
+      const rejected = await decideAll(tx, principal, body.claims, 'rejected', (claim, version) =>
+        tx.hrExpenses.reject(claim.id, version, principal.userId, body.reason),
+      );
+      for (const claim of rejected) {
+        await auditClaim(tx, context, 'expense.rejected', claim, {
+          reason: body.reason,
+          together: rejected.length,
+        });
+      }
+      return claimBodies(tx, rejected);
+    });
+    return { status: 200, body: { items } };
+  },
+});
+
+/**
+ * Decides every claim named, or none: the refusals are gathered so the
+ * reviewer sees them all at once, then thrown inside the transaction so the
+ * decisions made so far are undone.
+ */
+async function decideAll(
+  tx: TenantTransaction,
+  principal: Principal,
+  claims: readonly { claimId: string; expectedVersion: number }[],
+  outcome: 'approved' | 'rejected',
+  decide: (claim: ExpenseClaim, expectedVersion: number) => Promise<ExpenseClaim | undefined>,
+): Promise<ExpenseClaim[]> {
+  const ids = claims.map((entry) => entry.claimId);
+  if (new Set(ids).size !== ids.length) {
+    throw unprocessable('duplicate_claims', 'Name each claim once.');
+  }
+  const refused: ErrorDetail[] = [];
+  const decided: ExpenseClaim[] = [];
+  for (const [index, entry] of claims.entries()) {
+    try {
+      const claim = await forDecision(tx, principal, entry.claimId);
+      const moved = await decide(claim, entry.expectedVersion);
+      if (moved === undefined) {
+        throw versionConflict();
+      }
+      decided.push(moved);
+    } catch (error) {
+      if (!(error instanceof ApiError)) {
+        throw error;
+      }
+      refused.push({
+        field: `body.claims[${String(index)}]`,
+        code: error.code,
+        message: `${entry.claimId}: ${error.message}`,
+      });
+    }
+  }
+  if (refused.length > 0) {
+    throw new ApiError(
+      409,
+      'claims_not_approved',
+      `${String(refused.length)} of ${String(claims.length)} claims cannot be ${outcome}, so none were.`,
+      refused,
+    );
+  }
+  return decided;
+}
 
 /** The checks before deciding, said in words. */
 async function forDecision(
@@ -864,6 +1179,9 @@ export const expenseRoutes = [
   getExpenseClaimRoute,
   getExpenseClaimSubmissionRoute,
   withdrawExpenseClaimRoute,
+  reviseExpenseClaimRoute,
+  approveExpenseClaimsRoute,
+  rejectExpenseClaimsRoute,
   approveExpenseClaimRoute,
   rejectExpenseClaimRoute,
   payExpenseClaimRoute,

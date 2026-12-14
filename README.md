@@ -77,7 +77,8 @@ one per module; 0020 removed sign-up and card billing (P42); 0021 lets a test
 company's website run on localhost (P43); 0022 closes the functions that run as
 their owner (SEC-002); 0023 says how each company's phone app is published and
 adds the app stores' reviewer account (P45); 0024 gives each company a setup
-phase (P46); a new feature adds the next number after `0024`.
+phase (P46); 0025 adds the daily expense form's lines and closed months; a new
+feature adds the next number after `0025`.
 
 | Migration | Module                                                                               |
 | --------- | ------------------------------------------------------------------------------------ |
@@ -105,6 +106,7 @@ phase (P46); a new feature adds the next number after `0024`.
 | 0022      | Functions that run as their owner closed to all but their callers (SEC-002)          |
 | 0023      | Phone app by APK or the company's own stores, and the store reviewer account (P45)   |
 | 0024      | A company's setup phase: in setup until published, reopened for a while (P46)        |
+| 0025      | Expense lines from a form, changed claims, closed expense months and their files     |
 
 See [`docs/database/`](./docs/database/README.md).
 

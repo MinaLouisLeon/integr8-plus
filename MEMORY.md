@@ -26,7 +26,7 @@ the end of any piece of work that changes one of them, and date each section.
   `apps/api/src/app-info.ts` has a copy a test keeps equal. A version bump must also change
   every place listed under "Places that state the version".
 - **Migrations (2.0.0):** a new baseline, **0001_foundation … 0019_assistant**, one per module (P41),
-  then **0020_desktop_only** (P42, unreleased, branch `ccr-982c2137-h4as2m`), **0021_test_company_localhost** (P43, unreleased, branch `ccr-3cd2290c-d9znqu`), **0022_definer_functions_closed** (SEC-002, branch `ccr-87dc93be-pye3tx`), **0023_phone_stores** (P45, unreleased, branch `feat/remove-marketing-pages`) and **0024_setup_phase** (P46, branch `feat/setup-phase`); the next one is **0025**. A 1.x database is refused (`before-baseline`) and is created again (setup guide
+  then **0020_desktop_only** (P42, unreleased, branch `ccr-982c2137-h4as2m`), **0021_test_company_localhost** (P43, unreleased, branch `ccr-3cd2290c-d9znqu`), **0022_definer_functions_closed** (SEC-002, branch `ccr-87dc93be-pye3tx`), **0023_phone_stores** (P45, unreleased, branch `feat/remove-marketing-pages`), **0024_setup_phase** (P46, branch `feat/setup-phase`) and **0025_expense_lines** (the daily expense form, unreleased, branch `claude/busy-pascal-zwjt7k`); the next one is **0026**. A 1.x database is refused (`before-baseline`) and is created again (setup guide
   Stage 11 part AJ). **Before 2.0.0** (history): `packages/db/migrations` reached **0079** (0079 `form_actions`, P40, unreleased,
   branch `ccr-916cc1b1-6sp5my`; 0078 `accountant_role`, unreleased, merged into `dev` in PR #188; 0077 `test_companies`, P38, unreleased, branch
   `ccr-56fb45d1-5mq6bt`). Before that it reached **0076** (0075 merged into `dev`, released
@@ -597,6 +597,22 @@ the end of any piece of work that changes one of them, and date each section.
   typechecks, lint, `guide:check`. Not run: migration 0024 on a database, the integration suites
   (a non-test company onboarded through the route now starts in setup, so an integration test that
   onboards and then invites may need publishing first), a click-through of the Setup panel.
+- **A fresh plan, and the daily expense form's server side (2026-12-14, branch
+  `claude/busy-pascal-zwjt7k`, uncommitted after the plan commit; migration 0025), as the owner
+  chose it:** the old phases were too long to follow, so `plan/NEW-PLAN.md` holds only what was
+  discussed: Part 1, subscription plans staff create, rename and delete when never used (not
+  built); Part 2, a daily expense form. Built for Part 2: the `expense_lines` form action
+  (`@integr8/form-engine` `actions.ts`) makes one claim per entry of a repeating section (type
+  from a dropdown whose English labels become categories at publish; first answered of up to 5
+  amount questions; optional date, receipts, note; receipt-required is the field's own
+  `requiredWhen`); claims gain `form_entry_id`, `customer_id` and `replaces_claim_id`;
+  `POST /v1/expenses/{id}/revise` (change a waiting line), `POST /v1/expenses/approve` and
+  `/reject` (several, all or none); `expense_months` close/reopen with an advisory lock and a
+  trigger refusing claims in a closed month; `expense_month_exports` keeps the Excel file
+  (`apps/api/src/expenses/workbook.ts` writes OOXML with form-package's `writeZip`, returned as
+  base64 JSON). Run: unit tests, db and API integration suites on a local Postgres 16. Still to
+  build: desktop review and My expenses screens, the AI tools' guide and example, the phone's My
+  expenses, demo data, Part 1.
 - **The demo seeder goes through the API**, in-process with Fastify's `inject`, as the
   company's own people (plus a staff impersonation for staff-only setup). Direct inserts
   were rejected: they skip numbering, stock, ledger postings and audit, and produce data

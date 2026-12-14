@@ -8458,6 +8458,58 @@ export const ar: Catalogue<Messages> = {
     },
   },
 
+  // The Excel file of a month's expense claims (the daily expense form), in the
+  // company's language. Read by the API through `@integr8/i18n/core`.
+  expenseExport: {
+    linesSheet: 'بنود المصروفات',
+    summarySheet: 'الملخص',
+    columns: {
+      reference: 'المطالبة',
+      employee: 'الموظف',
+      spentOn: 'تاريخ الصرف',
+      type: 'النوع',
+      description: 'الوصف',
+      job: 'أمر العمل',
+      customer: 'العميل',
+      amount: 'المبلغ المطالب به',
+      approvedAmount: 'المبلغ المعتمد',
+      amountNote: 'سبب تغيير المبلغ',
+      payable: 'المبلغ المستحق',
+      currency: 'العملة',
+      status: 'الحالة',
+      rejectReason: 'سبب الرفض',
+      settleVia: 'طريقة السداد',
+      paidVia: 'دُفع عن طريق',
+      form: 'النموذج',
+      replaces: 'بدلاً من المطالبة',
+    },
+    summary: {
+      title: 'مصروفات {{month}}',
+      closed: 'أُغلق في {{date}}',
+      open: 'مفتوح: قد تتغير الأرقام',
+      byEmployee: 'حسب الموظف',
+      byType: 'حسب النوع',
+      employee: 'الموظف',
+      type: 'النوع',
+      lines: 'البنود',
+      claimed: 'المطالب به',
+      approved: 'المعتمد للدفع',
+      waiting: 'قيد الانتظار',
+      rejected: 'المرفوض',
+      paid: 'المدفوع',
+      total: 'الإجمالي',
+    },
+    status: {
+      submitted: 'قيد الانتظار',
+      approved: 'معتمد',
+      rejected: 'مرفوض',
+      withdrawn: 'مسحوب',
+      paid: 'مدفوع',
+    },
+    settleVia: { direct: 'مباشرة', payroll: 'كشف الراتب' },
+    paidVia: { cash: 'نقداً', bank_transfer: 'تحويل بنكي', payroll: 'كشف الراتب' },
+  },
+
   notifications: {
     hrSuspension: {
       subject: 'أُوقف {{person}} في {{company}}',

@@ -166,6 +166,7 @@ export const EXPORTED_TABLES = [
   'hr_employees',
   'hr_expense_categories',
   'hr_expense_claims',
+  'expense_months',
   'hr_payroll_rule_sets',
   'hr_pay_terms',
   'hr_payroll_runs',
@@ -251,6 +252,8 @@ export const NOT_EXPORTED_TABLES: Readonly<
   asset_reference_counters: 'The next asset number.',
   assembly_reference_counters: 'The next assembly order number.',
   expense_reference_counters: 'The next expense claim number.',
+  expense_month_exports:
+    'Excel files made when an expense month closed; made again from hr_expense_claims, which is exported.',
   service_contract_counters: 'The next contract number.',
   // Derived from rows that are exported.
   erp_stock_balances: 'Derived from erp_stock_movements, which is exported.',

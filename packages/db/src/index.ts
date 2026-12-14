@@ -635,6 +635,11 @@ export {
   type SubmissionLink,
 } from './repositories/form-actions.js';
 export {
+  ExpenseMonthsRepository,
+  type ExpenseMonth,
+  type ExpenseMonthExport,
+} from './repositories/expense-months.js';
+export {
   HrExpensesRepository,
   type ExpenseCategory,
   type ExpenseClaim,

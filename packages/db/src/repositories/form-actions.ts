@@ -25,7 +25,7 @@ export interface SubmissionLink {
 export interface SubmissionActionResult {
   submissionId: string;
   formActionId: string;
-  kind: 'expense_claim' | 'open_form';
+  kind: 'expense_claim' | 'open_form' | 'expense_lines';
   outcome: SubmissionActionOutcome;
   claimId: string | null;
   linkId: string | null;
@@ -39,7 +39,7 @@ export interface SubmissionActionResult {
 export interface SubmissionActionResultInput {
   submissionId: string;
   formActionId: string;
-  kind: 'expense_claim' | 'open_form';
+  kind: 'expense_claim' | 'open_form' | 'expense_lines';
   outcome: SubmissionActionOutcome;
   claimId?: string | null;
   linkId?: string | null;

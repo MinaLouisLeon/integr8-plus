@@ -11,8 +11,8 @@ import {
   type EvaluationContext,
 } from './evaluate.js';
 import { expressionSchema, type Expression } from './expression.js';
-import { describeFieldType } from './field-types.js';
-import { elementIdSchema, localizedTextSchema, type LocalizedText } from './ids.js';
+import { describeFieldType, type Field, type MediaReference } from './field-types.js';
+import { elementIdSchema, localizedTextSchema, type ElementId, type LocalizedText } from './ids.js';
 
 /**
  * Form actions (P40): what happens when a submission of a form version is
@@ -26,7 +26,7 @@ import { elementIdSchema, localizedTextSchema, type LocalizedText } from './ids.
  * module is on) are the API's.
  */
 
-export const FORM_ACTION_KINDS = ['expense_claim', 'open_form'] as const;
+export const FORM_ACTION_KINDS = ['expense_claim', 'open_form', 'expense_lines'] as const;
 export type FormActionKind = (typeof FORM_ACTION_KINDS)[number];
 
 /** At most this many actions on one form version (the database agrees). */
@@ -42,6 +42,16 @@ export const FORM_ACTION_PLACEHOLDERS = [
   'submission.date',
 ] as const;
 export type FormActionPlaceholder = (typeof FORM_ACTION_PLACEHOLDERS)[number];
+
+/** What an expense line's description may name besides the above (`expense_lines` only). */
+export const EXPENSE_LINE_PLACEHOLDERS = ['line.type', 'line.note'] as const;
+export type ExpenseLinePlaceholder = (typeof EXPENSE_LINE_PLACEHOLDERS)[number];
+
+/** The longest expense type name, as the company's expense categories allow. */
+export const EXPENSE_TYPE_NAME_MAX = 100;
+
+/** The most amount questions one expense line may read from. */
+export const EXPENSE_LINE_AMOUNT_FIELDS_MAX = 5;
 
 const PLACEHOLDER = /\{\{\s*([a-z.]+)\s*\}\}/g;
 
@@ -72,15 +82,53 @@ export const openFormActionSchema = z.strictObject({
   required: z.boolean(),
 });
 
+const fieldRefSchema = z.strictObject({ field: elementIdSchema });
+
+/**
+ * Expense lines (the daily expense form): every entry of a repeating section
+ * is one expense, and becomes one claim for the person who submitted. The
+ * entry's questions are ordinary ones, so every app that fills repeating
+ * sections fills these, offline included:
+ *
+ * - `type`: a dropdown or radio question whose options are the expense types.
+ *   An option's English label is the name of the company's expense category,
+ *   which publishing creates when the company has none by that name.
+ * - `amount`: number questions or calculations, the first with a value is the
+ *   line's amount. A typed amount and a "km × rate" calculation, each shown only
+ *   for its types, give a line either.
+ * - `date`, `receipts` and `note` are optional: the day spent (else the day of
+ *   the submit), photos or files kept with the claim as its receipts, and a
+ *   note. Which types need a receipt is the receipts question's own
+ *   `requiredWhen`, so every app enforces it while filling.
+ */
+export const expenseLinesActionSchema = z.strictObject({
+  id: formActionIdSchema,
+  kind: z.literal('expense_lines'),
+  when: expressionSchema.optional(),
+  /** The repeating section whose entries are the expense lines. */
+  section: elementIdSchema,
+  type: fieldRefSchema,
+  amount: z.strictObject({
+    fields: z.array(elementIdSchema).min(1).max(EXPENSE_LINE_AMOUNT_FIELDS_MAX),
+  }),
+  date: fieldRefSchema.optional(),
+  receipts: fieldRefSchema.optional(),
+  note: fieldRefSchema.optional(),
+  /** Each claim's description; may also name `{{line.type}}` and `{{line.note}}`. */
+  description: localizedTextSchema,
+});
+
 export const formActionSchema = z.discriminatedUnion('kind', [
   expenseClaimActionSchema,
   openFormActionSchema,
+  expenseLinesActionSchema,
 ]);
 
 export const formActionsSchema = z.array(formActionSchema).max(MAX_FORM_ACTIONS);
 
 export type ExpenseClaimAction = z.infer<typeof expenseClaimActionSchema>;
 export type OpenFormAction = z.infer<typeof openFormActionSchema>;
+export type ExpenseLinesAction = z.infer<typeof expenseLinesActionSchema>;
 export type FormAction = z.infer<typeof formActionSchema>;
 
 export const FORM_ACTION_ISSUE_CODES = [
@@ -92,6 +140,12 @@ export const FORM_ACTION_ISSUE_CODES = [
   'invalid_condition',
   'unknown_placeholder',
   'opens_itself',
+  // Expense lines.
+  'not_repeatable',
+  'not_in_section',
+  'wrong_field_type',
+  'type_name_too_long',
+  'duplicate_type_name',
 ] as const;
 export type FormActionIssueCode = (typeof FORM_ACTION_ISSUE_CODES)[number];
 
@@ -181,18 +235,15 @@ export function checkFormActions(
           action: action.id,
         });
       }
-      for (const [locale, text] of Object.entries(action.description)) {
-        for (const name of placeholdersOf(text)) {
-          if (!(FORM_ACTION_PLACEHOLDERS as readonly string[]).includes(name)) {
-            issues.push({
-              code: 'unknown_placeholder',
-              message: `The description of "${action.id}" names {{${name}}}; use ${FORM_ACTION_PLACEHOLDERS.map((p) => `{{${p}}}`).join(', ')}`,
-              path: `${at}.description.${locale}`,
-              action: action.id,
-            });
-          }
-        }
-      }
+      issues.push(...descriptionIssues(action, at, FORM_ACTION_PLACEHOLDERS));
+    } else if (action.kind === 'expense_lines') {
+      issues.push(...expenseLinesIssues(action, form, at));
+      issues.push(
+        ...descriptionIssues(action, at, [
+          ...FORM_ACTION_PLACEHOLDERS,
+          ...EXPENSE_LINE_PLACEHOLDERS,
+        ]),
+      );
     } else if (options.formId !== undefined && action.form === options.formId) {
       issues.push({
         code: 'opens_itself',
@@ -208,6 +259,179 @@ export function checkFormActions(
 
 function placeholdersOf(text: string): string[] {
   return [...text.matchAll(PLACEHOLDER)].map((match) => match[1] ?? '');
+}
+
+function descriptionIssues(
+  action: ExpenseClaimAction | ExpenseLinesAction,
+  at: string,
+  allowed: readonly string[],
+): FormActionIssue[] {
+  const issues: FormActionIssue[] = [];
+  for (const [locale, text] of Object.entries(action.description)) {
+    for (const name of placeholdersOf(text)) {
+      if (!allowed.includes(name)) {
+        issues.push({
+          code: 'unknown_placeholder',
+          message: `The description of "${action.id}" names {{${name}}}; use ${allowed.map((p) => `{{${p}}}`).join(', ')}`,
+          path: `${at}.description.${locale}`,
+          action: action.id,
+        });
+      }
+    }
+  }
+  return issues;
+}
+
+/** What each part of an expense line may be, by the field types that hold it. */
+const LINE_PART_TYPES: Readonly<
+  Record<'type' | 'amount' | 'date' | 'receipts' | 'note', readonly Field['type'][]>
+> = {
+  type: ['dropdown', 'radio'],
+  amount: ['number', 'decimal'],
+  date: ['date'],
+  receipts: ['photo', 'file'],
+  note: ['text', 'long_text'],
+};
+
+const LINE_PART_WORDS: Readonly<Record<keyof typeof LINE_PART_TYPES, string>> = {
+  type: 'a dropdown or radio question',
+  amount: 'a number question or calculation',
+  date: 'a date question',
+  receipts: 'a photo or file question',
+  note: 'a text question',
+};
+
+function expenseLinesIssues(
+  action: ExpenseLinesAction,
+  form: CompiledForm,
+  at: string,
+): FormActionIssue[] {
+  const issues: FormActionIssue[] = [];
+  const section = form.elements.get(action.section);
+  if (section?.kind !== 'section' || section.repeat === undefined) {
+    issues.push({
+      code: section === undefined ? 'unknown_field' : 'not_repeatable',
+      message:
+        section === undefined
+          ? `"${action.id}" reads its lines from "${action.section}", which is not a section of this form`
+          : `"${action.id}" reads its lines from "${action.section}", which is not a repeating section`,
+      path: `${at}.section`,
+      action: action.id,
+    });
+    return issues;
+  }
+
+  const parts: [keyof typeof LINE_PART_TYPES, ElementId, string][] = [
+    ['type', action.type.field, `${at}.type.field`],
+    ...action.amount.fields.map((id, index): [keyof typeof LINE_PART_TYPES, ElementId, string] => [
+      'amount',
+      id,
+      `${at}.amount.fields[${String(index)}]`,
+    ]),
+    ...(action.date === undefined
+      ? []
+      : [
+          ['date', action.date.field, `${at}.date.field`] as [
+            keyof typeof LINE_PART_TYPES,
+            ElementId,
+            string,
+          ],
+        ]),
+    ...(action.receipts === undefined
+      ? []
+      : [
+          ['receipts', action.receipts.field, `${at}.receipts.field`] as [
+            keyof typeof LINE_PART_TYPES,
+            ElementId,
+            string,
+          ],
+        ]),
+    ...(action.note === undefined
+      ? []
+      : [
+          ['note', action.note.field, `${at}.note.field`] as [
+            keyof typeof LINE_PART_TYPES,
+            ElementId,
+            string,
+          ],
+        ]),
+  ];
+  for (const [part, id, path] of parts) {
+    const element = form.elements.get(id);
+    const field = element?.field;
+    if (element === undefined || field === undefined) {
+      issues.push({
+        code: 'unknown_field',
+        message: `The ${part} of "${action.id}" names "${id}", which is not a question of this form`,
+        path,
+        action: action.id,
+      });
+    } else if (element.entries !== action.section) {
+      issues.push({
+        code: 'not_in_section',
+        message: `The ${part} of "${action.id}" must be a question of the section "${action.section}"; "${id}" is not`,
+        path,
+        action: action.id,
+      });
+    } else if (!LINE_PART_TYPES[part].includes(field.type)) {
+      issues.push({
+        code: part === 'amount' ? 'not_a_number' : 'wrong_field_type',
+        message: `The ${part} of "${action.id}" must be ${LINE_PART_WORDS[part]}; "${id}" is not`,
+        path,
+        action: action.id,
+      });
+    }
+  }
+
+  const types = expenseTypesOf(form, action);
+  const names = new Map<string, string>();
+  for (const type of types) {
+    if (type.name.length > EXPENSE_TYPE_NAME_MAX) {
+      issues.push({
+        code: 'type_name_too_long',
+        message: `The expense type "${type.value}" is named in ${String(type.name.length)} characters; keep its English label to ${String(EXPENSE_TYPE_NAME_MAX)}`,
+        path: `${at}.type.field`,
+        action: action.id,
+      });
+    }
+    const key = type.name.toLowerCase();
+    const other = names.get(key);
+    if (other !== undefined) {
+      issues.push({
+        code: 'duplicate_type_name',
+        message: `The expense types "${other}" and "${type.value}" have the same English label, so they would be one category`,
+        path: `${at}.type.field`,
+        action: action.id,
+      });
+    }
+    names.set(key, type.value);
+  }
+  return issues;
+}
+
+/** One expense type of an `expense_lines` action: an option of its type question. */
+export interface ExpenseType {
+  /** The option's value, as stored in answers. */
+  value: string;
+  /** The company's expense category this type is claimed under: the English label, trimmed. */
+  name: string;
+  label: LocalizedText;
+}
+
+/**
+ * The expense types an `expense_lines` action offers, in the question's order.
+ * None when its type question is missing or not a choice: the checks say so.
+ */
+export function expenseTypesOf(form: CompiledForm, action: ExpenseLinesAction): ExpenseType[] {
+  const field = form.elements.get(action.type.field)?.field;
+  if (field === undefined || (field.type !== 'dropdown' && field.type !== 'radio')) {
+    return [];
+  }
+  return field.options.map((option) => ({
+    value: option.value,
+    name: (option.label.en ?? Object.values(option.label)[0] ?? option.value).trim(),
+    label: option.label,
+  }));
 }
 
 // ---------------------------------------------------------------------------
@@ -228,7 +452,35 @@ export type PlannedAction =
       /** Why not: the condition, or no amount (blank, hidden, zero or less). */
       because: 'condition' | 'no_amount';
     }
-  | { action: OpenFormAction; due: boolean; because?: 'condition' };
+  | { action: OpenFormAction; due: boolean; because?: 'condition' }
+  | {
+      action: ExpenseLinesAction;
+      /** Its condition held and at least one entry is a whole expense line. */
+      due: true;
+      lines: PlannedExpenseLine[];
+      /** Entries left out: no type, or no amount (blank, hidden, zero or less). */
+      skipped: { entryId: string; because: 'no_type' | 'no_amount' }[];
+    }
+  | {
+      action: ExpenseLinesAction;
+      due: false;
+      because: 'condition' | 'no_lines';
+      skipped: { entryId: string; because: 'no_type' | 'no_amount' }[];
+    };
+
+/** One entry of an `expense_lines` section, as the claim it becomes. */
+export interface PlannedExpenseLine {
+  /** The entry's own id, kept for the life of the submission. */
+  entryId: string;
+  type: ExpenseType;
+  /** Rounded to `scale` places, as decimal text; more than zero. */
+  amount: string;
+  /** `YYYY-MM-DD` when the line has its own date. */
+  date?: string;
+  /** The receipts question's files, in order. */
+  receipts: MediaReference[];
+  note?: string;
+}
 
 /**
  * What each action would do for these submitted answers. A condition that is
@@ -254,6 +506,15 @@ export function planFormActions(
         ? { action, due: true }
         : { action, due: false, because: 'condition' };
     }
+    if (action.kind === 'expense_lines') {
+      if (!holds(action.when)) {
+        return { action, due: false, because: 'condition', skipped: [] };
+      }
+      const { lines, skipped } = planExpenseLines(form, action, evaluation, options.scale ?? 2);
+      return lines.length === 0
+        ? { action, due: false, because: 'no_lines', skipped }
+        : { action, due: true, lines, skipped };
+    }
     if (!holds(action.when)) {
       return { action, due: false, because: 'condition' };
     }
@@ -271,6 +532,73 @@ export function planFormActions(
   });
 }
 
+function planExpenseLines(
+  form: CompiledForm,
+  action: ExpenseLinesAction,
+  evaluation: ReturnType<typeof evaluateForm>,
+  scale: number,
+): {
+  lines: PlannedExpenseLine[];
+  skipped: { entryId: string; because: 'no_type' | 'no_amount' }[];
+} {
+  const types = new Map(expenseTypesOf(form, action).map((type) => [type.value, type]));
+  const fieldOf = (id: ElementId): Field | undefined => form.elements.get(id)?.field;
+  const lines: PlannedExpenseLine[] = [];
+  const skipped: { entryId: string; because: 'no_type' | 'no_amount' }[] = [];
+
+  for (const entry of evaluation.entries.get(action.section) ?? []) {
+    const chosen = entry.values.get(action.type.field);
+    const type = typeof chosen === 'string' ? types.get(chosen) : undefined;
+    if (type === undefined) {
+      skipped.push({ entryId: entry.id, because: 'no_type' });
+      continue;
+    }
+    let amount: Decimal | undefined;
+    for (const id of action.amount.fields) {
+      const field = fieldOf(id);
+      const value = field === undefined ? undefined : toRuleValue(field, entry.values.get(id));
+      if (value?.type === 'number') {
+        amount = rescale(value.value, scale);
+        break;
+      }
+    }
+    if (amount === undefined || compareDecimal(amount, fromInteger(0)) <= 0) {
+      skipped.push({ entryId: entry.id, because: 'no_amount' });
+      continue;
+    }
+
+    const line: PlannedExpenseLine = {
+      entryId: entry.id,
+      type,
+      amount: formatDecimal(amount),
+      receipts: [],
+    };
+    const date = action.date === undefined ? undefined : entry.values.get(action.date.field);
+    if (typeof date === 'string' && date !== '') {
+      line.date = date;
+    }
+    const files =
+      action.receipts === undefined ? undefined : entry.values.get(action.receipts.field);
+    if (Array.isArray(files)) {
+      line.receipts = files.filter(isMediaReference);
+    }
+    const note = action.note === undefined ? undefined : entry.values.get(action.note.field);
+    if (typeof note === 'string' && note.trim() !== '') {
+      line.note = note.trim();
+    }
+    lines.push(line);
+  }
+  return { lines, skipped };
+}
+
+function isMediaReference(value: unknown): value is MediaReference {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof (value as { mediaId?: unknown }).mediaId === 'string'
+  );
+}
+
 /**
  * A claim's description in one language, placeholders filled. Falls back to
  * English, then to any language given; an unknown or empty placeholder reads
@@ -279,11 +607,15 @@ export function planFormActions(
 export function fillActionText(
   text: LocalizedText,
   locale: string,
-  values: Readonly<Partial<Record<FormActionPlaceholder, string>>>,
+  values: Readonly<Partial<Record<FormActionPlaceholder | ExpenseLinePlaceholder, string>>>,
 ): string {
   const chosen = text[locale] ?? text.en ?? Object.values(text)[0] ?? '';
   return chosen
-    .replace(PLACEHOLDER, (_whole, name: string) => values[name as FormActionPlaceholder] ?? '')
+    .replace(
+      PLACEHOLDER,
+      (_whole, name: string) =>
+        values[name as FormActionPlaceholder | ExpenseLinePlaceholder] ?? '',
+    )
     .replace(/\s{2,}/g, ' ')
     .trim();
 }

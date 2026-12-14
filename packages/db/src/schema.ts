@@ -773,7 +773,7 @@ export interface SubmissionActionResultsTable {
   tenant_id: string;
   submission_id: string;
   form_action_id: string;
-  kind: 'expense_claim' | 'open_form';
+  kind: 'expense_claim' | 'open_form' | 'expense_lines';
   outcome: SubmissionActionOutcome;
   claim_id: string | null;
   link_id: string | null;
@@ -2095,8 +2095,38 @@ export interface HrExpenseClaimsTable {
   /** What the approver settled on, with the reason; set only when approving (0079). */
   approved_amount: Generated<string | null>;
   amount_note: Generated<string | null>;
+  /** The repeating section's entry an expense_lines action made it from (0025). Fixed at insert. */
+  form_entry_id: Generated<string | null>;
+  customer_id: Generated<string | null>;
+  /** The claim this one replaced when its claimant changed a waiting line (0025). */
+  replaces_claim_id: Generated<string | null>;
   version: Generated<number>;
   updated_at: Generated<Date>;
+}
+
+/** A month of expense claims a reviewer closed (0025), keyed by its first day. */
+export interface ExpenseMonthsTable {
+  tenant_id: string;
+  month: string | Date;
+  closed_at: Date | null;
+  closed_by: string | null;
+  reopened_at: Generated<Date | null>;
+  reopened_by: Generated<string | null>;
+  reopen_reason: Generated<string | null>;
+  version: Generated<number>;
+  updated_at: Generated<Date>;
+}
+
+/** The Excel file each close of an expense month made (0025); never changed. */
+export interface ExpenseMonthExportsTable {
+  id: Generated<string>;
+  tenant_id: string;
+  month: string | Date;
+  made_by: string;
+  made_at: Generated<Date>;
+  file_name: string;
+  content: Buffer;
+  byte_size: number;
 }
 
 /** Payroll figures from a month on (0038; ADR-0010); frozen once confirmed. */
@@ -3758,6 +3788,8 @@ export interface Database {
   hr_expense_categories: HrExpenseCategoriesTable;
   expense_reference_counters: ExpenseReferenceCountersTable;
   hr_expense_claims: HrExpenseClaimsTable;
+  expense_months: ExpenseMonthsTable;
+  expense_month_exports: ExpenseMonthExportsTable;
   hr_payroll_rule_sets: HrPayrollRuleSetsTable;
   hr_pay_terms: HrPayTermsTable;
   hr_payroll_runs: HrPayrollRunsTable;
@@ -4138,6 +4170,8 @@ const TENANT_SCOPED: Readonly<Record<TenantScopedTable, true>> = {
   hr_expense_categories: true,
   expense_reference_counters: true,
   hr_expense_claims: true,
+  expense_months: true,
+  expense_month_exports: true,
   hr_payroll_rule_sets: true,
   hr_pay_terms: true,
   hr_payroll_runs: true,

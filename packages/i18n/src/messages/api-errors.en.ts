@@ -115,6 +115,8 @@ export const apiErrorsEn = {
   claim_closed: 'This claim has been decided, so the receipt was not added.',
   claim_not_ready:
     'The claim this receipt belongs to has not been sent yet. The receipt follows it.',
+  claims_not_approved:
+    'Some of these claims changed or were decided by someone else, so none were approved. Reload them and try again.',
   closing_journal: 'A year-end closing journal is reversed by reopening its year.',
   code_taken: 'This code is already in use. Choose another.',
   comment_id_taken:
@@ -172,6 +174,12 @@ export const apiErrorsEn = {
   document_link_needs_website:
     'Add the company’s website first: document links may only point to it.',
   document_link_other_site: 'The document link address must be on the company’s own website.',
+  duplicate_claims: 'The same claim is listed twice. Send each claim once.',
+  expense_month_already_closed: 'This month is already closed.',
+  expense_month_closed: 'The month of this expense is closed. Ask a reviewer to reopen it first.',
+  expense_month_not_closed: 'This month is not closed, so there is nothing to reopen.',
+  expense_month_waiting:
+    'Some claims in this month are still waiting for a decision. Approve or reject them before closing the month.',
   website_url_local_only:
     'Only a test company may use a website on this computer (localhost). Use the company’s https address.',
   form_action_needs_module:
