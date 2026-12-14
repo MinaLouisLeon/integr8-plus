@@ -4,11 +4,16 @@ import {
   referencedFileIds,
   type TemplateDesign,
 } from '@integr8/document-render';
-import { DEFINITION_SCHEMA_VERSION, SUPPORTED_SCHEMA_VERSIONS } from '@integr8/form-engine';
+import {
+  DEFINITION_SCHEMA_VERSION,
+  type FormAction,
+  formActionsSchema,
+  SUPPORTED_SCHEMA_VERSIONS,
+} from '@integr8/form-engine';
 import { FormPackageError, type PackageProblem, refuse } from './errors.js';
 import { PACKAGE_IMAGE_EXTENSIONS, type PackageImageType, sniffImage } from './images.js';
 import type { FormPackageLimits } from './limits.js';
-import { TEMPLATE_NAME_MAX } from './schema.js';
+import { pathText, TEMPLATE_NAME_MAX } from './schema.js';
 
 /**
  * What a package holds once its JSON is read, checked the same way whether
@@ -71,6 +76,37 @@ export function draftDefinition(definition: unknown, entry = 'form.json'): Draft
     );
   }
   return definition as DraftDefinition;
+}
+
+/**
+ * A form's actions as a file may carry them: the engine's shape, and no
+ * follow-up form, which names a form in one company and means nothing in
+ * another. Whether they publish against the form is the check's to say.
+ */
+export function packageActions(actions: unknown, entry = 'form.json'): FormAction[] {
+  const parsed = formActionsSchema.safeParse(actions ?? []);
+  if (!parsed.success) {
+    throw new FormPackageError(
+      'package_form_invalid',
+      'The form’s actions are not in a shape this format allows.',
+      parsed.error.issues.map((issue) => ({
+        entry,
+        path: pathText(['actions', ...issue.path]),
+        code: issue.code,
+        message: issue.message,
+      })),
+    );
+  }
+  parsed.data.forEach((action, index) => {
+    if (action.kind === 'open_form') {
+      refuse(
+        'package_form_invalid',
+        'A follow-up form names a form in one company, so it does not travel in a file. Add it in the builder after importing.',
+        { entry, path: `actions[${String(index)}]` },
+      );
+    }
+  });
+  return parsed.data;
 }
 
 /** A design read by the PDF designer's own rules, a version 1 design upgraded. */

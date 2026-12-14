@@ -227,6 +227,38 @@ describe('the MCP tools', () => {
     expect(back.files.map((file) => Buffer.from(file.bytes).toString('base64'))).toEqual([PNG]);
   });
 
+  it('checks, saves and opens a form with its expense lines (package format 2)', async () => {
+    const expenses = findExample('daily_expenses') as FormExample;
+    const checked = await call('check_form', {
+      definition: expenses.definition,
+      actions: expenses.actions,
+    });
+    expect(checked.text).toMatch(/would publish/u);
+
+    const wrong = await call('check_form', {
+      definition: expenses.definition,
+      actions: [{ ...expenses.actions?.[0], amount: { fields: ['note'] } }],
+    });
+    expect(wrong.text).toContain('actions');
+    expect(wrong.text).toContain('not_a_number');
+
+    const saved = await call('save_package', {
+      definition: expenses.definition,
+      actions: expenses.actions,
+    });
+    expect(saved.error).toBe(false);
+    const path = join(output, 'Daily expenses.integr8form');
+    const unpacked = unpackFormPackage(new Uint8Array(readFileSync(path)));
+    expect(unpacked.manifest.formatVersion).toBe(2);
+    expect(unpacked.actions).toEqual(expenses.actions);
+
+    const opened = await call('open_package', { path });
+    const contents = JSON.parse(
+      opened.text.slice(opened.text.indexOf('Contents:\n') + 'Contents:\n'.length),
+    ) as { actions?: unknown };
+    expect(contents.actions).toEqual(expenses.actions);
+  });
+
   it('refuses a picture that is not an image', async () => {
     const result = await call('save_package', {
       definition: boiler,

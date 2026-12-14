@@ -210962,7 +210962,7 @@
             "description": "The file is larger than the limit (`body_too_large`)."
           },
           "422": {
-            "description": "The file is not one this server reads, or its form would not publish."
+            "description": "The file is not one this server reads, its form would not publish, or it carries form actions (`library_template_has_actions`)."
           },
           "429": {
             "description": "Rate limit exceeded.",

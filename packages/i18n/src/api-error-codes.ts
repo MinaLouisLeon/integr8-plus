@@ -245,6 +245,7 @@ export const API_ERROR_CODES = [
   'lead_not_convertible',
   'lead_not_found',
   'ledger_not_set_up',
+  'library_template_has_actions',
   'line_not_found',
   'line_not_from_invoice',
   'line_not_from_source',

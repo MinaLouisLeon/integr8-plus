@@ -634,4 +634,6 @@ export const apiErrorsEn = {
   plan_used: 'A company has been on this plan, so it cannot be deleted. You can rename it instead.',
   price_needs_currency: 'Give a price and its currency together, or neither.',
   unknown_plan: 'There is no such plan. Choose one from the list.',
+  library_template_has_actions:
+    'A library template cannot carry form actions such as expense lines. Import this file into a company instead.',
 } as const;

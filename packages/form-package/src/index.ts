@@ -36,6 +36,7 @@ export {
   sniffImage,
 } from './images.js';
 export {
+  FORM_PACKAGE_ACTIONS_VERSION,
   FORM_PACKAGE_APPS,
   FORM_PACKAGE_EXTENSION,
   FORM_PACKAGE_FORMAT,

@@ -7011,6 +7011,19 @@ export const en = {
         'There is nothing to claim for yet, or the phone has not heard what is. Sync with signal, or ask the office to set up expense categories.',
       sentLater: 'Somebody in the office approves it, and you see the answer here.',
       failed: 'The claim could not be saved',
+      fromForm: 'From {{title}}',
+      approvedAt: 'Approved at {{amount}}',
+      tapToChange: 'Tap to change it while it waits',
+      change: {
+        title: 'Change this expense',
+        intro:
+          'Needs a connection. The office sees the changed expense in place of this one, and both are kept.',
+        save: 'Save the change',
+        saving: 'Saving…',
+        kept: 'Its receipts stay with it.',
+        failed: 'The change could not be saved',
+        decided: 'The office has already decided this expense, so it can no longer be changed.',
+      },
     },
     // Screens that work only with a connection (ADR-0012): nothing on them is
     // kept on the phone to send later.

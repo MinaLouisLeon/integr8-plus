@@ -186,7 +186,7 @@ including the new `expense-lines` suite) integration suites on a local
 Postgres 16; migration 0025 down and up. Not checked: the Excel file opened in
 real Excel (its parts are checked in the tests).
 
-**Step 2, desktop: built (2026-12-14), not committed.**
+**Step 2, desktop: built (2026-12-14), commit a5b4b7f.**
 
 - **Review by month** (HR → Claims → Months, for `expense.approve`): a year's
   months with what is waiting, approved and claimed; a month's page with totals
@@ -212,17 +212,48 @@ Run: operations-dom (expenses), desktop (441) and i18n unit tests,
 typechecks, lint. Not checked: a click-through in a real Tauri build, and the
 Excel file in real Excel.
 
+**Step 3, AI tools, phone and demo: built (2026-12-14), not committed.**
+
+- **Form files carry actions:** `.integr8form` package format 2 puts the
+  form's `expense_claim` and `expense_lines` actions in `form.json` (a file
+  without actions is still written as format 1). Export takes them out, import
+  keeps them on the new draft; `open_form` never travels (it names another
+  form of the company). The shared library refuses a form with actions
+  (`library_template_has_actions`).
+- **Forms for AI and the developer server:** `check_form`, `check_package` and
+  `save_package` take `actions` and check them as publishing does;
+  `open_package` gives them back; the guide has an `actions` section, the
+  interview asks whether the form makes expense claims, and `daily_expenses`
+  is a worked example (the preview shows the form; actions are not previewed).
+- **Phone, My expenses:** the recent claims show the form a line came from and
+  an approved amount that differs; a waiting one opens **Change this expense**
+  (category, date, amount, description; online only, through `revise`), and a
+  changed claim's old version is left out of the list. Filling the form needed
+  nothing new (a repeating section).
+- **Demo company:** section `daily-expenses` (after HR) publishes the form,
+  submits last month's lines for three engineers (the accountant approves most
+  together, rejects one, corrects one amount, and closes the month) and this
+  month's waiting lines, one changed by its engineer. Receipts are optional in
+  the demo form, as the seeder cannot upload photos.
+
+Run: form-package (84), forms-ai (201), dev-mcp (61), i18n (59), mobile (225)
+unit tests; the API's form-package integration suite (23) on a local Postgres;
+typechecks and lint of the changed packages; the demo seeder (`--only
+hr,daily-expenses`) against a local database with a check of what it made. Not
+checked: the phone screen on a real phone.
+
 ### Done when
 
 - [ ] An AI builds an expense form through the developer MCP server, and staff
-      can open and change it in the desktop builder.
+      can open and change it in the desktop builder. (Built: the tools, the
+      example and the file format; to try with a real AI tool.)
 - [ ] An employee fills several lines on the phone with no signal; they arrive
       as claims once it syncs.
 - [x] The employee edits a waiting line; the claim is replaced and the old one
-      kept in history. (Server and desktop; the phone is still to do.)
+      kept in history. (Server, desktop and phone.)
 - [ ] An accountant approves several lines at once, corrects one amount and
-      rejects one; the employee sees each status. (Built on the desktop; to
-      click through in a real build, and the phone's My expenses is to do.)
+      rejects one; the employee sees each status. (Built on the desktop and the
+      phone; to click through in real builds. The demo company has it.)
 - [x] Nobody can approve their own lines.
 - [x] Closing a month is refused while lines are waiting. Once closed, the month
       accepts no new or changed lines. Reopening asks for a reason. (Server and
@@ -238,6 +269,6 @@ Excel file in real Excel.
 
 1. Part 2, server and form engine (the base for everything else): built
 2. Part 2, desktop: builder, review screen, Excel export: built
-3. Part 2, AI tools
-4. Part 2, phone
+3. Part 2, AI tools: built
+4. Part 2, phone: built (My expenses; the demo company too)
 5. Part 1, subscription plans (small, can be done any time): built

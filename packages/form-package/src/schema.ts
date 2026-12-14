@@ -1,5 +1,5 @@
 import { ROLES, type Role, roleSchema } from '@integr8/core';
-import { localizedTextSchema, type LocalizedText } from '@integr8/form-engine';
+import { localizedTextSchema, type LocalizedText, MAX_FORM_ACTIONS } from '@integr8/form-engine';
 import { z } from 'zod';
 import { PACKAGE_IMAGE_TYPES, type PackageImageType } from './images.js';
 import { FORM_PACKAGE_APPS, FORM_PACKAGE_FORMAT, type FormPackageApp } from './limits.js';
@@ -112,6 +112,12 @@ export const settingsSchema = z.strictObject({
 export const formEntrySchema = z.strictObject({
   definition: z.record(z.string(), z.unknown()),
   settings: settingsSchema,
+  /**
+   * What happens when the form is sent (package format 2): expense claims and
+   * expense lines. Checked in shape by {@link packageActions}; whether they
+   * publish against the form, by {@link checkFormPackage}.
+   */
+  actions: z.array(z.record(z.string(), z.unknown())).max(MAX_FORM_ACTIONS).optional(),
 });
 
 /** `templates/<n>.json`. The design is checked by the PDF designer's own rules. */

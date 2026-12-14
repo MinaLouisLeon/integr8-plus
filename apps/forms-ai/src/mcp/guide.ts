@@ -28,6 +28,12 @@ import {
   LIMITS,
   MAX_ROUND_PLACES,
   MAX_STATISTIC_OPERANDS,
+  EXPENSE_LINE_AMOUNT_FIELDS_MAX,
+  EXPENSE_LINE_PLACEHOLDERS,
+  EXPENSE_TYPE_NAME_MAX,
+  type FormActionKind,
+  FORM_ACTION_PLACEHOLDERS,
+  MAX_FORM_ACTIONS,
   STATISTIC_OPERATORS,
   VERSION_2_EXPRESSION_KINDS,
 } from '@integr8/form-engine';
@@ -52,6 +58,7 @@ export const GUIDE_SECTIONS = [
   'logic',
   'calculations',
   'repeating_sections',
+  'actions',
   'information',
   'languages',
   'pdf_templates',
@@ -66,6 +73,7 @@ export const SECTION_TITLES: Readonly<Record<GuideSection, string>> = {
   logic: 'Rules: shown when, required when, custom checks, cascading choices',
   calculations: 'Calculations and formulas',
   repeating_sections: 'Repeating sections',
+  actions: 'Form actions: expense claims and the daily expense form',
   information: 'Information blocks and descriptions',
   languages: 'English and Arabic',
   pdf_templates: 'PDF templates: blocks, placeholders, header and footer, look, fonts, landscape',
@@ -347,8 +355,8 @@ You are building a **form** for Integr8 Plus, a field-service platform used in E
 
 ## Workflow
 
-1. Read the sections you need: \`questions\`, \`logic\`, \`calculations\`, \`repeating_sections\`, \`information\`, \`languages\`, \`pdf_templates\`, \`limits\`. Look at real examples with \`list_examples\` / \`get_example\` before writing from scratch.
-2. Write the **form definition** (JSON). Validate it with \`check_form\` and fix every problem; repeat until it says the form would publish.
+1. Read the sections you need: \`questions\`, \`logic\`, \`calculations\`, \`repeating_sections\`, \`actions\` (a form that makes expense claims), \`information\`, \`languages\`, \`pdf_templates\`, \`limits\`. Look at real examples with \`list_examples\` / \`get_example\` before writing from scratch.
+2. Write the **form definition** (JSON), and its **actions** if it makes expense claims. Validate them with \`check_form\` and fix every problem; repeat until it says the form would publish.
 3. Optionally write **PDF templates** (JSON designs) that print the form's answers. Validate them with \`check_package\` (form + templates + picture files).
 4. Look at a template with \`preview_pdf\`: it prints the design with sample answers in the machine's Chrome/Edge and shows you the page images. Fix what looks wrong.
 5. Save with \`save_package\`. It writes \`<output folder>/<title>.integr8form\` and reports the same check again. To change an existing file, \`open_package\` it, edit, and \`save_package\` (with \`overwrite: true\` to replace it).
@@ -548,6 +556,65 @@ A section with \`repeat\` asks its questions once per thing found on site — ev
 `;
 }
 
+/** What each action kind is for; a new kind fails the type check until it is described. */
+export const ACTION_NOTES: Readonly<Record<FormActionKind, string>> = {
+  expense_claim:
+    'One expense claim for the person who submits, from one number question or calculation at the top level of the form.',
+  expense_lines:
+    'The daily expense form: every entry of a repeating section becomes one claim for the person who submits.',
+  open_form:
+    'Opens a follow-up form of the same company on the same job. It names a form by its id in the company, so it cannot travel in a file: a file with one is refused. Integr8 staff add it in the builder after importing.',
+};
+
+function actions(): string {
+  return `# Form actions: expense claims and the daily expense form
+
+**Actions** sit beside the form definition (not inside it): \`check_form\`, \`check_package\`, \`save_package\` and the preview take them as \`actions\`, a list of up to ${String(MAX_FORM_ACTIONS)}. They run when the form is submitted and make the company's records from the answers. A file with actions is package format 2; Integr8 Plus imports it into a company, but the shared library refuses forms with actions.
+
+| Kind | What it does |
+| --- | --- |
+${(Object.keys(ACTION_NOTES) as FormActionKind[]).map((kind) => `| \`${kind}\` | ${ACTION_NOTES[kind]} |`).join('\n')}
+
+Every action has an \`id\` (\`^[a-z][a-z0-9_]{0,39}$\`, unique among the form's actions) and an optional \`when\`: a condition on the submitted answers (as in \`logic\`); left out, it always runs. Claims wait for the company's approval; a claim that cannot be made never refuses the submission.
+
+## \`expense_lines\`: the daily expense form
+
+The engineer adds one entry per expense (fuel, meals, a trip…) to a repeating section, and each entry becomes one claim. Ask the person which expense types there are, which need a receipt, and how mileage is paid.
+
+\`\`\`json
+{ "id": "lines", "kind": "expense_lines", "section": "lines",
+  "type": { "field": "type" },
+  "amount": { "fields": ["amount", "mileage_amount"] },
+  "date": { "field": "spent_on" },
+  "receipts": { "field": "receipt" },
+  "note": { "field": "note" },
+  "description": { "en": "{{line.type}}: {{line.note}}", "ar": "{{line.type}}: {{line.note}}" } }
+\`\`\`
+
+- \`section\`: a repeating section. Every question named below must be **inside it**.
+- \`type\`: a \`dropdown\` or \`radio\` question. Each option is an expense type: its **English label** is the name of the company's expense category (up to ${String(EXPENSE_TYPE_NAME_MAX)} characters, no two the same ignoring case), created when the form is published if the company has none by that name. Make it \`required\`.
+- \`amount\`: 1–${String(EXPENSE_LINE_AMOUNT_FIELDS_MAX)} number questions or calculations; **the first with a value** is the line's amount. The usual pattern: a typed \`amount\` shown for every type but mileage, and a \`mileage_amount\` calculation (kilometres × the company's rate, written in the calculation) shown only for mileage.
+- \`date\` (a \`date\` question, optional): the day spent; left out or unanswered, the day of the submit.
+- \`receipts\` (a \`photo\` or \`file\` question, optional): kept with the claim. **Which types need a receipt** is that question's own \`requiredWhen\` (e.g. required unless the type is mileage), so every app enforces it while filling.
+- \`note\` (a text question, optional).
+- \`description\`: English and Arabic, with placeholders ${[...FORM_ACTION_PLACEHOLDERS, ...EXPENSE_LINE_PLACEHOLDERS].map((name) => `\`{{${name}}}\``).join(', ')}.
+
+The office approves or rejects the lines (several at once), may correct an amount, and closes each month with an Excel file. A worked example is \`get_example\` → \`daily_expenses\`.
+
+## \`expense_claim\`: one claim per submission
+
+\`\`\`json
+{ "id": "trip", "kind": "expense_claim", "category": "Travel",
+  "amount": { "field": "trip_cost" },
+  "description": { "en": "Trip for {{job.reference}}", "ar": "انتقال للمهمة {{job.reference}}" } }
+\`\`\`
+
+- \`category\`: the company's expense category by name (matched ignoring case).
+- \`amount.field\`: a number question or calculation **outside** any repeating section.
+- \`description\` placeholders: ${FORM_ACTION_PLACEHOLDERS.map((name) => `\`{{${name}}}\``).join(', ')}.
+`;
+}
+
 function information(): string {
   const shape = (informationSchema as unknown as ObjectLike).shape;
   return `# Information blocks and descriptions (version 2)
@@ -721,6 +788,7 @@ const BUILDERS: Readonly<Record<GuideSection, () => string>> = {
   logic,
   calculations,
   repeating_sections: repeating,
+  actions,
   information,
   languages,
   pdf_templates: pdfTemplates,

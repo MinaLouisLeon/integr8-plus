@@ -623,8 +623,15 @@ the end of any piece of work that changes one of them, and date each section.
   (`PLAN_KEY_PATTERN`); `POST`/`DELETE /v1/platform/plans`, rename via `PATCH`; 422
   `unknown_plan` on onboarding and plan change; transfer import marks the plan used and refuses a
   missing one. Staff app: Plans page add/rename/delete, `PlanSelect`/`usePlanNameOf`
-  (`features/platform/plan-list.tsx`). Still to build: the AI tools' guide and example, the
-  phone's My expenses, demo data.
+  (`features/platform/plan-list.tsx`). Committed as 63f7776. **Part 2 step 3 (same day,
+  uncommitted):** `.integr8form` **package format 2** carries a form's actions in `form.json`
+  (`FORM_PACKAGE_ACTIONS_VERSION`; written as 1 without actions; `open_form` never travels;
+  the library refuses actions, 422 `library_template_has_actions`); Forms for AI's
+  `check_form`/`check_package`/`save_package` take `actions`, its guide has an `actions`
+  section and the `daily_expenses` example; the phone's My expenses shows a line's form and
+  approved amount and opens `app/expenses/[id].tsx` to change a waiting claim (online, `revise`);
+  demo section `daily-expenses` (after `hr`) makes the form, a closed last month and waiting
+  lines. Not run: the phone on a real device.
 - **The demo seeder goes through the API**, in-process with Fastify's `inject`, as the
   company's own people (plus a staff impersonation for staff-only setup). Direct inserts
   were rejected: they skip numbering, stock, ledger postings and audit, and produce data

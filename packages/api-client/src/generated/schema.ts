@@ -88984,7 +88984,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The file is not one this server reads, or its form would not publish. */
+            /** @description The file is not one this server reads, its form would not publish, or it carries form actions (`library_template_has_actions`). */
             422: {
                 headers: {
                     [name: string]: unknown;

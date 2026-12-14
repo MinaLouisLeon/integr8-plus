@@ -7116,6 +7116,18 @@ export const ar: Catalogue<Messages> = {
         'لا يوجد ما يُطالَب به بعد، أو لم يعرف الهاتف ذلك بعد. زامِن مع توفّر الشبكة، أو اطلب من المكتب إعداد فئات المصروفات.',
       sentLater: 'يوافق عليها أحد في المكتب، وترى الرد هنا.',
       failed: 'تعذّر حفظ المطالبة',
+      fromForm: 'من {{title}}',
+      approvedAt: 'اعتُمد بمبلغ {{amount}}',
+      tapToChange: 'اضغط لتعديله ما دام في انتظار القرار',
+      change: {
+        title: 'تعديل هذا المصروف',
+        intro: 'يحتاج إلى اتصال. يرى المكتب المصروف المعدَّل مكان هذا، ويُحفظ الاثنان.',
+        save: 'حفظ التعديل',
+        saving: 'جارٍ الحفظ…',
+        kept: 'تبقى إيصالاته معه.',
+        failed: 'تعذر حفظ التعديل',
+        decided: 'قرر المكتب هذا المصروف بالفعل، فلم يعد تعديله ممكنًا.',
+      },
     },
     // Screens that work only with a connection (ADR-0012): nothing on them is
     // kept on the phone to send later.

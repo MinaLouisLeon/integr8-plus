@@ -237,9 +237,15 @@ The form decides the types of expense; nothing about them is built in.
 reviewers work month by month (HR → Claims → Months), and a claim's page offers
 Change while it waits and Approve a different amount.
 
+**In files and Forms for AI:** a `.integr8form` file carries the form's
+`expense_claim` and `expense_lines` actions (package format 2,
+[package-format.md](./package-format.md)); Forms for AI checks and saves them
+(`actions` on `check_form`, `check_package`, `save_package`), explains them in
+its guide's `actions` section and has the `daily_expenses` example.
+
 **Not built yet:** editing the other kinds of action in the builder, the
-phone's next-form button and its My expenses for lines, Forms for AI support,
-actions in `.integr8form` files, and the demo seeder's trip form
+phone's next-form button and its My expenses for lines, and the demo seeder's
+trip form
 ([plan](../../plan/NEW-PLAN.md)). The owner's decisions on how actions behave are
 still open ([plan](../../plan/README.md)).
 
