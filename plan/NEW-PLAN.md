@@ -133,7 +133,7 @@ of the month**. At the end of the month a reviewer **closes the month** and gets
 
 ### Progress
 
-**Step 1, server and form engine: built (2026-12-14), not committed.** Migration
+**Step 1, server and form engine: built (2026-12-14), commit 15d55bf.** Migration
 `0025_expense_lines`. How it differs from "What gets built" above:
 
 - The lines are not a new section type. They are an ordinary **repeating
@@ -162,6 +162,32 @@ including the new `expense-lines` suite) integration suites on a local
 Postgres 16; migration 0025 down and up. Not checked: the Excel file opened in
 real Excel (its parts are checked in the tests).
 
+**Step 2, desktop: built (2026-12-14), not committed.**
+
+- **Review by month** (HR → Claims → Months, for `expense.approve`): a year's
+  months with what is waiting, approved and claimed; a month's page with totals
+  by person and by type, the waiting lines grouped by person with tick boxes
+  (one's own lines cannot be ticked), Approve selected (paid back directly or
+  with the next pay run) and Reject selected (one reason), Download draft,
+  Close the month (refused while anything waits), Reopen with a reason, and the
+  Excel files kept at each close.
+- **A claim's page:** the approver can approve a different amount, with a
+  reason; the claimant can **Change** a waiting line (type, date, amount,
+  description; the receipts stay), which opens the new version; both versions
+  link to each other; the customer and the form it came from are shown.
+- **My expenses** is the existing Claims list, scope "mine": each line's status
+  shows there, and a line opens to Change it.
+- **Form builder:** an **Actions** tab (staff) edits expense lines: the
+  repeating section, the type question, up to five amount questions, date,
+  receipts, note and the description in both languages, with a first guess
+  from the section's questions, the expense types it will make, and the
+  engine's own checks before saving. Other actions (made by the AI tools) are
+  kept as they are.
+
+Run: operations-dom (expenses), desktop (441) and i18n unit tests,
+typechecks, lint. Not checked: a click-through in a real Tauri build, and the
+Excel file in real Excel.
+
 ### Done when
 
 - [ ] An AI builds an expense form through the developer MCP server, and staff
@@ -169,12 +195,14 @@ real Excel (its parts are checked in the tests).
 - [ ] An employee fills several lines on the phone with no signal; they arrive
       as claims once it syncs.
 - [x] The employee edits a waiting line; the claim is replaced and the old one
-      kept in history. (Server; the screens are still to do.)
+      kept in history. (Server and desktop; the phone is still to do.)
 - [ ] An accountant approves several lines at once, corrects one amount and
-      rejects one; the employee sees each status.
+      rejects one; the employee sees each status. (Built on the desktop; to
+      click through in a real build, and the phone's My expenses is to do.)
 - [x] Nobody can approve their own lines.
 - [x] Closing a month is refused while lines are waiting. Once closed, the month
-      accepts no new or changed lines. Reopening asks for a reason. (Server.)
+      accepts no new or changed lines. Reopening asks for a reason. (Server and
+      desktop.)
 - [ ] The Excel file opens in Excel with correct totals, in English and Arabic
       names.
 - [ ] Payslip payment and accounting entries work as they do for any claim.
@@ -184,8 +212,8 @@ real Excel (its parts are checked in the tests).
 
 ## Order of work (suggested)
 
-1. Part 2, server and form engine (the base for everything else)
-2. Part 2, desktop: builder, review screen, Excel export
+1. Part 2, server and form engine (the base for everything else): built
+2. Part 2, desktop: builder, review screen, Excel export: built
 3. Part 2, AI tools
 4. Part 2, phone
 5. Part 1, subscription plans (small, can be done any time)

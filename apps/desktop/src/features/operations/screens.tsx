@@ -58,6 +58,8 @@ import {
   ExpenseClaimScreen,
   ExpenseClaimsScreen,
   ExpenseCategoriesScreen,
+  ExpenseMonthScreen,
+  ExpenseMonthsScreen,
   PayRunsScreen,
   PayRunScreen,
   PayrollRulesScreen,
@@ -216,6 +218,8 @@ export function OperationsScreens({ children }: { children: ReactNode }) {
         expenseClaims: '/hr/claims',
         expenseClaim: (id) => `/hr/expenses/${id}`,
         expenseCategories: '/hr/claims/categories',
+        expenseMonths: '/hr/claims/months',
+        expenseMonth: (month) => `/hr/claims/months/${month}`,
         payRuns: '/hr/pay-runs',
         payRun: (id) => `/hr/pay-runs/${id}`,
         payrollRules: '/hr/payroll-rules',
@@ -1041,6 +1045,24 @@ export function ExpenseCategoriesRoute() {
   return (
     <OperationsScreens>
       <ExpenseCategoriesScreen />
+    </OperationsScreens>
+  );
+}
+
+/** HR: expense months, reviewed and closed (the daily expense form, 0025). */
+export function ExpenseMonthsRoute() {
+  return (
+    <OperationsScreens>
+      <ExpenseMonthsScreen />
+    </OperationsScreens>
+  );
+}
+
+export function ExpenseMonthRoute() {
+  const { month = '' } = useParams();
+  return (
+    <OperationsScreens>
+      <ExpenseMonthScreen key={month} month={month} />
     </OperationsScreens>
   );
 }

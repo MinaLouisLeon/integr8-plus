@@ -137,6 +137,9 @@ export interface OperationsConfig {
     expenseClaim: (id: string) => string;
     /** What expenses may be claimed for, kept by those who approve claims. */
     expenseCategories: string;
+    /** A year of expense months, and one month to review and close (0025). */
+    expenseMonths: string;
+    expenseMonth: (month: string) => string;
     /** Egyptian payroll (seventh round; ADR-0010): the runs, one run, the rules, one's payslips. */
     payRuns: string;
     payRun: (id: string) => string;
@@ -496,6 +499,9 @@ export type ExpenseClaimStatus = ExpenseClaimRow['status'];
 export type ExpenseClaimDetail = Json<'/v1/expenses/{claimId}', 'get', 200>;
 export type ExpenseReceipt = ExpenseClaimDetail['receipts'][number];
 export type ExpenseCategory = Json<'/v1/expenses/categories', 'get', 200>['items'][number];
+export type ExpenseMonthRow = Json<'/v1/expenses/months', 'get', 200>['items'][number];
+export type ExpenseMonthSummary = Json<'/v1/expenses/months/{month}', 'get', 200>;
+export type ExpenseTotals = ExpenseMonthSummary['totals'];
 export type PayrollRuleSetList = Json<'/v1/payroll/rule-sets', 'get', 200>;
 export type PayrollRuleSet = PayrollRuleSetList['items'][number];
 export type PayTerms = Json<'/v1/hr/employees/{employeeId}/pay-terms', 'get', 200>['items'][number];
@@ -617,6 +623,8 @@ export const keys = {
   expenseClaims: (query: object) => ['expenses', 'claims', query] as const,
   expenseClaim: (id: string) => ['expenses', 'claim', id] as const,
   expenseCategories: (archived: boolean) => ['expenses', 'categories', archived] as const,
+  expenseMonths: (year: number) => ['expenses', 'months', year] as const,
+  expenseMonth: (month: string) => ['expenses', 'month', month] as const,
   // Payroll. Payslips are kept under their own keys, apart from the runs.
   payRuns: ['payroll', 'runs'] as const,
   payRun: (id: string) => ['payroll', 'run', id] as const,

@@ -231,10 +231,16 @@ The form decides the types of expense; nothing about them is built in.
   time) and `GET …/exports/{id}` (a kept file). The workbook has a Summary sheet
   (by person and by type) and a Lines sheet, in the company's language.
 
-**Not built yet:** the builder's Actions tab and the other screens, the phone's
-next-form button, Forms for AI support, actions in `.integr8form` files, and
-the demo seeder's trip form. For expense lines: the desktop and phone "My
-expenses" screens and the reviewers' screens ([plan](../../plan/NEW-PLAN.md)). The owner's decisions on how actions behave are
+**On the desktop:** the form builder's **Actions** tab (staff) edits the
+`expense_lines` action, checked with `checkFormActions` before it is saved
+(`PUT /v1/forms/{id}/draft/actions`) and keeping every other action as it is;
+reviewers work month by month (HR → Claims → Months), and a claim's page offers
+Change while it waits and Approve a different amount.
+
+**Not built yet:** editing the other kinds of action in the builder, the
+phone's next-form button and its My expenses for lines, Forms for AI support,
+actions in `.integr8form` files, and the demo seeder's trip form
+([plan](../../plan/NEW-PLAN.md)). The owner's decisions on how actions behave are
 still open ([plan](../../plan/README.md)).
 
 ## Adding a field type

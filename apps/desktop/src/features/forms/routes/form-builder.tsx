@@ -28,6 +28,7 @@ import { useDraftSync } from '../use-draft-sync';
 import { DocumentDesigner } from '../../documents/designer';
 import { StaffCopyActions } from '../components/staff-copy';
 import { ExportFormAction } from '../components/form-package';
+import { ActionsPanel } from '../components/actions-panel';
 
 /**
  * The form builder.
@@ -91,7 +92,8 @@ export function FormBuilderRoute() {
   );
 }
 
-type Tab = 'build' | 'translations' | 'preview' | 'changes' | 'history' | 'settings' | 'pdf';
+type Tab =
+  'build' | 'translations' | 'preview' | 'actions' | 'changes' | 'history' | 'settings' | 'pdf';
 
 function Builder({
   detail,
@@ -141,6 +143,10 @@ function Builder({
   const [publishing, setPublishing] = useState(false);
   const [notice, setNotice] = useState<string | undefined>(undefined);
   const [live, setLive] = useState(detail.live);
+  // The draft's actions as saved: the Actions tab changes them, publishing carries them.
+  const [actions, setActions] = useState<unknown[]>(
+    () => detail.draft?.actions ?? detail.live?.actions ?? [],
+  );
 
   const sync = useDraftSync({
     formId,
@@ -232,7 +238,7 @@ function Builder({
 
   const tabs: Tab[] = [
     ...(manage
-      ? (['build', 'translations', 'preview', 'changes', 'history', 'settings'] as const)
+      ? (['build', 'translations', 'preview', 'actions', 'changes', 'history', 'settings'] as const)
       : (['build', 'translations', 'preview', 'history'] as const)),
     ...(documents.design ? (['pdf'] as const) : []),
   ];
@@ -449,6 +455,22 @@ function Builder({
         )
       ) : null}
 
+      {tab === 'actions' ? (
+        <ActionsPanel
+          formId={formId}
+          definition={editor.definition}
+          form={compiled.ok ? compiled.form : null}
+          actions={actions}
+          locale={locale}
+          readOnly={!manage}
+          flush={sync.flush}
+          onSaved={(saved, revision) => {
+            setActions(saved);
+            sync.reset({ revision, definition: editor.definition });
+          }}
+        />
+      ) : null}
+
       {tab === 'changes' ? (
         <ChangesPanel
           formId={formId}
@@ -501,8 +523,7 @@ function Builder({
             setLive({
               ...version,
               definition: editor.definition as unknown as Record<string, unknown>,
-              // This builder does not edit actions (P40) yet: the version keeps the draft's.
-              actions: detail.draft?.actions ?? live?.actions ?? [],
+              actions: actions as Record<string, unknown>[],
             });
             // The draft became the version; the next edit starts a new draft.
             sync.reset({ revision: null, definition: editor.definition });

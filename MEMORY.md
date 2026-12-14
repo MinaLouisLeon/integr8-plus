@@ -610,9 +610,14 @@ the end of any piece of work that changes one of them, and date each section.
   `/reject` (several, all or none); `expense_months` close/reopen with an advisory lock and a
   trigger refusing claims in a closed month; `expense_month_exports` keeps the Excel file
   (`apps/api/src/expenses/workbook.ts` writes OOXML with form-package's `writeZip`, returned as
-  base64 JSON). Run: unit tests, db and API integration suites on a local Postgres 16. Still to
-  build: desktop review and My expenses screens, the AI tools' guide and example, the phone's My
-  expenses, demo data, Part 1.
+  base64 JSON). Run: unit tests, db and API integration suites on a local Postgres 16. Committed
+  as 15d55bf. **Step 2, desktop (same day, uncommitted):** `ExpenseMonthsScreen` /
+  `ExpenseMonthScreen` in operations-dom (`/hr/claims/months[/:month]`: approve or reject many,
+  close, reopen, draft and kept Excel files), Change and "approve a different amount" on the claim
+  page, and the builder's **Actions** tab (`apps/desktop/src/features/forms/components/actions-panel.tsx`,
+  expense lines only, others kept). Run: unit tests, typechecks, lint; not run: a real Tauri
+  click-through. Still to build: the AI tools' guide and example, the phone's My expenses,
+  demo data, Part 1.
 - **The demo seeder goes through the API**, in-process with Fastify's `inject`, as the
   company's own people (plus a staff impersonation for staff-only setup). Direct inserts
   were rejected: they skip numbering, stock, ledger postings and audit, and produce data
