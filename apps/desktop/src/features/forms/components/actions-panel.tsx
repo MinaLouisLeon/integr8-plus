@@ -27,6 +27,8 @@ const PART_TYPES = {
   date: ['date'],
   receipts: ['photo', 'file'],
   note: ['text', 'long_text'],
+  job: ['job'],
+  customer: ['customer'],
 } as const satisfies Record<string, readonly string[]>;
 
 type Part = keyof typeof PART_TYPES;
@@ -61,6 +63,8 @@ function starter(section: SectionChoice): ExpenseLinesAction {
   const date = first('date');
   const receipts = first('receipts');
   const note = first('note');
+  const job = first('job');
+  const customer = first('customer');
   return {
     id: 'lines',
     kind: 'expense_lines',
@@ -70,6 +74,8 @@ function starter(section: SectionChoice): ExpenseLinesAction {
     ...(date === undefined ? {} : { date: { field: date } }),
     ...(receipts === undefined ? {} : { receipts: { field: receipts } }),
     ...(note === undefined ? {} : { note: { field: note } }),
+    ...(job === undefined ? {} : { job: { field: job } }),
+    ...(customer === undefined ? {} : { customer: { field: customer } }),
     description: {
       en: note === undefined ? '{{line.type}}' : '{{line.type}}: {{line.note}}',
       ar: note === undefined ? '{{line.type}}' : '{{line.type}}: {{line.note}}',
@@ -146,7 +152,7 @@ export function ActionsPanel({
       setLines({ ...lines, ...change });
     }
   };
-  const optional = (part: 'date' | 'receipts' | 'note', field: string) => {
+  const optional = (part: 'date' | 'receipts' | 'note' | 'job' | 'customer', field: string) => {
     if (lines === null) {
       return;
     }
@@ -167,7 +173,11 @@ export function ActionsPanel({
     edit({ amount: { fields: fields.slice(0, 5) } });
   };
 
-  const select = (part: 'type' | 'date' | 'receipts' | 'note', label: string, hint: string) => {
+  const select = (
+    part: 'type' | 'date' | 'receipts' | 'note' | 'job' | 'customer',
+    label: string,
+    hint: string,
+  ) => {
     const value = part === 'type' ? (lines?.type.field ?? '') : (lines?.[part]?.field ?? '');
     const id = `${idPrefix}-${part}`;
     return (
@@ -336,6 +346,8 @@ export function ActionsPanel({
             {select('date', t('forms.actions.date'), t('forms.actions.dateHint'))}
             {select('receipts', t('forms.actions.receipts'), t('forms.actions.receiptsHint'))}
             {select('note', t('forms.actions.note'), t('forms.actions.noteHint'))}
+            {select('job', t('forms.actions.job'), t('forms.actions.jobHint'))}
+            {select('customer', t('forms.actions.customer'), t('forms.actions.customerHint'))}
 
             <div className="flex flex-col gap-3 sm:col-span-2">
               {description('en')}

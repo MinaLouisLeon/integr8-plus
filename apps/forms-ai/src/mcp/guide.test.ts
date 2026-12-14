@@ -40,7 +40,7 @@ describe('the format guide', () => {
 
   it('documents every question type and every property of each', () => {
     const text = guideSection('questions');
-    expect(FIELD_TYPES).toHaveLength(18);
+    expect(FIELD_TYPES).toHaveLength(20);
     for (const { type } of FIELD_TYPES) {
       expect(QUESTION_NOTES[type]).toBeTruthy();
       expect(text).toContain(`| \`${type}\` |`);

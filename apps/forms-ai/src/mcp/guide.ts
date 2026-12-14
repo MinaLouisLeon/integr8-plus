@@ -114,6 +114,9 @@ export const QUESTION_NOTES: Readonly<Record<FieldType, string>> = {
     'One or more photos from the camera. A rule can only test whether any was given (`answered`).',
   file: 'One or more attached files; `acceptedTypes` limits the kinds. A rule can only test `answered`.',
   gps: "The phone's location, captured on site. A rule can only test `answered`.",
+  job: "One of the company's jobs, picked from a list (schema version 2). On the phone only the jobs that phone holds are offered. Answer: `{ id, label }`. A rule can only test `answered`. Used by `expense_lines` to tie a line to a job.",
+  customer:
+    "One of the company's customers, picked from a list (schema version 2). On the phone only the customers that phone holds are offered. Answer: `{ id, label }`. A rule can only test `answered`. Used by `expense_lines` to tie a line to a customer.",
 };
 
 /** What each property of a question means. Every property any question type has must be here. */
@@ -389,7 +392,7 @@ You are building a **form** for Integr8 Plus, a field-service platform used in E
 
 - A form has 1–${String(LIMITS.pages)} **pages**; a page has an \`id\`, optional \`title\`, \`description\` and \`visibleWhen\`, and 1+ **sections**; a section has an \`id\`, optional \`title\`, \`description\`, \`visibleWhen\`, \`repeat\`, and \`fields\`: its **questions** and **Information blocks** in reading order. Sections do not nest.
 - Every object is **strict**: an unknown property is an error. Ids are \`^[a-z][a-z0-9_]{0,63}$\` and unique across the whole form.
-- \`schemaVersion\` is the lowest format that has everything the form uses: **2** when it has Information blocks, page/section descriptions, or version-2 calculations (\`now\`, \`round\`, \`percentage\`, \`statistic\`, \`difference\`, \`shift_date\`, a calculated date); otherwise **1**. The tools set it for you when saving; \`check_form\` reports \`schema_version_too_low\` if you wrote it by hand too low. Phones older than 1.3.0 are asked to update before opening a version 2 form, so prefer version 1 features when they do the job. This engine reads versions ${String(DEFINITION_SCHEMA_VERSION)} and below.
+- \`schemaVersion\` is the lowest format that has everything the form uses: **2** when it has Information blocks, page/section descriptions, \`job\` or \`customer\` questions, or version-2 calculations (\`now\`, \`round\`, \`percentage\`, \`statistic\`, \`difference\`, \`shift_date\`, a calculated date); otherwise **1**. The tools set it for you when saving; \`check_form\` reports \`schema_version_too_low\` if you wrote it by hand too low. Phones older than 1.3.0 are asked to update before opening a version 2 form, so prefer version 1 features when they do the job. This engine reads versions ${String(DEFINITION_SCHEMA_VERSION)} and below.
 - Settings outside the definition (\`save_package\` → \`settings\`): \`fillRoles\` — who may fill the form (default ${list(DEFAULT_FILL_ROLES)}; also \`hr_manager\`, \`inventory_manager\`, \`accountant\`), and \`signatureRequired\` — whether a job using it needs a signature before closing (default false).
 - A file never holds answers, customers, jobs, company branding or people. It is checked strictly when imported; anything \`check_package\` reports would be refused or would block publishing.
 
@@ -462,7 +465,7 @@ Rules are **expressions**: small JSON trees, never code strings. A condition mus
 
 ## Value kinds in rules
 
-Each question contributes a value kind (the "value in rules" column in \`questions\`): text (text, long_text, barcode, dropdown, radio, yes_no), number (number, decimal, rating), date, time, datetime, boolean (checkbox), options (multi_select — use \`includes\`), opaque (signature, photo, file, gps — only \`answered\`). \`compare\` needs both sides of the same kind; a choice is compared with a \`text\` literal holding an option **value** (a typo is a publish error, \`unknown_option\`); yes/no with "yes", "no" or "not_applicable".
+Each question contributes a value kind (the "value in rules" column in \`questions\`): text (text, long_text, barcode, dropdown, radio, yes_no), number (number, decimal, rating), date, time, datetime, boolean (checkbox), options (multi_select — use \`includes\`), opaque (signature, photo, file, gps, job, customer — only \`answered\`). \`compare\` needs both sides of the same kind; a choice is compared with a \`text\` literal holding an option **value** (a typo is a publish error, \`unknown_option\`); yes/no with "yes", "no" or "not_applicable".
 
 ## Every expression kind (${String(expressionKinds().length)})
 
@@ -597,6 +600,7 @@ The engineer adds one entry per expense (fuel, meals, a trip…) to a repeating 
 - \`date\` (a \`date\` question, optional): the day spent; left out or unanswered, the day of the submit.
 - \`receipts\` (a \`photo\` or \`file\` question, optional): kept with the claim. **Which types need a receipt** is that question's own \`requiredWhen\` (e.g. required unless the type is mileage), so every app enforces it while filling.
 - \`note\` (a text question, optional).
+- \`job\` (a \`job\` question, optional) and \`customer\` (a \`customer\` question, optional): what the line was spent for. A job picked for a line wins over the job the form was filled on, and brings its customer unless a customer was picked too. Leave both out when expenses are not tied to work; make them optional questions, so a line can be for nobody in particular.
 - \`description\`: English and Arabic, with placeholders ${[...FORM_ACTION_PLACEHOLDERS, ...EXPENSE_LINE_PLACEHOLDERS].map((name) => `\`{{${name}}}\``).join(', ')}.
 
 The office approves or rejects the lines (several at once), may correct an amount, and closes each month with an Excel file. A worked example is \`get_example\` → \`daily_expenses\`.

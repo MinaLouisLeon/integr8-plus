@@ -11,7 +11,13 @@ import {
   type EvaluationContext,
 } from './evaluate.js';
 import { expressionSchema, type Expression } from './expression.js';
-import { describeFieldType, type Field, type MediaReference } from './field-types.js';
+import {
+  describeFieldType,
+  type Field,
+  type MediaReference,
+  type RecordReference,
+  recordReferenceSchema,
+} from './field-types.js';
 import { elementIdSchema, localizedTextSchema, type ElementId, type LocalizedText } from './ids.js';
 
 /**
@@ -114,6 +120,10 @@ export const expenseLinesActionSchema = z.strictObject({
   date: fieldRefSchema.optional(),
   receipts: fieldRefSchema.optional(),
   note: fieldRefSchema.optional(),
+  /** A job question of the line: the claim is for that job (and its customer). Optional. */
+  job: fieldRefSchema.optional(),
+  /** A customer question of the line: the claim is for that customer. Optional. */
+  customer: fieldRefSchema.optional(),
   /** Each claim's description; may also name `{{line.type}}` and `{{line.note}}`. */
   description: localizedTextSchema,
 });
@@ -284,13 +294,18 @@ function descriptionIssues(
 
 /** What each part of an expense line may be, by the field types that hold it. */
 const LINE_PART_TYPES: Readonly<
-  Record<'type' | 'amount' | 'date' | 'receipts' | 'note', readonly Field['type'][]>
+  Record<
+    'type' | 'amount' | 'date' | 'receipts' | 'note' | 'job' | 'customer',
+    readonly Field['type'][]
+  >
 > = {
   type: ['dropdown', 'radio'],
   amount: ['number', 'decimal'],
   date: ['date'],
   receipts: ['photo', 'file'],
   note: ['text', 'long_text'],
+  job: ['job'],
+  customer: ['customer'],
 };
 
 const LINE_PART_WORDS: Readonly<Record<keyof typeof LINE_PART_TYPES, string>> = {
@@ -299,6 +314,8 @@ const LINE_PART_WORDS: Readonly<Record<keyof typeof LINE_PART_TYPES, string>> = 
   date: 'a date question',
   receipts: 'a photo or file question',
   note: 'a text question',
+  job: 'a job question',
+  customer: 'a customer question',
 };
 
 function expenseLinesIssues(
@@ -346,15 +363,18 @@ function expenseLinesIssues(
             string,
           ],
         ]),
-    ...(action.note === undefined
-      ? []
-      : [
-          ['note', action.note.field, `${at}.note.field`] as [
-            keyof typeof LINE_PART_TYPES,
-            ElementId,
-            string,
-          ],
-        ]),
+    ...(['note', 'job', 'customer'] as const).flatMap((part) => {
+      const ref = action[part];
+      return ref === undefined
+        ? []
+        : [
+            [part, ref.field, `${at}.${part}.field`] as [
+              keyof typeof LINE_PART_TYPES,
+              ElementId,
+              string,
+            ],
+          ];
+    }),
   ];
   for (const [part, id, path] of parts) {
     const element = form.elements.get(id);
@@ -480,6 +500,10 @@ export interface PlannedExpenseLine {
   /** The receipts question's files, in order. */
   receipts: MediaReference[];
   note?: string;
+  /** The job the line was for, when its job question was answered. */
+  workOrderId?: string;
+  /** The customer the line was for, when its customer question was answered. */
+  customerId?: string;
 }
 
 /**
@@ -586,9 +610,22 @@ function planExpenseLines(
     if (typeof note === 'string' && note.trim() !== '') {
       line.note = note.trim();
     }
+    const job = action.job === undefined ? undefined : entry.values.get(action.job.field);
+    if (isRecordReference(job)) {
+      line.workOrderId = job.id;
+    }
+    const customer =
+      action.customer === undefined ? undefined : entry.values.get(action.customer.field);
+    if (isRecordReference(customer)) {
+      line.customerId = customer.id;
+    }
     lines.push(line);
   }
   return { lines, skipped };
+}
+
+function isRecordReference(value: unknown): value is RecordReference {
+  return recordReferenceSchema.safeParse(value).success;
 }
 
 function isMediaReference(value: unknown): value is MediaReference {

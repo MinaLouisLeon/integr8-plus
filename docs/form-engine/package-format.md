@@ -101,10 +101,10 @@ Every object is **strict**: a key not described here is refused (a newer file sa
   `sections`; a section has an `id`, optional `title`, `description`, `visibleWhen` and
   `repeat`, and `fields` — its questions and Information blocks in reading order. Ids (answer
   keys) are `^[a-z][a-z0-9_]{0,63}$` and unique in the form; texts are
-  `{ "<language>": "<text>" }` with `en` and `ar`. The 18 question types are `text`,
+  `{ "<language>": "<text>" }` with `en` and `ar`. The 20 question types are `text`,
   `long_text`, `barcode`, `number`, `decimal`, `rating`, `date`, `time`, `datetime`,
   `dropdown`, `radio`, `multi_select`, `checkbox`, `yes_no`, `signature`, `photo`, `file`,
-  `gps`. The six library forms in `packages/form-engine/src/templates/` are complete examples.
+  `gps`, `job` and `customer` (the last two from schema version 2). The six library forms in `packages/form-engine/src/templates/` are complete examples.
 - **`schemaVersion`** is the lowest format that has everything the definition uses: 2 when it
   has Information blocks, page or section descriptions, or the format-2 calculations (dates, times,
   brackets); otherwise 1. `packFormPackage` sets it, as the API does when a draft is saved; a

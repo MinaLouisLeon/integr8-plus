@@ -365,6 +365,61 @@ describe('expense lines', () => {
     });
   });
 
+  it('ties a line to the job or customer picked for it, when one is (optional)', () => {
+    const JOB = {
+      id: '2b6f8c1d-3e4a-4b5c-9d6e-7f8091a2b3c4',
+      label: 'WO-000123 · Chiller service',
+    };
+    const CUSTOMER = { id: '5c7d9e1f-2a3b-4c4d-8e5f-6a7b8c9d0e1f', label: 'Nile Towers' };
+    const form = compiled(
+      definition([
+        page('p', [
+          section(
+            'expenses',
+            [
+              field('dropdown', 'type', {
+                options: [{ value: 'fuel', label: { en: 'Fuel' } }],
+              }),
+              field('decimal', 'amount', { decimalPlaces: 2 }),
+              field('job', 'for_job'),
+              field('customer', 'for_customer'),
+            ],
+            { repeat: { maxEntries: 5, entryLabel: { en: 'Line' } } },
+          ),
+        ]),
+      ]),
+    );
+    const action: FormAction = {
+      id: 'lines',
+      kind: 'expense_lines',
+      section: 'expenses',
+      type: { field: 'type' },
+      amount: { fields: ['amount'] },
+      job: { field: 'for_job' },
+      customer: { field: 'for_customer' },
+      description: { en: '{{line.type}}' },
+    };
+    expect(checkFormActions([action], form).ok).toBe(true);
+    const wrong = checkFormActions([{ ...action, job: { field: 'for_customer' } }], form);
+    expect(wrong.ok ? [] : wrong.issues.map((issue) => [issue.code, issue.path])).toEqual([
+      ['wrong_field_type', '[0].job.field'],
+    ]);
+
+    const [step] = planFormActions(form, [action], {
+      expenses: [
+        { id: 'a', values: { type: 'fuel', amount: '10', for_job: JOB } },
+        { id: 'b', values: { type: 'fuel', amount: '20', for_customer: CUSTOMER } },
+        { id: 'c', values: { type: 'fuel', amount: '30' } },
+      ],
+    });
+    const planned = step?.due === true && 'lines' in step ? step.lines : [];
+    expect(planned.map((line) => [line.workOrderId, line.customerId])).toEqual([
+      [JOB.id, undefined],
+      [undefined, CUSTOMER.id],
+      [undefined, undefined],
+    ]);
+  });
+
   it('is not due without lines or when its condition does not hold', () => {
     expect(planFormActions(daily, [lines], {})[0]).toMatchObject({
       due: false,

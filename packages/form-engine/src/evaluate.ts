@@ -172,6 +172,8 @@ export function toRuleValue(field: Field, answer: unknown): RuleValue | undefine
     case 'photo':
     case 'file':
     case 'gps':
+    case 'job':
+    case 'customer':
       return { type: 'opaque' };
   }
 }

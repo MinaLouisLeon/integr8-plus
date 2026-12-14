@@ -31,6 +31,7 @@ time and number calculations with brackets.
 | `yes_no`                     | `yes` · `no` · `not_applicable`                           | `allowNotApplicable`                                    |
 | `signature`, `photo`, `file` | file references                                           | `minFiles`, `maxFiles`, `maxFileBytes`, `acceptedTypes` |
 | `gps`                        | `{ latitude, longitude, accuracyMeters }` as decimal text | `maxAccuracyMeters`                                     |
+| `job`, `customer`            | `{ id, label }`: one of the company's records (version 2) | —                                                       |
 
 Every field also takes `label` and `help` (English and Arabic), `required`,
 `readOnly`, `visibleWhen`, `requiredWhen` and `rules` (custom checks with the
@@ -213,7 +214,13 @@ The form decides the types of expense; nothing about them is built in.
   for this type" is the receipts question's own `requiredWhen`, so every app
   enforces it while filling. `{{line.type}}` and `{{line.note}}` fill the
   description. An entry without a type or a positive amount is skipped.
-- A line becomes a claim with the job's customer, if any. Its
+- `job` and `customer` (optional) name a `job` or `customer` question in the
+  section: what the line was spent for. A job picked for a line wins over the
+  job the form was filled on and brings its customer, unless a customer was
+  picked too; a record that is not the company's is left off. The desktop
+  searches the company's lists through the API; the phone, offline, offers only
+  the jobs and customers it holds.
+- Without them a line becomes a claim with the form's job and its customer, if any. Its
   `client_action_id` is a UUID v5 of submission + action + entry, so a resent
   submit makes it once. A line in a **closed month** fails with
   `expense_month_closed` and leaves the submission saved.

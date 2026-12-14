@@ -172,9 +172,13 @@ of the month**. At the end of the month a reviewer **closes the month** and gets
   so phones in use today can fill the form; only the phone's **My expenses**
   screen needs a new release. The "older phone shows Update the app" item below
   may therefore not be needed: to decide.
-- A job or customer: the line takes the customer of the form's job. Picking one
-  per line is not built (the claim has the field; the form has no customer
-  question yet).
+- A job or customer, optional per line (owner, 2026-12-14): two new question
+  types, `job` and `customer` (schema version 2), that any company's form may
+  include, and the action's optional `job` and `customer` settings name them. A
+  picked job wins over the form's job and brings its customer unless a customer
+  was picked too; nothing picked, the line takes the form's job and its
+  customer. The desktop searches the company's lists; the phone offers the jobs
+  and customers it holds (offline).
 - Editing a waiting line is `POST /v1/expenses/{id}/revise` (withdraws the old
   claim, the new one names it and keeps its receipts). Deleting is the existing
   withdraw.

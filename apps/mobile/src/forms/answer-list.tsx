@@ -198,6 +198,9 @@ function AnswerValue({ field, value, locale }: { field: Field; value: unknown; l
       const point = value as { latitude: string; longitude: string };
       return plain(t('fill.gps.value', { latitude: point.latitude, longitude: point.longitude }));
     }
+    case 'job':
+    case 'customer':
+      return plain((value as { label: string }).label);
     case 'signature': {
       const parsed = mediaReferenceSchema.safeParse(value);
       const uri = parsed.success

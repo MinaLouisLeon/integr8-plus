@@ -5,10 +5,12 @@ import { formatDateTime, useTranslation } from '@integr8/i18n';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnswerView } from '../answer-view.js';
+import { RecordsProvider } from '../records.js';
 import { FormFiller, type SubmitOutcome } from '../form-filler.js';
 import { buttonClass, inputClass } from '../widgets/types.js';
 import {
   apiMediaAdapter,
+  apiRecordAdapter,
   keys,
   localToday,
   problemsOf,
@@ -32,6 +34,7 @@ export function SubmissionScreen({ submissionId }: { submissionId: string }) {
   const { client, locale, paths } = useScreens();
   const queries = useQueryClient();
   const media = useMemo(() => apiMediaAdapter(client), [client]);
+  const records = useMemo(() => apiRecordAdapter(client), [client]);
   const [reopening, setReopening] = useState(false);
   const [justSubmitted, setJustSubmitted] = useState(false);
 
@@ -160,17 +163,19 @@ export function SubmissionScreen({ submissionId }: { submissionId: string }) {
       ) : null}
 
       {detail.data.can.edit ? (
-        <Editor
-          key={`${submission.id}:${submission.status}`}
-          detail={detail.data}
-          form={compiled.form}
-          media={media}
-          onSubmitted={(next) => {
-            setJustSubmitted(true);
-            refresh(next);
-          }}
-          onReload={() => void detail.refetch()}
-        />
+        <RecordsProvider adapter={records}>
+          <Editor
+            key={`${submission.id}:${submission.status}`}
+            detail={detail.data}
+            form={compiled.form}
+            media={media}
+            onSubmitted={(next) => {
+              setJustSubmitted(true);
+              refresh(next);
+            }}
+            onReload={() => void detail.refetch()}
+          />
+        </RecordsProvider>
       ) : (
         <AnswerView
           form={compiled.form}

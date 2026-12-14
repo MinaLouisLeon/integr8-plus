@@ -9,6 +9,7 @@ import {
   isQuestion,
   type MediaReference,
   mediaReferenceSchema,
+  recordReferenceSchema,
   ownAnswer,
   type Section,
   storedEntries,
@@ -221,6 +222,11 @@ function AnswerValue({
 
   if (!isAnswered(field, value)) {
     return <span className="text-content-muted">{t('fill.unanswered')}</span>;
+  }
+
+  if (field.type === 'job' || field.type === 'customer') {
+    const parsed = recordReferenceSchema.safeParse(value);
+    return parsed.success ? parsed.data.label : String(value);
   }
 
   switch (field.type) {

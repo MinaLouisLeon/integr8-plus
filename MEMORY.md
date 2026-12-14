@@ -632,6 +632,17 @@ the end of any piece of work that changes one of them, and date each section.
   approved amount and opens `app/expenses/[id].tsx` to change a waiting claim (online, `revise`);
   demo section `daily-expenses` (after `hr`) makes the form, a closed last month and waiting
   lines. Not run: the phone on a real device.
+- **A job or customer per expense line (2026-12-14, branch `claude/busy-pascal-zwjt7k`,
+  uncommitted when written), as the owner chose it ("optional", and built with the form
+  builder per company, not into the app):** two new question types, `job` and `customer`
+  (answer `{ id, label }`, opaque in rules, schema version 2, never prefilled), and the
+  `expense_lines` action's optional `job` / `customer` settings. A picked job wins over the
+  form's job and brings its customer unless a customer was picked too; a record not the
+  company's is left off. Desktop fill searches `GET /v1/work-orders` and `/v1/customers`
+  (`apiRecordAdapter`, `RecordsProvider` in form-renderer-dom); the phone offers only what it
+  holds (`pickableRecords` in `@integr8/offline`); PDFs print the label. Builder Actions tab,
+  preview, Forms for AI guide (20 question types) and docs updated. Run: unit tests, typechecks,
+  the expense-lines integration suite on a local Postgres 16; not run: a real phone or Tauri.
 - **The owner's open decisions closed (2026-12-14, `plan/README.md`):** P40: claims wait;
   **the km rate moves to company settings**; **a required follow-up is a reminder only** (no
   longer blocks completing a job); categories matched by name with a create-or-choose step;

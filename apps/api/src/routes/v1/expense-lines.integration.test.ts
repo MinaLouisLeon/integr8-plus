@@ -145,6 +145,8 @@ const definition = {
               requiredWhen: isType('fuel'),
             },
             { id: 'note', type: 'text', label: { en: 'Note' } },
+            { id: 'for_job', type: 'job', label: { en: 'For the job' } },
+            { id: 'for_customer', type: 'customer', label: { en: 'For the customer' } },
           ],
         },
       ],
@@ -161,6 +163,8 @@ const linesAction = {
   date: { field: 'spent_on' },
   receipts: { field: 'receipt' },
   note: { field: 'note' },
+  job: { field: 'for_job' },
+  customer: { field: 'for_customer' },
   description: { en: '{{line.type}}: {{line.note}}', ar: '{{line.type}}: {{line.note}}' },
 };
 
@@ -187,6 +191,8 @@ interface Claim {
   formEntryId: string | null;
   replacesClaimId: string | null;
   category: { id: string; name: string };
+  workOrder: { id: string } | null;
+  customer: { id: string; name: string } | null;
 }
 interface ClaimDetail extends Claim {
   receipts: unknown[];
@@ -310,6 +316,78 @@ describe('submitting lines', () => {
     expect(fuel.description).toBe('Fuel: Car');
     expect(fuel.formEntryId).toBe('e1');
     expect(fuel.receipts).toHaveLength(1);
+  });
+
+  it('ties a line to the job or customer picked for it, when one is', async () => {
+    const jobType = await ok<{ id: string }>(
+      builder,
+      'POST',
+      '/v1/job-types',
+      { name: 'Site visit', code: 'visit' },
+      201,
+    );
+    const riverside = await ok<{ id: string }>(
+      admin,
+      'POST',
+      '/v1/customers',
+      { name: 'Riverside Housing', address: { line1: '1 River Road', countryCode: 'EG' } },
+      201,
+    );
+    const nile = await ok<{ id: string }>(
+      admin,
+      'POST',
+      '/v1/customers',
+      { name: 'Nile Clinics', address: { line1: '2 Nile Street', countryCode: 'EG' } },
+      201,
+    );
+    const site = await ok<{ id: string }>(
+      admin,
+      'POST',
+      `/v1/customers/${riverside.id}/sites`,
+      { name: 'Block A', address: { line1: '1 River Road' } },
+      201,
+    );
+    const { workOrder } = await ok<{ workOrder: { id: string } }>(
+      admin,
+      'POST',
+      '/v1/work-orders',
+      {
+        customerId: riverside.id,
+        siteId: site.id,
+        jobTypeId: jobType.id,
+        crew: [{ userId: engineer.userId, lead: true }],
+      },
+      201,
+    );
+
+    const done = await submitLines(engineer, [
+      {
+        id: 'j1',
+        values: {
+          type: 'meals',
+          amount: '40',
+          for_job: { id: workOrder.id, label: 'WO-1 · Site visit' },
+        },
+      },
+      {
+        id: 'c1',
+        values: {
+          type: 'meals',
+          amount: '50',
+          for_customer: { id: nile.id, label: 'Nile Clinics' },
+        },
+      },
+      { id: 'n1', values: { type: 'meals', amount: '60' } },
+    ]);
+    const [forJob, forCustomer, neither] = await Promise.all(
+      linesOf(done).map((line) => claim(line.claimId)),
+    );
+    expect(forJob?.workOrder?.id).toBe(workOrder.id);
+    expect(forJob?.customer?.id).toBe(riverside.id);
+    expect(forCustomer?.workOrder).toBeNull();
+    expect(forCustomer?.customer).toEqual({ id: nile.id, name: 'Nile Clinics' });
+    expect(neither?.workOrder).toBeNull();
+    expect(neither?.customer).toBeNull();
   });
 
   it('refuses a fuel line without its receipt while filling', async () => {

@@ -346,10 +346,22 @@ async function makeLines(
       );
     }
     const typeLabel = line.type.label[settings.locale] ?? line.type.label.en ?? line.type.name;
+    // A line may name its own job or customer (both optional): a job picked
+    // for the line wins over the form's job, and its customer comes with it
+    // unless a customer was picked too. A record that is not this company's
+    // (gone since, or never was) is left off rather than refusing the line.
+    const lineJob =
+      line.workOrderId === undefined ? undefined : await tx.workOrders.find(line.workOrderId);
+    const claimJob = lineJob ?? job;
+    const lineCustomer =
+      line.customerId === undefined ? undefined : await tx.customers.find(line.customerId);
     const description = fillActionText(action.description, settings.locale, {
-      ...(job === undefined
+      ...(claimJob === undefined
         ? {}
-        : { 'job.reference': formatWorkOrderReference(job.reference), 'job.title': job.title }),
+        : {
+            'job.reference': formatWorkOrderReference(claimJob.reference),
+            'job.title': claimJob.title,
+          }),
       'form.title': submission.title ?? formRecord?.title ?? '',
       'submission.date': submitDay,
       'line.type': typeLabel,
@@ -359,8 +371,8 @@ async function makeLines(
     const { claim, created: made } = await tx.hrExpenses.submit({
       claimantId: submission.submittedBy,
       categoryId: category.id,
-      workOrderId: submission.workOrderId,
-      customerId: job?.customerId ?? null,
+      workOrderId: claimJob?.id ?? null,
+      customerId: lineCustomer?.id ?? claimJob?.customerId ?? null,
       spentOn,
       amount: line.amount,
       currency: settings.currency,
