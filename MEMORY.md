@@ -725,7 +725,9 @@ the end of any piece of work that changes one of them, and date each section.
   (`storage_moves`, reads fall back while moving), then deletes Integr8's bucket. No
   allowance on its own account (D3). A key that fails nightly → uploads 503
   `storage_unavailable`, owners and admins emailed. Going back empties the company's bucket
-  and forgets the key. Help article `storage_own_account`. Run: db and API integration
+  and forgets the key. Help article `storage_own_account`. The onboarding prompt
+  (`/onboard-company`) asks at hand-over where the files are kept and only records it; staff
+  set a company's own account in the staff app. Run: db and API integration
   suites (761 + the storage suite) on a local Postgres 16, unit tests, desktop tests; not
   run: a real R2 account of a company's own.
 - **The demo seeder goes through the API**, in-process with Fastify's `inject`, as the

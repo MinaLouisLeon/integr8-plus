@@ -132,6 +132,13 @@ build (`start_app_build`, only after you agree), and read the installers later
 real company in setup only (pinned in `session-scope.test.ts`). Publishing stays
 the staff app's.
 
+At hand-over the AI also asks where the company's files are kept (P48): by
+default in its own bucket in Integr8's Cloudflare account, charged at cost plus
+the plan's storage margin, or, if the company asks, in its own Cloudflare
+account. The AI only records the answer: it never sets storage and never asks for
+the account's keys, since those routes are for a full staff session only. If the
+company wants its own account, staff set it up on the company page → File storage.
+
 **Building for a published real company: use its test twin (P44).** The server
 never reaches a published company outside a reopen. Instead a super admin makes the company's twin in the
 staff app (company page → **Test twin**,

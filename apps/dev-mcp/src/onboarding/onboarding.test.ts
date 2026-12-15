@@ -385,6 +385,9 @@ describe('the onboarding tools', () => {
     expect(words).toContain('"nile-co"');
     expect(words).toContain('You never publish');
     expect(words).toContain('Ask before every write');
+    // Storage (P48): asked at hand-over, set by staff only, never a key in the AI's hands.
+    expect(words).toContain('company page → File storage');
+    expect(words).toContain('must never ask for the account');
     const { tools } = await client.listTools();
     expect(tools.map((tool) => tool.name).filter((name) => name.includes('publish'))).toEqual([]);
   });
