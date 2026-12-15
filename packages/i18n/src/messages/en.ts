@@ -6518,6 +6518,17 @@ export const en = {
   },
 
   mobile: {
+    monthly: {
+      title: 'Monthly forms',
+      intro:
+        'Forms you fill once a month. Each opens your sheet for this month; add to it as the month goes. It closes by itself at the month’s end.',
+      empty: 'There are no monthly forms for you.',
+      notStarted: 'Not started this month',
+      open_one: '{{month}}: {{count}} entry, open',
+      open_other: '{{month}}: {{count}} entries, open',
+      sent: '{{month}}: sent',
+      sendNow: 'Send it now',
+    },
     qualifications: {
       title: 'My qualifications',
       intro:

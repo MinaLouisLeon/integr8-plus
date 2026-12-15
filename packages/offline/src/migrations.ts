@@ -477,6 +477,19 @@ export const MIGRATIONS: readonly Migration[] = [
       `delete from meta where key = 'sync_cursor'`,
     ],
   },
+  {
+    version: 13,
+    name: 'monthly forms',
+    statements: [
+      // A monthly form (P49): each person has one sheet a month, dated by the
+      // month's first day in the company's time zone (kept in meta). Monthly
+      // forms are on no job, so the phone keeps those the person may fill. A
+      // reset pull fills both for what the phone already holds.
+      `alter table forms add column period text`,
+      `alter table submissions add column period_start text`,
+      `delete from meta where key = 'sync_cursor'`,
+    ],
+  },
 ];
 
 export const LATEST_VERSION = MIGRATIONS.at(-1)?.version ?? 0;

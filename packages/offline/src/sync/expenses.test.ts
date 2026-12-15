@@ -327,6 +327,8 @@ describe('the categories the phone keeps', () => {
     assets: [],
     expenseCategories: null,
     companyValues: null,
+    timezone: null,
+    monthlyFormIds: null,
     myQualifications: null,
     ...overrides,
   });

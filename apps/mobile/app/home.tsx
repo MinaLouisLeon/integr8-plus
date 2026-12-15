@@ -5,6 +5,7 @@ import {
   assetsEnabled,
   expensesEnabled,
   identity,
+  monthlyForms,
   myVisits,
   openJobs,
   recentlyClosedJobs,
@@ -76,6 +77,12 @@ function Jobs() {
 
   const assets = useLocalQuery('assets-enabled', ['meta'], assetsEnabled);
   const expenses = useLocalQuery('expenses-enabled', ['meta'], expensesEnabled);
+  // Monthly forms (P49) are on no job: offered when there are any to fill.
+  const monthly = useLocalQuery(
+    'monthly-forms-any',
+    ['meta', 'forms'],
+    async (sql) => (await monthlyForms(sql, new Date())).length > 0,
+  );
   // The van, the store's receiving and payslips (ADR-0012), offered to those they are for,
   // and none whose tab Integr8 switched off for the company (0075).
   const more = useLocalQuery('more', ['meta', 'van_stock'], async (sql) => {
@@ -169,6 +176,14 @@ function Jobs() {
           label={t('mobile.expenses.title')}
           variant="secondary"
           onPress={() => router.push('/expenses')}
+        />
+      ) : null}
+
+      {monthly.status === 'ready' && monthly.data ? (
+        <Button
+          label={t('mobile.monthly.title')}
+          variant="secondary"
+          onPress={() => router.push('/monthly')}
         />
       ) : null}
 

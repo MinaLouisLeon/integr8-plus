@@ -196,10 +196,12 @@ export async function upsertWorkOrder(sql: SqlConnection, detail: WorkOrderDetai
 export async function upsertForm(sql: SqlConnection, detail: FormDetail, at: string) {
   const { form, live } = detail;
   await sql.run(
-    `insert into forms (id, title, live_version_id, downloaded_at) values (?, ?, ?, ?)
+    `insert into forms (id, title, live_version_id, period, downloaded_at) values (?, ?, ?, ?, ?)
      on conflict (id) do update set
-       title = excluded.title, live_version_id = excluded.live_version_id, downloaded_at = excluded.downloaded_at`,
-    [form.id, form.title, live?.id ?? null, at],
+       title = excluded.title, live_version_id = excluded.live_version_id,
+       period = excluded.period, downloaded_at = excluded.downloaded_at`,
+    // A server from before monthly forms (P49) says nothing: filled each time.
+    [form.id, form.title, live?.id ?? null, (form as Partial<typeof form>).period ?? null, at],
   );
   if (live !== null) {
     // A published version never changes, so its definition already here is

@@ -6578,6 +6578,21 @@ export const ar: Catalogue<Messages> = {
   },
 
   mobile: {
+    monthly: {
+      title: 'النماذج الشهرية',
+      intro:
+        'نماذج تعبّئها مرة في الشهر. كل منها يفتح كشفك لهذا الشهر؛ أضف إليه خلال الشهر، ويُغلق تلقائيًا في نهايته.',
+      empty: 'لا توجد نماذج شهرية لك.',
+      notStarted: 'لم يبدأ هذا الشهر',
+      open_zero: '{{month}}: لا إدخالات، مفتوح',
+      open_one: '{{month}}: إدخال واحد، مفتوح',
+      open_two: '{{month}}: إدخالان، مفتوح',
+      open_few: '{{month}}: {{count}} إدخالات، مفتوح',
+      open_many: '{{month}}: {{count}} إدخالًا، مفتوح',
+      open_other: '{{month}}: {{count}} إدخال، مفتوح',
+      sent: '{{month}}: أُرسل',
+      sendNow: 'أرسله الآن',
+    },
     qualifications: {
       title: 'مؤهلاتي',
       intro: 'مهاراتك وشهاداتك كما سجّلها المكتب. أرسل الشهادة المجدَّدة إلى المكتب.',
