@@ -693,6 +693,22 @@ the end of any piece of work that changes one of them, and date each section.
   job. Not built: the demo trip form (no demo company for now), the desktop screens for
   a submission's actions. Run: unit tests, the form-actions and sync integration
   suites on a local Postgres 16; not run: a real phone or Tauri.
+- **The onboarding tool, P47 (2026-12-15, branch `claude/busy-pascal-zwjt7k`,
+  uncommitted when written; no migration), as the owner approved it (D1–D5 as recommended):**
+  `/onboard-company [short name]` (`.claude/commands/onboard-company.md`) runs the developer
+  server's MCP prompt `onboard_company`: ten stages (company, modules, look, settings, roles,
+  forms, expenses, people, check, hand-over), asking before every write, never publishing.
+  Progress per company in `<data folder>/onboarding/<slug>.json` (`0600`, no secrets: redacted,
+  password-like notes refused). An onboarding window on `127.0.0.1` (same rules as the Forms
+  for AI preview; plain script in `apps/dev-mcp/src/onboarding/page.ts`, strings
+  `onboardingWindow.*`, English and Arabic): stages, the question (answered there or in the
+  terminal), a preview of the desktop app's menu and colours, forms (linking to the Forms
+  preview), people, roles and checklist. `start_app_build` / `get_app_release`: the API now
+  lets the limited session set `appsEnabled`, `POST …/app-builds` and `GET …/apps` for a
+  **real company in setup only**. dev-mcp has 58 tools and depends on `@integr8/core`,
+  `i18n` and `tokens`. Run: dev-mcp tests, the window in Chromium, API setup-phase,
+  app-builds and phone-apps integration suites on a local Postgres 16, `guide:check`; not
+  run: a real Claude Code session through the stages.
 - **The demo seeder goes through the API**, in-process with Fastify's `inject`, as the
   company's own people (plus a staff impersonation for staff-only setup). Direct inserts
   were rejected: they skip numbering, stock, ledger postings and audit, and produce data

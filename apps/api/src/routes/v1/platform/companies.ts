@@ -75,14 +75,21 @@ const TEST_SESSION_SETTINGS = new Set(['websiteUrl', 'documentLinkPattern']);
 
 /**
  * And on a real company in setup, or reopened for it (P46): the assistant's
- * switches as well. Whether its apps are built and how its phone app is
- * published stay the staff app's, since they start builds and store reviews.
+ * switches as well. How its phone app is published stays the staff app's,
+ * since it starts store reviews.
  */
 const SETUP_SESSION_SETTINGS = new Set([
   ...TEST_SESSION_SETTINGS,
   'aiDesktopEnabled',
   'aiMobileEnabled',
 ]);
+
+/**
+ * And only while a real company is still in setup, never once it is published
+ * (even reopened): switching its apps on, which starts their first build (P47
+ * D2). The onboarding tool asks the person before it does.
+ */
+const IN_SETUP_SESSION_SETTINGS = new Set([...SETUP_SESSION_SETTINGS, 'appsEnabled']);
 
 export const listCompaniesRoute = defineRoute({
   method: 'get',
@@ -592,7 +599,7 @@ export const updateCompanySettingsRoute = defineRoute({
   operationId: 'updateCompanySettings',
   summary: 'Change a company’s website, its document links, or whether its own apps are built',
   description:
-    'The branding facts the dashboard owns, and how its phone app is published (0023): `phoneDistribution` `apk` (an APK Integr8 staff send) or `stores` (the company’s own Google Play and App Store accounts, which the release pipeline then submits to), `playTrack` `internal` or `production`, and `appStoreId`, the App Store app record’s number (6 to 12 digits); a test company cannot publish to stores (409 `test_company_no_apps`). `documentLinkPattern` (0075) points the company’s document links at its own website: an https address with `{code}` in it, on the registered website’s host or one under it (422 `document_link_invalid`, `document_link_needs_website`, `document_link_other_site`); a test company may also use `http://localhost` or `http://127.0.0.1` for both (P43), any other company gets 422 `website_url_local_only` or `document_link_invalid`. A staff session limited to test companies may change only `websiteUrl` and `documentLinkPattern` (403 `session_scope` otherwise). Null goes back to Integr8’s page, and codes already printed keep working there either way. The rest of the look — logo, icon, colours, theme — is set from the desktop app while acting as the company, where it can be previewed. Switching `appsEnabled` on puts the company in the list the release pipeline builds for and, when the deployment can start builds (`APP_BUILDS=github`), starts its first build at once; `appBuild` says how that went, and is null when this change did not switch apps on.',
+    'The branding facts the dashboard owns, and how its phone app is published (0023): `phoneDistribution` `apk` (an APK Integr8 staff send) or `stores` (the company’s own Google Play and App Store accounts, which the release pipeline then submits to), `playTrack` `internal` or `production`, and `appStoreId`, the App Store app record’s number (6 to 12 digits); a test company cannot publish to stores (409 `test_company_no_apps`). `documentLinkPattern` (0075) points the company’s document links at its own website: an https address with `{code}` in it, on the registered website’s host or one under it (422 `document_link_invalid`, `document_link_needs_website`, `document_link_other_site`); a test company may also use `http://localhost` or `http://127.0.0.1` for both (P43), any other company gets 422 `website_url_local_only` or `document_link_invalid`. A staff session limited to test companies may change only `websiteUrl` and `documentLinkPattern` on a test company, also the assistant switches on a real company in setup or reopened, and also `appsEnabled` on a real company still in setup (P47; 403 `session_scope` otherwise). Null goes back to Integr8’s page, and codes already printed keep working there either way. The rest of the look — logo, icon, colours, theme — is set from the desktop app while acting as the company, where it can be previewed. Switching `appsEnabled` on puts the company in the list the release pipeline builds for and, when the deployment can start builds (`APP_BUILDS=github`), starts its first build at once; `appBuild` says how that went, and is null when this change did not switch apps on.',
   tags: ['platform'],
   security: 'platform',
   platformScopes: ['full', 'test_companies'],
@@ -630,7 +637,11 @@ export const updateCompanySettingsRoute = defineRoute({
       throw notFound(`No company with id ${params.tenantId}`);
     }
     if (context.platform.scope === 'test_companies') {
-      const open = tenant.isTest ? TEST_SESSION_SETTINGS : SETUP_SESSION_SETTINGS;
+      const open = tenant.isTest
+        ? TEST_SESSION_SETTINGS
+        : tenant.phase === 'setup'
+          ? IN_SETUP_SESSION_SETTINGS
+          : SETUP_SESSION_SETTINGS;
       const other = Object.keys(body).filter((field) => !open.has(field));
       if (other.length > 0) {
         throw await sessionScopeRefusal(
@@ -754,9 +765,12 @@ export const startCompanyAppBuildRoute = defineRoute({
   operationId: 'startCompanyAppBuild',
   summary: 'Build a company’s own apps again',
   description:
-    'Starts the `build-company-apps.yml` workflow for this one company, at the version on the deployment’s build branch: its desktop installers and phone apps, as a new release. For a later version, or after its look changed. `not_configured` when this deployment cannot start builds (`APP_BUILDS=off`): run the workflow from GitHub Actions instead. Refused while the company’s apps are switched off.',
+    'Starts the `build-company-apps.yml` workflow for this one company, at the version on the deployment’s build branch: its desktop installers and phone apps, as a new release. For a later version, or after its look changed. `not_configured` when this deployment cannot start builds (`APP_BUILDS=off`): run the workflow from GitHub Actions instead. Refused while the company’s apps are switched off. Open to the developer MCP server’s limited session only for a real company in setup (P47).',
   tags: ['platform'],
   security: 'platform',
+  // P47: the developer MCP server's onboarding starts a company's build while
+  // the company is in setup; a published one is refused by the scope check.
+  platformScopes: ['full', 'test_companies'],
   params: z.object({ tenantId: z.uuid() }),
   query: noSchema,
   body: noSchema,

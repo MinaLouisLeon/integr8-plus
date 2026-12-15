@@ -16,7 +16,10 @@
   },
   "dependencies": {
     "@integr8/api-client": "workspace:*",
+    "@integr8/core": "workspace:*",
     "@integr8/forms-ai": "workspace:*",
+    "@integr8/i18n": "workspace:*",
+    "@integr8/tokens": "workspace:*",
     "@modelcontextprotocol/sdk": "1.32.2",
     "@napi-rs/keyring": "2.1.2",
     "zod": "4.6.1"

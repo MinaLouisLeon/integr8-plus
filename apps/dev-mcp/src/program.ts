@@ -95,6 +95,15 @@ export const DEV_TOOLS = [
   'set_branding',
   'add_member',
   'get_setup_checklist',
+  // Onboarding a company step by step, with its window (P47).
+  'get_onboarding',
+  'update_onboarding',
+  'open_onboarding_window',
+  'update_onboarding_window',
+  'wait_for_onboarding_answer',
+  'close_onboarding_window',
+  'start_app_build',
+  'get_app_release',
 ] as const;
 
 /** Every tool the server lists: its own, and Forms for AI's with two renamed. */

@@ -23,6 +23,7 @@ import type { Messages } from './en.js';
 import { apiErrorsAr } from './api-errors.ar.js';
 import { legalAr } from './legal.ar.js';
 import { formsAiWindowAr } from './forms-ai-window.ar.js';
+import { onboardingWindowAr } from './onboarding-window.ar.js';
 import { siteAr } from './site.ar.js';
 
 /**
@@ -854,6 +855,7 @@ export const ar: Catalogue<Messages> = {
   site: siteAr,
 
   formsAiWindow: formsAiWindowAr,
+  onboardingWindow: onboardingWindowAr,
 
   states: {
     emptyTitle: 'لا شيء هنا بعد',

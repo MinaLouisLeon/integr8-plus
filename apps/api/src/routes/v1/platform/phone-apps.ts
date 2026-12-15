@@ -44,9 +44,12 @@ export const getCompanyAppsRoute = defineRoute({
   operationId: 'getCompanyApps',
   summary: 'A company’s newest desktop and phone installers',
   description:
-    'Read from the GitHub releases this deployment is set to (`APP_RELEASES=github`): the company’s newest release with installers in it, for staff to download or send. `found` with its files, `none` when nothing is published (or releases are not read here), `unavailable` when GitHub could not be asked. The file links pass through the public site for a private repository, with its per-address download limit.',
+    'Read from the GitHub releases this deployment is set to (`APP_RELEASES=github`): the company’s newest release with installers in it, for staff to download or send. `found` with its files, `none` when nothing is published (or releases are not read here), `unavailable` when GitHub could not be asked. Open to the developer MCP server’s limited session for a company in setup (P47). The file links pass through the public site for a private repository, with its per-address download limit.',
   tags: ['platform'],
   security: 'platform',
+  // P47: the onboarding tool watches for a company's first release while it
+  // is in setup; a published one is refused by the scope check.
+  platformScopes: ['full', 'test_companies'],
   params: tenantParams,
   query: noSchema,
   body: noSchema,

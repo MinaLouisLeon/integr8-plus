@@ -5,7 +5,7 @@ replaces the phase files written before 2.0.0 (P01–P41, in git history before
 the 2.0.0 docs commit). What is built is described in [`docs/`](../docs/README.md);
 this file holds only what is **not finished**: work in progress, the owner's
 open decisions and steps, and the phases not started. Phase numbers carry on
-from the old plan; P46 is the last used, so the next new phase is **P47**.
+from the old plan; P47 is the last used, so the next new phase is **P48**.
 
 ## What 2.0.0 is
 
@@ -45,6 +45,16 @@ as an installable program (`integr8-dev-mcp`, unsigned). Left:
 - [ ] Seeding a document printed from a submission, with the worker running.
 - [ ] The owner, on Windows: download from the staff app, install, connect Claude
       Code, sign in, and run the website workflow from the website's repository.
+
+### P47 The onboarding tool
+
+[P47](./2.4.0/P47-onboarding-tool.md): **approved** 2026-12-15 (D1–D5 as
+recommended), **built** the same day; waiting for a real run with Claude Code against a
+running API. One command in Claude Code, `/onboard-company`, walks through
+onboarding a company stage by stage with the developer MCP server, asking before
+each step; a window in the browser shows the stages, takes the answers and
+previews the company. It ends with the hand-over (apps, then Publish in the staff
+app, which the tool never does).
 
 ### P46 Setup phase
 

@@ -12,6 +12,7 @@ import {
   outputFolder,
   registerFormsTools,
   requestsFolder,
+  systemOpener,
   text,
 } from '@integr8/forms-ai/tools';
 import { z } from 'zod';
@@ -37,6 +38,7 @@ import {
 } from './requests.js';
 import type { WebsiteKeyVault } from './store.js';
 import type { Trace } from './trace.js';
+import { registerOnboardingTools } from './onboarding/tools.js';
 import { registerSetupTools } from './setup.js';
 import { registerWebsiteTools } from './website.js';
 
@@ -89,7 +91,7 @@ export const DRAFT_REQUEST_TOOLS = {
 const DEV_INSTRUCTIONS = `Integr8 developer tools: try features of this repository on a running Integr8 Plus API, as the people of a TEST company. You never sign in and never see a password, an authenticator code or a token: the person signs in in a terminal (pnpm dev-mcp login --api <address>); if a tool says the session is missing or over, ask them to do that, and never ask them for a password or code.
 Rules: test companies, and real companies in their setup phase (the API refuses anything else). A company in setup is REAL: it is a customer of Integr8 being set up, so confirm names, emails and anything you create with the person, and never invent its data. When Integr8 staff publish it from the staff app, this server can no longer reach it; staff may reopen it for a few hours, and then only its settings, roles, job types and forms are open. On production (status says the environment), say what you are about to do before any write, and start with read-only calls. Everything you do is audited under the person's staff account and appears in the company's audit log under an impersonation grant whose reason is your stated purpose (a call with a new purpose starts a new grant), so give each call a purpose that says what it tests.
 Workflow: status → list_test_companies (create_test_company in local mode) → use_company → find_route / get_route → call_api as a role, a person or "company" (public routes go as a visitor with no sign-in) → get_trace, get_audit, read_outbox to see what it did. import_form_package and submit_form cover the form flow in one call each.
-Setting up a real company: create_company (confirm it with the person first) → use_company → set_company_setup (tabs, modules, website, assistant) → call_api as "company" for branding (PATCH /v1/settings), roles, job types and forms (or import_form_package) → add_member for each person (held until published) → get_setup_checklist → tell the person it is ready for Integr8 staff to publish in the staff app. You never publish.
+Setting up a real company: create_company (confirm it with the person first) → use_company → set_company_setup (tabs, modules, website, assistant) → call_api as "company" for branding (PATCH /v1/settings), roles, job types and forms (or import_form_package) → add_member for each person (held until published) → get_setup_checklist → start_app_build when the person agrees → tell the person it is ready for Integr8 staff to publish in the staff app. You never publish. To walk a person through all of it stage by stage, with a window beside the terminal, use the onboard_company prompt (the repository's /onboard-company command): get_onboarding / update_onboarding keep where it stands on this computer.
 A company website (its own repository, reaching Integr8 only through /v1/website with a website key from its server): use_company → create_website_key with the website's .env.local (the key is written there and never shown to you) → set_website_access (files: true, websiteUrl and documentLinkPattern on http://localhost:<port> while it runs on this machine) → seed_shared_documents → call_website_api to see exactly what the website's server will get → get_website_guide / check_website_integration for the pages themselves.`;
 
 const BRIDGE = `This server also has every Integr8 Forms for AI tool, below. They are offline and need no sign-in, so use them even when the session is missing. In this server two of them are renamed: the change requests recorded on this computer are listed with ${DRAFT_REQUEST_TOOLS.list} and read with ${DRAFT_REQUEST_TOOLS.get}; list_change_requests and get_change_request read the repository's plan/requests/, and hand_over_change_request copies a recorded request there. To try a form you built on a running API: save_package, then use_company, import_form_package (publish: true) with the saved path, and submit_form as an engineer.`;
@@ -208,11 +210,6 @@ export function createDevServer(options: DevServerOptions): McpServer {
     ...options.forms,
     requestToolNames: DRAFT_REQUEST_TOOLS,
   });
-  // The preview window's page server stops with the MCP server; a caller that
-  // sets its own onclose keeps this one by calling the previous handler.
-  server.server.onclose = () => {
-    void forms.close();
-  };
 
   const guarded = async (work: (context: DevContext) => Promise<CallToolResult>) => {
     try {
@@ -914,6 +911,19 @@ export function createDevServer(options: DevServerOptions): McpServer {
 
   registerWebsiteTools(server, { routes, guarded, needCompany, describeAnswer });
   registerSetupTools(server, { guarded, needCompany, describeAnswer });
+  const onboarding = registerOnboardingTools(server, {
+    guarded,
+    needCompany,
+    describeAnswer,
+    openUrl: options.forms?.openUrl ?? systemOpener(currentHost()),
+  });
+  // The preview window's and the onboarding window's page servers stop with
+  // the MCP server; a caller that sets its own onclose keeps this one by
+  // calling the previous handler.
+  server.server.onclose = () => {
+    void forms.close();
+    void onboarding.close();
+  };
 
   server.registerTool(
     'list_change_requests',
