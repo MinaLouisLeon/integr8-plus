@@ -131,7 +131,9 @@ claim's submission for deciders.
 - [x] The builder's Actions tab for a single expense claim and for a follow-up
       form (2026-12-14; expense lines earlier the same day). Conditions (`when`)
       are still written with the AI tools and kept by the tab.
-- [ ] The screens that show a submission's actions and next forms (desktop).
+- [x] The screens that show a submission's actions and next forms (desktop,
+      2026-12-15, branch `claude/submission-actions`): **What this form did** on
+      a sent submission's page, with **Make it now**.
 - [x] The phone's next forms (2026-12-14): a sent form that opens next forms
       stays open and lists them once a sync brings them. No "Update the app" gate
       is needed: an older phone still sees the next form on the job's list.

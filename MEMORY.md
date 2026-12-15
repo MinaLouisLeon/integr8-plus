@@ -690,8 +690,7 @@ the end of any piece of work that changes one of them, and date each section.
   `openedFrom` (additive), phone schema **version 12** keeps `next_form_ids` and
   `opened_from` and pulls everything once; a sent form that opens next forms stays
   open and lists them. No "Update the app" gate: older phones see the draft on the
-  job. Not built: the demo trip form (no demo company for now), the desktop screens for
-  a submission's actions. Run: unit tests, the form-actions and sync integration
+  job. Not built: the demo trip form (no demo company for now). Run: unit tests, the form-actions and sync integration
   suites on a local Postgres 16; not run: a real phone or Tauri.
 - **The onboarding tool, P47 (2026-12-15, branch `claude/busy-pascal-zwjt7k`,
   uncommitted when written; no migration), as the owner approved it (D1–D5 as recommended):**
@@ -730,6 +729,15 @@ the end of any piece of work that changes one of them, and date each section.
   set a company's own account in the staff app. Run: db and API integration
   suites (761 + the storage suite) on a local Postgres 16, unit tests, desktop tests; not
   run: a real R2 account of a company's own.
+- **What a submitted form did, on the desktop (2026-12-15, branch
+  `claude/submission-actions` from `dev`; no migration, no API change):** a sent
+  submission's page has **What this form did** (`submission-actions.tsx` in
+  form-renderer-dom): claims made (linked through the new optional
+  `paths.expenseClaim`, the desktop's `/hr/expenses/:id`), next forms opened, failed
+  actions with the server's reason and **Make it now** (only with `canRetry`), the
+  form that opened it, and the next forms waiting for the sender. Skipped actions are
+  not listed. Run: form-renderer-dom, desktop and i18n unit tests, typechecks, lint;
+  not run: a real Tauri click-through.
 - **The demo seeder goes through the API**, in-process with Fastify's `inject`, as the
   company's own people (plus a staff impersonation for staff-only setup). Direct inserts
   were rejected: they skip numbering, stock, ledger postings and audit, and produce data

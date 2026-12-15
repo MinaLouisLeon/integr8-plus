@@ -1596,8 +1596,12 @@ Tick lines, or all of one person’s lines at once, then Approve selected or Rej
 
 To pay back less (or more) than a line claimed, open it and use Approve a different amount: the approved amount is what is paid back, and Why it differs is shown to the claimant. While a line waits, the person who claimed it can Change it; the change replaces it with a new line, and both stay in the history.
 
-Download draft gives the month’s Excel file at any time. Close the month when nothing waits (it refuses while a line does): no claim can then be made, changed or decided in that month, and the Excel file is kept with the month under Kept files. A late receipt or a mistake is handled with Reopen, which asks for a reason and records it with the month; closing again keeps a new file beside the earlier ones.`,
+Download draft gives the month’s Excel file at any time. Close the month when nothing waits (it refuses while a line does): no claim can then be made, changed or decided in that month, and the Excel file is kept with the month under Kept files. A late receipt or a mistake is handled with Reopen, which asks for a reason and records it with the month; closing again keeps a new file beside the earlier ones.
+
+A sent form’s page shows What this form did: the claims it made, each linking to the claim, with the approved amount where it was changed, and the next forms it opened. When a claim could not be made (a missing category, say), the reason is shown there, and those who approve expenses or correct submissions can fix the cause and use Make it now: it runs again only what failed and never makes a claim twice.`,
       keywords: [
+        'what this form did',
+        'make it now',
         'expense months',
         'close the month',
         'month end',
@@ -1622,8 +1626,12 @@ Download draft gives the month’s Excel file at any time. Close the month when 
 
 لتسديد أقل (أو أكثر) مما طالب به البند، افتحه واستخدم «اعتماد مبلغ مختلف»: المبلغ المعتمَد هو ما يُسدَّد، ويرى مقدّم المطالبة «سبب الاختلاف». وما دام البند منتظرًا يستطيع من قدّمه «تغييره»؛ فيحلّ محلّه بند جديد، ويبقى الاثنان في السجل.
 
-يعطي «تنزيل مسودة» ملف Excel للشهر في أي وقت. أغلق الشهر حين لا ينتظر شيء (يُرفض الإغلاق ما دام بند ينتظر): لا يمكن بعدها تقديم مطالبة أو تغييرها أو البتّ فيها في ذلك الشهر، ويُحفَظ ملف Excel مع الشهر تحت «الملفات المحفوظة». ويُعالَج الإيصال المتأخر أو الخطأ بـ«إعادة الفتح»، التي تطلب سببًا يُسجَّل مع الشهر؛ ويحفظ الإغلاق مرة أخرى ملفًا جديدًا بجانب الملفات السابقة.`,
+يعطي «تنزيل مسودة» ملف Excel للشهر في أي وقت. أغلق الشهر حين لا ينتظر شيء (يُرفض الإغلاق ما دام بند ينتظر): لا يمكن بعدها تقديم مطالبة أو تغييرها أو البتّ فيها في ذلك الشهر، ويُحفَظ ملف Excel مع الشهر تحت «الملفات المحفوظة». ويُعالَج الإيصال المتأخر أو الخطأ بـ«إعادة الفتح»، التي تطلب سببًا يُسجَّل مع الشهر؛ ويحفظ الإغلاق مرة أخرى ملفًا جديدًا بجانب الملفات السابقة.
+
+تعرض صفحة النموذج المُرسَل «ما قام به هذا النموذج»: المطالبات التي أنشأها، وكل منها يفتح المطالبة، مع المبلغ المعتمَد إن تغيّر، والنماذج التالية التي فتحها. وإن تعذّر إنشاء مطالبة (لغياب فئة مثلًا) يظهر السبب هناك، ويستطيع من يعتمد المصروفات أو يصحّح الإرساليات معالجة السبب ثم استخدام «نفّذه الآن»: فيعيد تنفيذ ما تعذّر فقط، ولا يُنشئ مطالبة مرتين.`,
       keywords: [
+        'ما قام به هذا النموذج',
+        'نفّذه الآن',
         'أشهر المصروفات',
         'إغلاق الشهر',
         'نهاية الشهر',
