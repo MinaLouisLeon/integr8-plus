@@ -1,4 +1,4 @@
-import { holds, type Principal } from '@integr8/core';
+import { holds, periodStartOf, previousPeriodStart, type Principal } from '@integr8/core';
 import type { FormVersion, Shift, Submission, TenantTransaction } from '@integr8/db';
 import { unprocessable } from '../http/errors.js';
 import { assetsForSites } from '../routes/v1/assets.js';
@@ -8,7 +8,7 @@ import { isFeatureEnabled } from '../http/features.js';
 import { availability, itemSummary, reservedAt } from '../routes/v1/inventory.js';
 import { peopleOf } from '../routes/v1/operations.js';
 import { myQualificationsBody } from '../routes/v1/qualifications.js';
-import { carryOverFor, mayRead } from '../routes/v1/submissions.js';
+import { carryOverFor, mayFill, mayRead } from '../routes/v1/submissions.js';
 import { detailBody } from '../routes/v1/work-orders.js';
 import { appReadsFormat, definitionFormat, markedTitle } from './form-formats.js';
 
@@ -93,6 +93,8 @@ export function submissionSyncBody(
     updatedAt: submission.updatedAt.toISOString(),
     /** The submission whose form action opened this one as a next form (P40), if one did. */
     openedFrom: openers.get(submission.id) ?? null,
+    /** A monthly form's sheet (P49): the first day of its month. Null for any other. */
+    periodStart: submission.periodStart,
   };
 }
 
@@ -155,8 +157,20 @@ export async function pullPage(
     ),
   );
 
+  // Monthly forms are on no job (P49 D7): the ones this person may fill come
+  // with the first page, with their sheets of this month and the last.
+  const timezone = (await tx.settings.get()).timezone;
+  const monthlyForms =
+    options.page === undefined
+      ? (await tx.forms.listForms()).filter(
+          (form) => form.period === 'month' && form.archivedAt === null && mayFill(principal, form),
+        )
+      : [];
   const formIds = [
-    ...new Set(workOrders.flatMap((detail) => detail.forms.map((form) => form.formId))),
+    ...new Set([
+      ...workOrders.flatMap((detail) => detail.forms.map((form) => form.formId)),
+      ...monthlyForms.map((form) => form.id),
+    ]),
   ];
   const manage = holds(principal, 'form.manage');
   const found = (
@@ -190,16 +204,26 @@ export async function pullPage(
   }
 
   const people = await peopleOf(tx);
-  const readable = (
-    await Promise.all(
-      changed.ids.map(
-        async (workOrderId) =>
-          (await tx.submissions.list({ workOrderId, order: 'updated', limit: 200 })).items,
-      ),
+  const sheets =
+    options.page === undefined
+      ? await tx.submissions.sheetsOf(
+          principal.userId,
+          previousPeriodStart(periodStartOf(options.now, timezone)),
+        )
+      : [];
+  const readable = [
+    ...(
+      await Promise.all(
+        changed.ids.map(
+          async (workOrderId) =>
+            (await tx.submissions.list({ workOrderId, order: 'updated', limit: 200 })).items,
+        ),
+      )
     )
-  )
-    .flat()
-    .filter((submission) => mayRead(principal, submission));
+      .flat()
+      .filter((submission) => mayRead(principal, submission)),
+    ...sheets,
+  ];
   const openers = await tx.formActions.openersOf(readable.map((submission) => submission.id));
   const submissions = readable.map((submission) => submissionSyncBody(submission, people, openers));
 
@@ -266,6 +290,10 @@ export async function pullPage(
     // What a form's calculations read from the company (the rate per kilometre,
     // 0027), with the first page, so a form fills offline with today's rate.
     companyValues: options.page === undefined ? { kmRate: (await tx.settings.get()).kmRate } : null,
+    // The company's time zone and the monthly forms this person may fill (P49),
+    // with the first page: the phone works out this month's sheet offline.
+    timezone: options.page === undefined ? timezone : null,
+    monthlyFormIds: options.page === undefined ? monthlyForms.map((form) => form.id) : null,
   };
 }
 

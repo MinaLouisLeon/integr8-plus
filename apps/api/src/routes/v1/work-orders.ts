@@ -1105,7 +1105,9 @@ export const addWorkOrderFormRoute = defineRoute({
   responses: {
     200: { description: 'The work order.', schema: detailSchema },
     404: { description: 'No such work order.' },
-    422: { description: 'No such form, or nothing published to fill.' },
+    422: {
+      description: 'No such form, nothing published to fill, or a monthly form (`form_monthly`).',
+    },
   },
   handler: async ({ params, body }, context) => {
     const detail = await withTenant(context.principal.tenantId, async (tx) => {
@@ -1117,6 +1119,16 @@ export const addWorkOrderFormRoute = defineRoute({
       if (form === undefined || (await tx.forms.findLatestPublished(form.id)) === undefined) {
         throw unprocessable('form_unknown', 'This form does not exist or has nothing published.', [
           { field: 'body.formId', code: 'form_unknown', message: 'Choose a published form.' },
+        ]);
+      }
+      // A monthly form is one sheet a month, never one of a visit's forms (P49, D7).
+      if (form.period === 'month') {
+        throw unprocessable('form_monthly', 'A monthly form cannot be one of a job’s forms.', [
+          {
+            field: 'body.formId',
+            code: 'form_monthly',
+            message: 'A monthly form is filled once a month, not on jobs. Choose another form.',
+          },
         ]);
       }
       await tx.workOrders.addForm(job.id, form.id, body.required, context.principal.userId);

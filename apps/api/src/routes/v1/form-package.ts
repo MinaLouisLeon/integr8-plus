@@ -193,6 +193,7 @@ export const exportFormRoute = defineRoute({
         settings: {
           fillRoles: [...read.form.fillRoles],
           signatureRequired: read.form.signatureRequired,
+          ...(read.form.period === null ? {} : { period: read.form.period }),
         },
         templates: read.templates.map((template) => ({
           name: template.name,
@@ -338,6 +339,7 @@ export const importFormRoute = defineRoute({
           createdBy: principal.userId,
           fillRoles: unpacked.settings.fillRoles,
           signatureRequired: unpacked.settings.signatureRequired,
+          period: unpacked.settings.period ?? null,
         });
         await tx.forms.createDraft({
           formId: form.id,

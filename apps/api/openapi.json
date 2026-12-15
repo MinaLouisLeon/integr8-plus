@@ -9006,6 +9006,13 @@
                           "signatureRequired": {
                             "type": "boolean"
                           },
+                          "period": {
+                            "nullable": true,
+                            "type": "string",
+                            "enum": [
+                              "month"
+                            ]
+                          },
                           "requiredByJobTypeIds": {
                             "type": "array",
                             "items": {
@@ -9052,6 +9059,7 @@
                           "title",
                           "fillRoles",
                           "signatureRequired",
+                          "period",
                           "requiredByJobTypeIds",
                           "clonedFromFormId",
                           "sourceTemplateKey",
@@ -9224,6 +9232,13 @@
                         "signatureRequired": {
                           "type": "boolean"
                         },
+                        "period": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": [
+                            "month"
+                          ]
+                        },
                         "requiredByJobTypeIds": {
                           "type": "array",
                           "items": {
@@ -9254,6 +9269,7 @@
                         "title",
                         "fillRoles",
                         "signatureRequired",
+                        "period",
                         "requiredByJobTypeIds",
                         "clonedFromFormId",
                         "sourceTemplateKey",
@@ -9583,6 +9599,13 @@
                         "signatureRequired": {
                           "type": "boolean"
                         },
+                        "period": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": [
+                            "month"
+                          ]
+                        },
                         "requiredByJobTypeIds": {
                           "type": "array",
                           "items": {
@@ -9613,6 +9636,7 @@
                         "title",
                         "fillRoles",
                         "signatureRequired",
+                        "period",
                         "requiredByJobTypeIds",
                         "clonedFromFormId",
                         "sourceTemplateKey",
@@ -9878,7 +9902,7 @@
       "patch": {
         "operationId": "updateForm",
         "summary": "Rename a form or change its settings",
-        "description": "Settings take effect immediately and are not versioned: who may fill a form, whether a signature is mandatory (a job with any submission of the form cannot complete without the customer’s sign-off, read from the form at that moment), and which job types require it — a job of a requiring type cannot complete until the form is submitted for it. The requirement applies to jobs created afterwards.",
+        "description": "Settings take effect immediately and are not versioned: who may fill a form, whether a signature is mandatory (a job with any submission of the form cannot complete without the customer’s sign-off, read from the form at that moment), and which job types require it — a job of a requiring type cannot complete until the form is submitted for it. The requirement applies to jobs created afterwards. `period: month` makes it a monthly form (P49): one sheet per person per month. It changes only while the form has no submissions (409 `form_period_frozen`), and a monthly form is never on a job type or a job (409 `form_period_on_jobs`).",
         "tags": [
           "forms"
         ],
@@ -9926,6 +9950,13 @@
                   },
                   "signatureRequired": {
                     "type": "boolean"
+                  },
+                  "period": {
+                    "nullable": true,
+                    "type": "string",
+                    "enum": [
+                      "month"
+                    ]
                   },
                   "requiredByJobTypeIds": {
                     "maxItems": 100,
@@ -9976,6 +10007,13 @@
                     "signatureRequired": {
                       "type": "boolean"
                     },
+                    "period": {
+                      "nullable": true,
+                      "type": "string",
+                      "enum": [
+                        "month"
+                      ]
+                    },
                     "requiredByJobTypeIds": {
                       "type": "array",
                       "items": {
@@ -10006,6 +10044,7 @@
                     "title",
                     "fillRoles",
                     "signatureRequired",
+                    "period",
                     "requiredByJobTypeIds",
                     "clonedFromFormId",
                     "sourceTemplateKey",
@@ -10039,6 +10078,9 @@
           },
           "404": {
             "description": "No such form."
+          },
+          "409": {
+            "description": "The form has been filled, so how often it is filled cannot change (`form_period_frozen`), or a monthly form would be on a job type or job (`form_period_on_jobs`)."
           },
           "422": {
             "description": "The request failed validation.",
@@ -10177,6 +10219,13 @@
                         "signatureRequired": {
                           "type": "boolean"
                         },
+                        "period": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": [
+                            "month"
+                          ]
+                        },
                         "requiredByJobTypeIds": {
                           "type": "array",
                           "items": {
@@ -10207,6 +10256,7 @@
                         "title",
                         "fillRoles",
                         "signatureRequired",
+                        "period",
                         "requiredByJobTypeIds",
                         "clonedFromFormId",
                         "sourceTemplateKey",
@@ -12436,6 +12486,13 @@
                         "signatureRequired": {
                           "type": "boolean"
                         },
+                        "period": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": [
+                            "month"
+                          ]
+                        },
                         "requiredByJobTypeIds": {
                           "type": "array",
                           "items": {
@@ -12466,6 +12523,7 @@
                         "title",
                         "fillRoles",
                         "signatureRequired",
+                        "period",
                         "requiredByJobTypeIds",
                         "clonedFromFormId",
                         "sourceTemplateKey",
@@ -13683,7 +13741,7 @@
       "post": {
         "operationId": "startSubmission",
         "summary": "Start filling a form",
-        "description": "Creates a draft against the form’s latest published version. The draft is saved on the server, so it can be finished on another device. Honours `Idempotency-Key`.",
+        "description": "Creates a draft against the form’s latest published version. The draft is saved on the server, so it can be finished on another device. For a monthly form (P49) it opens the caller’s sheet for this month instead: 200 with the sheet when it was already started, 201 when it is made now, 409 `monthly_sheet_sent` when this month’s sheet was sent; a monthly form is never filled for a job or an asset (422 `form_monthly`). Honours `Idempotency-Key`.",
         "tags": [
           "submissions"
         ],
@@ -13730,6 +13788,659 @@
           }
         },
         "responses": {
+          "200": {
+            "description": "A monthly form’s sheet for this month, already started (P49).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "submission": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "workOrder": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "reference": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "referenceLabel": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "reference",
+                            "referenceLabel"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "formId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "formTitle": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "formVersionId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "versionNumber": {
+                          "nullable": true,
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "draft",
+                            "submitted",
+                            "reopened"
+                          ]
+                        },
+                        "revision": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "submittedBy": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "submittedAt": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "amendedAt": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": "string"
+                        },
+                        "periodStart": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "missingAtClose": {
+                          "nullable": true,
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "answers": {
+                          "type": "object",
+                          "additionalProperties": {}
+                        },
+                        "submitLocation": {
+                          "nullable": true,
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "captured"
+                                  ]
+                                },
+                                "latitude": {
+                                  "type": "string",
+                                  "pattern": "^-?d{1,3}(.d{1,9})?$"
+                                },
+                                "longitude": {
+                                  "type": "string",
+                                  "pattern": "^-?d{1,3}(.d{1,9})?$"
+                                },
+                                "accuracyMeters": {
+                                  "type": "string",
+                                  "pattern": "^d{1,7}(.d{1,3})?$"
+                                },
+                                "capturedAt": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                                }
+                              },
+                              "required": [
+                                "status",
+                                "latitude",
+                                "longitude",
+                                "capturedAt"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "denied",
+                                    "unavailable"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "status"
+                              ],
+                              "additionalProperties": false
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "workOrder",
+                        "formId",
+                        "formTitle",
+                        "title",
+                        "formVersionId",
+                        "versionNumber",
+                        "status",
+                        "revision",
+                        "submittedBy",
+                        "submittedAt",
+                        "amendedAt",
+                        "createdAt",
+                        "updatedAt",
+                        "periodStart",
+                        "missingAtClose",
+                        "answers",
+                        "submitLocation"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "version": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "versionNumber": {
+                          "nullable": true,
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "definition": {
+                          "type": "object",
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "versionNumber",
+                        "definition"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "events": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "sequence": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "submitted",
+                              "reopened",
+                              "amended"
+                            ]
+                          },
+                          "answers": {
+                            "nullable": true,
+                            "type": "object",
+                            "additionalProperties": {}
+                          },
+                          "actor": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "reason": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "location": {
+                            "nullable": true,
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "status": {
+                                    "type": "string",
+                                    "enum": [
+                                      "captured"
+                                    ]
+                                  },
+                                  "latitude": {
+                                    "type": "string",
+                                    "pattern": "^-?d{1,3}(.d{1,9})?$"
+                                  },
+                                  "longitude": {
+                                    "type": "string",
+                                    "pattern": "^-?d{1,3}(.d{1,9})?$"
+                                  },
+                                  "accuracyMeters": {
+                                    "type": "string",
+                                    "pattern": "^d{1,7}(.d{1,3})?$"
+                                  },
+                                  "capturedAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                                  }
+                                },
+                                "required": [
+                                  "status",
+                                  "latitude",
+                                  "longitude",
+                                  "capturedAt"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "status": {
+                                    "type": "string",
+                                    "enum": [
+                                      "denied",
+                                      "unavailable"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "status"
+                                ],
+                                "additionalProperties": false
+                              }
+                            ]
+                          },
+                          "occurredAt": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "sequence",
+                          "kind",
+                          "answers",
+                          "actor",
+                          "reason",
+                          "location",
+                          "occurredAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "can": {
+                      "type": "object",
+                      "properties": {
+                        "edit": {
+                          "type": "boolean"
+                        },
+                        "submit": {
+                          "type": "boolean"
+                        },
+                        "reopen": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "edit",
+                        "submit",
+                        "reopen"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "asset": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "reference": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "reference",
+                        "name"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "carriedOver": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "fromSubmissionId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": [
+                        "fromSubmissionId",
+                        "fields"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "formActions": {
+                      "type": "object",
+                      "properties": {
+                        "results": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "actionId": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "expense_claim",
+                                  "open_form",
+                                  "expense_lines"
+                                ]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": [
+                                  "made",
+                                  "skipped",
+                                  "failed"
+                                ]
+                              },
+                              "reasonCode": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "reason": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "claim": {
+                                "nullable": true,
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "reference": {
+                                    "type": "string"
+                                  },
+                                  "status": {
+                                    "type": "string"
+                                  },
+                                  "amount": {
+                                    "type": "string"
+                                  },
+                                  "payableAmount": {
+                                    "type": "string"
+                                  },
+                                  "currency": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "reference",
+                                  "status",
+                                  "amount",
+                                  "payableAmount",
+                                  "currency"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "lines": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "entryId": {
+                                      "type": "string"
+                                    },
+                                    "claimId": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    "reference": {
+                                      "type": "string"
+                                    },
+                                    "status": {
+                                      "type": "string"
+                                    },
+                                    "spentOn": {
+                                      "type": "string"
+                                    },
+                                    "amount": {
+                                      "type": "string"
+                                    },
+                                    "payableAmount": {
+                                      "type": "string"
+                                    },
+                                    "currency": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "entryId",
+                                    "claimId",
+                                    "reference",
+                                    "status",
+                                    "spentOn",
+                                    "amount",
+                                    "payableAmount",
+                                    "currency"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "followUp": {
+                                "nullable": true,
+                                "type": "object",
+                                "properties": {
+                                  "submissionId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "formId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "formTitle": {
+                                    "type": "string"
+                                  },
+                                  "status": {
+                                    "type": "string",
+                                    "enum": [
+                                      "draft",
+                                      "submitted",
+                                      "reopened"
+                                    ]
+                                  },
+                                  "required": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [
+                                  "submissionId",
+                                  "formId",
+                                  "formTitle",
+                                  "status",
+                                  "required"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "required": [
+                              "actionId",
+                              "kind",
+                              "outcome",
+                              "reasonCode",
+                              "reason",
+                              "claim",
+                              "lines",
+                              "followUp"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "openedFrom": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "submissionId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "formTitle": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "submissionId",
+                            "formTitle"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "canRetry": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "results",
+                        "openedFrom",
+                        "canRetry"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "nextForms": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "submissionId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "formId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "formTitle": {
+                            "type": "string"
+                          },
+                          "required": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "submissionId",
+                          "formId",
+                          "formTitle",
+                          "required"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "submission",
+                    "version",
+                    "events",
+                    "can",
+                    "asset",
+                    "carriedOver",
+                    "formActions",
+                    "nextForms"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
           "201": {
             "description": "The draft, with the version it is bound to.",
             "content": {
@@ -13838,6 +14549,16 @@
                         "updatedAt": {
                           "type": "string"
                         },
+                        "periodStart": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "missingAtClose": {
+                          "nullable": true,
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
                         "answers": {
                           "type": "object",
                           "additionalProperties": {}
@@ -13914,6 +14635,8 @@
                         "amendedAt",
                         "createdAt",
                         "updatedAt",
+                        "periodStart",
+                        "missingAtClose",
                         "answers",
                         "submitLocation"
                       ],
@@ -14388,17 +15111,10 @@
             "description": "No such form, or nothing published to fill."
           },
           "409": {
-            "description": "The job is closed (`work_order_closed`), the form is not one of its forms (`form_not_on_work_order`), the asset is not one of its assets (`asset_not_on_work_order`) or is retired (`asset_retired`), or the plan’s submissions for the month are used up (`submission_limit_reached`)."
+            "description": "This month’s sheet of a monthly form was already sent (`monthly_sheet_sent`), the job is closed (`work_order_closed`), the form is not one of its forms (`form_not_on_work_order`), the asset is not one of its assets (`asset_not_on_work_order`) or is retired (`asset_retired`), or the plan’s submissions for the month are used up (`submission_limit_reached`)."
           },
           "422": {
-            "description": "The request failed validation.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "description": "A monthly form named with a job or an asset (`form_monthly`)."
           },
           "429": {
             "description": "Rate limit exceeded.",
@@ -14442,7 +15158,7 @@
       "get": {
         "operationId": "listSubmissions",
         "summary": "Find submissions",
-        "description": "Newest first, a page at a time. Without `status`, lists submitted and reopened submissions; `status=draft` lists the caller’s own drafts. People without `submission.read_all` see only their own.",
+        "description": "Newest first, a page at a time. Without `status`, lists submitted and reopened submissions; `status=draft` lists the caller’s own drafts; `openMonths=true` lists monthly sheets still open (P49), everyone’s for people with `submission.read_all`. People without `submission.read_all` see only their own.",
         "tags": [
           "submissions"
         ],
@@ -14529,6 +15245,18 @@
               "type": "string",
               "format": "uuid",
               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "openMonths",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
             }
           },
           {
@@ -14703,6 +15431,16 @@
                           },
                           "updatedAt": {
                             "type": "string"
+                          },
+                          "periodStart": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "missingAtClose": {
+                            "nullable": true,
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
                           }
                         },
                         "required": [
@@ -14719,7 +15457,9 @@
                           "submittedAt",
                           "amendedAt",
                           "createdAt",
-                          "updatedAt"
+                          "updatedAt",
+                          "periodStart",
+                          "missingAtClose"
                         ],
                         "additionalProperties": false
                       }
@@ -14898,6 +15638,18 @@
               "type": "string",
               "format": "uuid",
               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "openMonths",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
             }
           },
           {
@@ -15153,6 +15905,16 @@
                         "updatedAt": {
                           "type": "string"
                         },
+                        "periodStart": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "missingAtClose": {
+                          "nullable": true,
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
                         "answers": {
                           "type": "object",
                           "additionalProperties": {}
@@ -15229,6 +15991,8 @@
                         "amendedAt",
                         "createdAt",
                         "updatedAt",
+                        "periodStart",
+                        "missingAtClose",
                         "answers",
                         "submitLocation"
                       ],
@@ -15908,6 +16672,16 @@
                     },
                     "updatedAt": {
                       "type": "string"
+                    },
+                    "periodStart": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "missingAtClose": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [
@@ -15924,7 +16698,9 @@
                     "submittedAt",
                     "amendedAt",
                     "createdAt",
-                    "updatedAt"
+                    "updatedAt",
+                    "periodStart",
+                    "missingAtClose"
                   ],
                   "additionalProperties": false
                 }
@@ -16175,6 +16951,16 @@
                         "updatedAt": {
                           "type": "string"
                         },
+                        "periodStart": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "missingAtClose": {
+                          "nullable": true,
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
                         "answers": {
                           "type": "object",
                           "additionalProperties": {}
@@ -16251,6 +17037,8 @@
                         "amendedAt",
                         "createdAt",
                         "updatedAt",
+                        "periodStart",
+                        "missingAtClose",
                         "answers",
                         "submitLocation"
                       ],
@@ -16931,6 +17719,16 @@
                         "updatedAt": {
                           "type": "string"
                         },
+                        "periodStart": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "missingAtClose": {
+                          "nullable": true,
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
                         "answers": {
                           "type": "object",
                           "additionalProperties": {}
@@ -17007,6 +17805,8 @@
                         "amendedAt",
                         "createdAt",
                         "updatedAt",
+                        "periodStart",
+                        "missingAtClose",
                         "answers",
                         "submitLocation"
                       ],
@@ -17678,6 +18478,16 @@
                         "updatedAt": {
                           "type": "string"
                         },
+                        "periodStart": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "missingAtClose": {
+                          "nullable": true,
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
                         "answers": {
                           "type": "object",
                           "additionalProperties": {}
@@ -17754,6 +18564,8 @@
                         "amendedAt",
                         "createdAt",
                         "updatedAt",
+                        "periodStart",
+                        "missingAtClose",
                         "answers",
                         "submitLocation"
                       ],
@@ -133844,6 +134656,16 @@
                         "updatedAt": {
                           "type": "string"
                         },
+                        "periodStart": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "missingAtClose": {
+                          "nullable": true,
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
                         "answers": {
                           "type": "object",
                           "additionalProperties": {}
@@ -133920,6 +134742,8 @@
                         "amendedAt",
                         "createdAt",
                         "updatedAt",
+                        "periodStart",
+                        "missingAtClose",
                         "answers",
                         "submitLocation"
                       ],
@@ -173708,7 +174532,7 @@
             "description": "No such work order."
           },
           "422": {
-            "description": "No such form, or nothing published to fill."
+            "description": "No such form, nothing published to fill, or a monthly form (`form_monthly`)."
           },
           "429": {
             "description": "Rate limit exceeded.",
@@ -194079,6 +194903,13 @@
                               "signatureRequired": {
                                 "type": "boolean"
                               },
+                              "period": {
+                                "nullable": true,
+                                "type": "string",
+                                "enum": [
+                                  "month"
+                                ]
+                              },
                               "requiredByJobTypeIds": {
                                 "type": "array",
                                 "items": {
@@ -194109,6 +194940,7 @@
                               "title",
                               "fillRoles",
                               "signatureRequired",
+                              "period",
                               "requiredByJobTypeIds",
                               "clonedFromFormId",
                               "sourceTemplateKey",
@@ -194371,6 +195203,12 @@
                             "type": "string",
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "periodStart": {
+                            "nullable": true,
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                           }
                         },
                         "required": [
@@ -194384,7 +195222,8 @@
                           "submittedBy",
                           "submittedAt",
                           "updatedAt",
-                          "openedFrom"
+                          "openedFrom",
+                          "periodStart"
                         ],
                         "additionalProperties": false
                       }
@@ -196496,6 +197335,19 @@
                         "kmRate"
                       ],
                       "additionalProperties": false
+                    },
+                    "timezone": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "monthlyFormIds": {
+                      "nullable": true,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      }
                     }
                   },
                   "required": [
@@ -196514,7 +197366,9 @@
                     "assets",
                     "myQualifications",
                     "expenseCategories",
-                    "companyValues"
+                    "companyValues",
+                    "timezone",
+                    "monthlyFormIds"
                   ],
                   "additionalProperties": false
                 }
@@ -197034,6 +197888,11 @@
                                     "fromSubmissionId",
                                     "fields"
                                   ]
+                                },
+                                "periodStart": {
+                                  "type": "string",
+                                  "format": "date",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                                 }
                               },
                               "required": [

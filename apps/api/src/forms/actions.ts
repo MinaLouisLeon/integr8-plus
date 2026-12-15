@@ -21,6 +21,7 @@ import {
   type PlannedAction,
 } from '@integr8/form-engine';
 import { isFeatureEnabled } from '../http/features.js';
+import { sheetFor } from './sheets.js';
 
 /**
  * Form actions (P40): what a submit does beyond saving the answers. Called in
@@ -448,6 +449,27 @@ async function openFollowUp(
     target?.archivedAt !== null ? undefined : await tx.forms.findLatestPublished(target.id);
   if (target === undefined || version === undefined) {
     return fail('form_unavailable', 'The next form is archived or has nothing published to fill.');
+  }
+  if (target.period === 'month') {
+    // A monthly form is opened as the person's sheet for this month, made if
+    // needed, never as a second filling (P49 D4). Several forms may lead to it.
+    const { sheet } = await sheetFor(tx, tx.tenantId, target, version, submission.submittedBy);
+    if (sheet.status !== 'draft') {
+      return fail('monthly_sheet_sent', 'This month’s sheet of the next form is already sent.');
+    }
+    const link = await tx.formActions.createLink({
+      fromSubmissionId: submission.id,
+      toSubmissionId: sheet.id,
+      formActionId: action.id,
+      required: action.required,
+    });
+    nextForms.push({
+      submissionId: sheet.id,
+      formId: target.id,
+      formTitle: target.title,
+      required: action.required,
+    });
+    return { linkId: link.id };
   }
   if (submission.workOrderId !== null) {
     const job = await tx.workOrders.find(submission.workOrderId);

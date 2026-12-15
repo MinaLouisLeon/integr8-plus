@@ -180,7 +180,15 @@ export const apiErrorsEn = {
   expense_month_not_closed: 'This month is not closed, so there is nothing to reopen.',
   expense_month_waiting:
     'Some claims in this month are still waiting for a decision. Approve or reject them before closing the month.',
+  form_monthly:
+    'A monthly form is filled on its own, not for a job or an asset. Open it from Fill.',
+  form_period_frozen:
+    'This form has been filled, so how often it is filled can no longer change. Copy it to make a monthly one.',
+  form_period_on_jobs:
+    'A monthly form is never one of a job’s forms. Take it off the job types and jobs first, or choose another form.',
+  monthly_sheet_sent: 'This month’s sheet is already sent. A new one starts next month.',
   not_a_twin: 'This company is not a test twin, so it has no setup to send back.',
+  sheet_id_mismatch: 'This monthly sheet clashed with the one on the server. Sync again to get it.',
   twin_source_gone: 'The company this test twin was made from no longer exists.',
   website_url_local_only:
     'Only a test company may use a website on this computer (localhost). Use the company’s https address.',
