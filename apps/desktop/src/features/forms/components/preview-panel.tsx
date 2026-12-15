@@ -12,8 +12,10 @@ import {
 import { localNow } from '@integr8/form-input';
 import { SectionProblem } from '@integr8/form-renderer-dom';
 import { apiErrorMessage, useTranslation } from '@integr8/i18n';
+import { useQuery } from '@tanstack/react-query';
 import { useId, useMemo, useState } from 'react';
 import { Button } from '~/components/ui';
+import { session } from '~/lib/session';
 import { type TestSubmission, testSubmission } from '../api';
 import { say } from '../model/text';
 import { nameOf } from './canvas';
@@ -59,10 +61,20 @@ export function PreviewPanel({
   const [olderApp, setOlderApp] = useState(false);
   const olderAppHint = useId();
   // `now` is the clock, read again at every change, as the phone and the web read it.
+  // The company's rate per kilometre, as a filled form will read it.
+  const settings = useQuery({
+    queryKey: ['settings'],
+    queryFn: async () => (await session().client.GET('/v1/settings')).data,
+  });
+  const kmRate = settings.data?.kmRate ?? null;
   const context = useMemo(
-    () => ({ today, now: localNow() }),
+    () => ({
+      today,
+      now: localNow(),
+      companyValues: kmRate === null ? {} : { km_rate: kmRate },
+    }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `state` is what refreshes the clock
-    [today, state],
+    [today, kmRate, state],
   );
   const newerFormat = requiredSchemaVersion(form.definition) > 1;
   const view = useMemo(() => viewForm(form, state, context), [form, state, context]);

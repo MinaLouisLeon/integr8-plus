@@ -31,6 +31,7 @@ time and number calculations with brackets.
 | `yes_no`                     | `yes` · `no` · `not_applicable`                           | `allowNotApplicable`                                    |
 | `signature`, `photo`, `file` | file references                                           | `minFiles`, `maxFiles`, `maxFileBytes`, `acceptedTypes` |
 | `gps`                        | `{ latitude, longitude, accuracyMeters }` as decimal text | `maxAccuracyMeters`                                     |
+| `job`, `customer`            | `{ id, label }`: one of the company's records (version 2) | —                                                       |
 
 Every field also takes `label` and `help` (English and Arabic), `required`,
 `readOnly`, `visibleWhen`, `requiredWhen` and `rules` (custom checks with the
@@ -134,7 +135,8 @@ draft ──submit──▶ submitted ──reopen (reason)──▶ reopened �
 
 A form version may carry **actions** (`form_versions.actions`, beside the
 definition, so phones never read them): **expense claims** made from answers,
-and **another form opened** for the same job.
+**expense lines** made from the entries of a repeating section, and **another
+form opened** for the same job.
 
 ```json
 [
@@ -164,7 +166,13 @@ and **another form opened** for the same job.
 - `when` is the engine's expression on the submitted answers; unknown does not
   hold. `amount` names a top-level number or calculation, rounded to piastres;
   nothing, zero or less makes no claim. `category` is matched by name, ignoring
-  case, so a form travels between companies. At most 10 actions.
+  case, so a form travels between companies. When the company has no category
+  of that name (a form imported or copied in), the builder's Changes tab and
+  publish dialog list it under "What the form does on submit" with **Create**
+  (adds the category) or **Use this one** (the claim names a category the
+  company has): the owner's decision 4 (2026-12-14),
+  `apps/desktop/src/features/forms/components/action-issues.tsx`. At most 10
+  actions.
 - Schema, form-only checks and the plan of a submit are in `@integr8/form-engine`
   (`actions.ts`); the company's checks (category exists, next form published, HR
   on) in `apps/api/src/forms/action-checks.ts`.
@@ -175,16 +183,100 @@ and **another form opened** for the same job.
 /v1/submissions/{id}/actions/retry`) runs failed ones again.
 - Claims wait for approval; the approver may set `approvedAmount` and a note.
   A follow-up form is a draft linked in `submission_links`, added to the job's
-  forms, so a required one blocks completing the job.
+  forms as optional: a required one is listed as one to fill (a reminder) and
+  never blocks completing the job (the owner's decision, 2026-12-14).
 - Routes: `PUT /v1/forms/{id}/draft/actions` (staff), `POST
 /v1/forms/{id}/draft/check` (`actionIssues`), publish (422 `invalid_actions`,
   `form_action_needs_module`), submit (answers `formActions` and `nextForms`),
   `GET /v1/expenses/{id}/submission` for claim deciders.
 
-**Not built yet:** the builder's Actions tab and the other screens, the phone's
-next-form button, Forms for AI support, actions in `.integr8form` files, and
-the demo seeder's trip form. The owner's decisions on how actions behave are
-still open ([plan](../../plan/README.md)).
+### Expense lines (the daily expense form)
+
+An `expense_lines` action makes one claim for **each entry** of a repeating
+section, so a person fills one form a day with as many expenses as they had.
+The form decides the types of expense; nothing about them is built in.
+
+```json
+{
+  "id": "lines",
+  "kind": "expense_lines",
+  "section": "expenses",
+  "type": { "field": "type" },
+  "amount": { "fields": ["amount", "mileage_amount"] },
+  "date": { "field": "spent_on" },
+  "receipts": { "field": "receipt" },
+  "note": { "field": "note" },
+  "description": { "en": "{{line.type}}: {{line.note}}" }
+}
+```
+
+- `type` is a dropdown or radio question in the section; each option's English
+  label is the **expense category**. Publishing the form makes any category the
+  company lacks (matched by name, ignoring case), when HR is on.
+- `amount` lists up to 5 number questions; the first one answered is the line's
+  amount. A typed amount and a kilometres × rate calculation, each shown only
+  for its type (`visibleWhen`), are both covered this way. The rate is the
+  company's own, kept in Company settings (`km_rate`, 0027) and read by the
+  calculation as `{ "kind": "company_value", "name": "km_rate" }` (`km_rate` in
+  the builder's formula; schema version 2), never written into the form. Filling
+  and submitting pass the company's current rate (the phone the one it last
+  pulled); a submission read back later keeps the amount stored with it, so a
+  new rate changes no earlier claim. Without a rate the amount has no value.
+- `date` (else the day submitted), `receipts` (photo or file question; its
+  files are attached to the claim) and `note` are optional. "Receipt required
+  for this type" is the receipts question's own `requiredWhen`, so every app
+  enforces it while filling. `{{line.type}}` and `{{line.note}}` fill the
+  description. An entry without a type or a positive amount is skipped.
+- `job` and `customer` (optional) name a `job` or `customer` question in the
+  section: what the line was spent for. A job picked for a line wins over the
+  job the form was filled on and brings its customer, unless a customer was
+  picked too; a record that is not the company's is left off. The desktop
+  searches the company's lists through the API; the phone, offline, offers only
+  the jobs and customers it holds.
+- Without them a line becomes a claim with the form's job and its customer, if any. Its
+  `client_action_id` is a UUID v5 of submission + action + entry, so a resent
+  submit makes it once. A line in a **closed month** fails with
+  `expense_month_closed` and leaves the submission saved.
+- The submission's `formActions.results[].lines` lists each entry's current
+  claim. The claimant changes a waiting line with `POST
+/v1/expenses/{id}/revise`: the old claim is withdrawn, the new one names it
+  (`replacesClaimId`) and keeps its receipts.
+- Reviewers (`expense.approve`) approve or reject several at once with `POST
+/v1/expenses/approve` and `POST /v1/expenses/reject` (all or none, 409
+  `claims_not_approved`); one claim is still corrected with the single approve.
+  They close each
+  month: `GET /v1/expenses/months?year=`, `GET /v1/expenses/months/{month}`,
+  `POST …/close` (409 `expense_month_waiting` while any claim waits; keeps the
+  Excel file), `POST …/reopen` (with a reason), `GET …/export` (a draft any
+  time) and `GET …/exports/{id}` (a kept file). The workbook has a Summary sheet
+  (by person and by type) and a Lines sheet, in the company's language.
+
+**On the desktop:** the form builder's **Actions** tab (staff) edits all three
+kinds — single expense claims (category by name, an amount outside repeating
+sections, a description), next forms (another form of the company, and whether to
+remind) and expense lines — checked with `checkFormActions` before it is saved
+(`PUT /v1/forms/{id}/draft/actions`). A condition (`when`) is written with the AI
+tools and kept as it is;
+reviewers work month by month (HR → Claims → Months), and a claim's page offers
+Change while it waits and Approve a different amount.
+
+**In files and Forms for AI:** a `.integr8form` file carries the form's
+`expense_claim` and `expense_lines` actions (package format 2,
+[package-format.md](./package-format.md)); Forms for AI checks and saves them
+(`actions` on `check_form`, `check_package`, `save_package`), explains them in
+its guide's `actions` section and has the `daily_expenses` example.
+
+**On the phone:** a form whose version opens next forms stays open once sent
+and lists them under **Next forms** as soon as a sync brings them (the server
+makes the drafts; the pull's submissions carry `openedFrom`, and the phone keeps
+each version's next form ids, phone schema version 12). Tapping one opens it to
+fill. With no signal it says the next form will appear after a sync.
+
+**Help:** the expense reviewers' article `expense_review` (HR → Claims → Months).
+
+**Not built yet:** the desktop screens that show a submission's actions and next
+forms, editing conditions in the builder, and the demo seeder's trip form
+([plan](../../plan/README.md)).
 
 ## Adding a field type
 

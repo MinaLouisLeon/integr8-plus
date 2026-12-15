@@ -36,6 +36,8 @@ const submissionSyncSchema = z.object({
   submittedBy: z.object({ id: z.uuid(), name: z.string() }),
   submittedAt: z.string().nullable(),
   updatedAt: z.string(),
+  /** The submission whose form action opened this one as a next form (P40); null otherwise. */
+  openedFrom: z.uuid().nullable(),
 });
 
 export const pullRoute = defineRoute({
@@ -112,6 +114,12 @@ export const pullRoute = defineRoute({
          * on later pages, and when expenses are not open to the caller (ADR-0012).
          */
         expenseCategories: z.array(z.object({ id: z.uuid(), name: z.string() })).nullable(),
+        /**
+         * What a form's calculations read from the company, on the first page
+         * only; null on later pages. `kmRate` is the rate per kilometre as
+         * decimal text, or null while the company has not set one (0027).
+         */
+        companyValues: z.object({ kmRate: z.string().nullable() }).nullable(),
       }),
     },
     422: { description: 'A cursor or page token the server did not issue.' },

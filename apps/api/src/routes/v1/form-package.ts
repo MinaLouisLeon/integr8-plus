@@ -183,6 +183,11 @@ export const exportFormRoute = defineRoute({
       bytes = packFormPackage({
         createdBy: { app: EXPORTING_APP, version: VERSION },
         definition: read.version.definition,
+        // Expense claims and lines travel (format 2); a follow-up form names
+        // a form in this company only, so it is left behind.
+        actions: read.version.actions.filter(
+          (action) => (action as { kind?: unknown }).kind !== 'open_form',
+        ),
         source: query.source,
         versionNumber: read.version.versionNumber,
         settings: {
@@ -337,6 +342,7 @@ export const importFormRoute = defineRoute({
         await tx.forms.createDraft({
           formId: form.id,
           definition: withRequiredSchemaVersion(unpacked.form),
+          actions: unpacked.actions,
           createdBy: principal.userId,
         });
         const brought = await bringTemplatesIn({

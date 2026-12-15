@@ -34,7 +34,7 @@ export interface ReportableField {
  *
  * Not reportable: long text, which is prose that full-text search covers and a
  * column filter does not; and signatures, photos, files and locations, which are
- * evidence to look at, not values to compare.
+ * evidence to look at, not values to compare; nor a picked job or customer.
  */
 export const REPORTABLE_TYPES: Readonly<Record<FieldType, ReportableType | null>> = Object.freeze({
   text: 'text',
@@ -55,6 +55,9 @@ export const REPORTABLE_TYPES: Readonly<Record<FieldType, ReportableType | null>
   photo: null,
   file: null,
   gps: null,
+  // A picked record's id; its name can change, so neither is a value to filter on here.
+  job: null,
+  customer: null,
 });
 
 /** Every field whose answers can be filtered on, in reading order. */

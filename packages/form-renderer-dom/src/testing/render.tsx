@@ -3,6 +3,7 @@ import {
   compileDefinition,
   type CompiledForm,
   type FormDefinition,
+  requiredSchemaVersion,
 } from '@integr8/form-engine';
 import { createI18n, I18nextProvider } from '@integr8/i18n';
 import { render, type RenderResult } from '@testing-library/react';
@@ -10,6 +11,7 @@ import axe from 'axe-core';
 import type { ReactElement } from 'react';
 import { vi } from 'vitest';
 import type { MediaAdapter } from '../media.js';
+import type { RecordAdapter } from '../records.js';
 
 export function compile(definition: FormDefinition): CompiledForm {
   const result = compileDefinition(definition);
@@ -20,14 +22,32 @@ export function compile(definition: FormDefinition): CompiledForm {
 }
 
 export function formOf(pages: Field[][], title = 'Test form'): CompiledForm {
-  return compile({
+  const definition: FormDefinition = {
     schemaVersion: 1,
     title: { en: title },
     pages: pages.map((fields, index) => ({
       id: `page_${String(index + 1)}`,
       sections: [{ id: `section_${String(index + 1)}`, fields }],
     })),
-  });
+  };
+  return compile({ ...definition, schemaVersion: requiredSchemaVersion(definition) });
+}
+
+/** Jobs and customers from memory: every record whose name has the text typed. */
+export const MEMORY_RECORDS = {
+  job: [{ id: '00000000-0000-4000-8000-0000000000a1', label: 'WO-000101 · Chiller service' }],
+  customer: [{ id: '00000000-0000-4000-8000-0000000000c1', label: 'Nile Towers' }],
+};
+
+export function memoryRecords(): RecordAdapter {
+  return {
+    search: (kind, text) =>
+      Promise.resolve(
+        MEMORY_RECORDS[kind].filter((record) =>
+          record.label.toLowerCase().includes(text.toLowerCase()),
+        ),
+      ),
+  };
 }
 
 export function renderWithI18n(element: ReactElement): RenderResult {

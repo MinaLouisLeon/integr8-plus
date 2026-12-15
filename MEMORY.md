@@ -26,7 +26,7 @@ the end of any piece of work that changes one of them, and date each section.
   `apps/api/src/app-info.ts` has a copy a test keeps equal. A version bump must also change
   every place listed under "Places that state the version".
 - **Migrations (2.0.0):** a new baseline, **0001_foundation … 0019_assistant**, one per module (P41),
-  then **0020_desktop_only** (P42, unreleased, branch `ccr-982c2137-h4as2m`), **0021_test_company_localhost** (P43, unreleased, branch `ccr-3cd2290c-d9znqu`), **0022_definer_functions_closed** (SEC-002, branch `ccr-87dc93be-pye3tx`), **0023_phone_stores** (P45, unreleased, branch `feat/remove-marketing-pages`) and **0024_setup_phase** (P46, branch `feat/setup-phase`); the next one is **0025**. A 1.x database is refused (`before-baseline`) and is created again (setup guide
+  then **0020_desktop_only** (P42, unreleased, branch `ccr-982c2137-h4as2m`), **0021_test_company_localhost** (P43, unreleased, branch `ccr-3cd2290c-d9znqu`), **0022_definer_functions_closed** (SEC-002, branch `ccr-87dc93be-pye3tx`), **0023_phone_stores** (P45, unreleased, branch `feat/remove-marketing-pages`), **0024_setup_phase** (P46, branch `feat/setup-phase`), **0025_expense_lines** (the daily expense form) and **0026_plans** (plans staff make) and **0027_km_rate** (the company's rate per kilometre), all unreleased on branch `claude/busy-pascal-zwjt7k`; the next one is **0028**. A 1.x database is refused (`before-baseline`) and is created again (setup guide
   Stage 11 part AJ). **Before 2.0.0** (history): `packages/db/migrations` reached **0079** (0079 `form_actions`, P40, unreleased,
   branch `ccr-916cc1b1-6sp5my`; 0078 `accountant_role`, unreleased, merged into `dev` in PR #188; 0077 `test_companies`, P38, unreleased, branch
   `ccr-56fb45d1-5mq6bt`). Before that it reached **0076** (0075 merged into `dev`, released
@@ -597,6 +597,102 @@ the end of any piece of work that changes one of them, and date each section.
   typechecks, lint, `guide:check`. Not run: migration 0024 on a database, the integration suites
   (a non-test company onboarded through the route now starts in setup, so an integration test that
   onboards and then invites may need publishing first), a click-through of the Setup panel.
+- **A fresh plan, and the daily expense form's server side (2026-12-14, branch
+  `claude/busy-pascal-zwjt7k`, uncommitted after the plan commit; migration 0025), as the owner
+  chose it:** the old phases were too long to follow, so `plan/NEW-PLAN.md` holds only what was
+  discussed: Part 1, subscription plans staff create, rename and delete when never used (not
+  built); Part 2, a daily expense form. Built for Part 2: the `expense_lines` form action
+  (`@integr8/form-engine` `actions.ts`) makes one claim per entry of a repeating section (type
+  from a dropdown whose English labels become categories at publish; first answered of up to 5
+  amount questions; optional date, receipts, note; receipt-required is the field's own
+  `requiredWhen`); claims gain `form_entry_id`, `customer_id` and `replaces_claim_id`;
+  `POST /v1/expenses/{id}/revise` (change a waiting line), `POST /v1/expenses/approve` and
+  `/reject` (several, all or none); `expense_months` close/reopen with an advisory lock and a
+  trigger refusing claims in a closed month; `expense_month_exports` keeps the Excel file
+  (`apps/api/src/expenses/workbook.ts` writes OOXML with form-package's `writeZip`, returned as
+  base64 JSON). Run: unit tests, db and API integration suites on a local Postgres 16. Committed
+  as 15d55bf. **Step 2, desktop (same day, uncommitted):** `ExpenseMonthsScreen` /
+  `ExpenseMonthScreen` in operations-dom (`/hr/claims/months[/:month]`: approve or reject many,
+  close, reopen, draft and kept Excel files), Change and "approve a different amount" on the claim
+  page, and the builder's **Actions** tab (`apps/desktop/src/features/forms/components/actions-panel.tsx`,
+  expense lines only, others kept). Run: unit tests, typechecks, lint; not run: a real Tauri
+  click-through. Committed as a5b4b7f. **Part 1, plans (same day, uncommitted; migration 0026):**
+  `plan_allowances` is the list of plans (names in English/Arabic, `built_in`, `first_used_at`
+  set by a trigger and never cleared); the `*_plan_known` checks became foreign keys (AI policy
+  cascades); `TENANT_PLANS` is now `BUILT_IN_PLANS` and `TenantPlan` is a string
+  (`PLAN_KEY_PATTERN`); `POST`/`DELETE /v1/platform/plans`, rename via `PATCH`; 422
+  `unknown_plan` on onboarding and plan change; transfer import marks the plan used and refuses a
+  missing one. Staff app: Plans page add/rename/delete, `PlanSelect`/`usePlanNameOf`
+  (`features/platform/plan-list.tsx`). Committed as 63f7776. **Part 2 step 3 (same day,
+  uncommitted):** `.integr8form` **package format 2** carries a form's actions in `form.json`
+  (`FORM_PACKAGE_ACTIONS_VERSION`; written as 1 without actions; `open_form` never travels;
+  the library refuses actions, 422 `library_template_has_actions`); Forms for AI's
+  `check_form`/`check_package`/`save_package` take `actions`, its guide has an `actions`
+  section and the `daily_expenses` example; the phone's My expenses shows a line's form and
+  approved amount and opens `app/expenses/[id].tsx` to change a waiting claim (online, `revise`);
+  demo section `daily-expenses` (after `hr`) makes the form, a closed last month and waiting
+  lines. Not run: the phone on a real device.
+- **A job or customer per expense line (2026-12-14, branch `claude/busy-pascal-zwjt7k`,
+  uncommitted when written), as the owner chose it ("optional", and built with the form
+  builder per company, not into the app):** two new question types, `job` and `customer`
+  (answer `{ id, label }`, opaque in rules, schema version 2, never prefilled), and the
+  `expense_lines` action's optional `job` / `customer` settings. A picked job wins over the
+  form's job and brings its customer unless a customer was picked too; a record not the
+  company's is left off. Desktop fill searches `GET /v1/work-orders` and `/v1/customers`
+  (`apiRecordAdapter`, `RecordsProvider` in form-renderer-dom); the phone offers only what it
+  holds (`pickableRecords` in `@integr8/offline`); PDFs print the label. Builder Actions tab,
+  preview, Forms for AI guide (20 question types) and docs updated. Run: unit tests, typechecks,
+  the expense-lines integration suite on a local Postgres 16; not run: a real phone or Tauri.
+- **The company's rate per kilometre (2026-12-14, branch `claude/busy-pascal-zwjt7k`,
+  uncommitted when written; migration 0027), the owner's P40 decision 2:**
+  `tenant_settings.km_rate` (above zero or null), `kmRate` on `GET`/`PATCH /v1/settings`
+  (the owner's, like the working hours; Company settings → Expenses on the desktop) and on
+  the first page of `/v1/sync/pull` (`companyValues`, kept in the phone's `meta`). A form
+  reads it with the expression `{ kind: 'company_value', name: 'km_rate' }` (schema version
+  2; `km_rate` in the builder's formula). Filling and submitting pass the company's values
+  (`EvaluationContext.companyValues`); left out, the engine reads a calculation that uses one
+  back from the stored answer, so answer views, PDFs and actions keep the amount it was
+  submitted with. Test twins copy it; the demo company sets 2.50 and its form reads it.
+  0025's down step now drops expense-lines outcomes first (it failed with data). Run: unit
+  tests, the db (511) and API expense-lines, settings, sync, forms, submissions and twin
+  integration suites, the demo seeder; not run: a real phone or Tauri.
+- **The owner's open decisions closed (2026-12-14, `plan/README.md`):** P40: claims wait;
+  **the km rate moves to company settings**; **a required follow-up is a reminder only** (no
+  longer blocks completing a job); categories matched by name with a create-or-choose step;
+  corrections on every claim; a failed claim never refuses the form. P44: the chart of accounts
+  copied **if staff choose it at copy time**; a made-up person per company role too; twins of
+  twins allowed; the company's log names "Integr8 staff"; **the whole setup can be sent back**.
+  P45: no mailbox for the store reviewer. The accountant role gains **`ledger.unlock`**. All of
+  them were built the same day (entry below).
+- **The rest of the owner's decisions built (2026-12-14, branch `claude/busy-pascal-zwjt7k`,
+  uncommitted when written; no migration):** the accountant role holds `ledger.unlock`
+  (unlock a month, reopen a year, allow self-approval). A required follow-up form joins the
+  job's forms as optional: listed to fill, never `completion_blocked`. Test twins:
+  `chartOfAccounts` copies the ledger's chart and settings (no journals; categories keep their
+  accounts); one made-up person per company role too (`companyRole` in the answer); **Send the
+  setup back** on the twin's page (`apps/api/src/platform/test-twin-send-back.ts`, `GET` preview
+  and `POST` with a reason, `…/test-twin/send-back`; the source is read from the twin's own
+  `tenant.test_twin_filled` audit line, 409 `not_a_twin`): adds and updates, never removes;
+  forms by title as drafts, job types by code, roles by name, never currency, website or
+  e-invoicing. The builder's Changes tab and publish dialog now list action problems and offer
+  **Create** / **Use this one** for a claim category the company lacks
+  (`action-issues.tsx`). Also fixed: the test-twin and setup panels' strings used `{name}`
+  instead of i18next's `{{name}}` and showed the placeholders. Run: unit tests, the ledger,
+  form-actions and test-twin integration suites on a local Postgres 16; not run: a Tauri
+  click-through.
+- **The last pieces of the daily expense form and P40 (2026-12-14, branch
+  `claude/busy-pascal-zwjt7k`, uncommitted when written; no migration), as the owner
+  asked ("start them but don't create any demo company for now"):** a help article
+  for expense reviewers (`expense_review`, HR → Claims → Months; the plan's "short page
+  for reviewers" means them, not store reviewers). The builder's Actions tab edits
+  single expense claims and next forms too (`claim-actions.tsx`); conditions stay
+  AI-written and are kept. The phone's next forms: the pull's submissions carry
+  `openedFrom` (additive), phone schema **version 12** keeps `next_form_ids` and
+  `opened_from` and pulls everything once; a sent form that opens next forms stays
+  open and lists them. No "Update the app" gate: older phones see the draft on the
+  job. Not built: the demo trip form (no demo company for now), the desktop screens for
+  a submission's actions. Run: unit tests, the form-actions and sync integration
+  suites on a local Postgres 16; not run: a real phone or Tauri.
 - **The demo seeder goes through the API**, in-process with Fastify's `inject`, as the
   company's own people (plus a staff impersonation for staff-only setup). Direct inserts
   were rejected: they skip numbering, stock, ledger postings and audit, and produce data

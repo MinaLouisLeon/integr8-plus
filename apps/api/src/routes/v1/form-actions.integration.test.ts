@@ -10,7 +10,7 @@ import { type ApiHarness, type Member, startApi } from '../../testing/api-harnes
  * through either submit path, an approver corrects an amount and the ledger
  * posts what was approved, a claim's decider reads the one submission it came
  * from, a claim that cannot be made leaves the submission saved, and a required
- * follow-up holds the job open.
+ * follow-up is a reminder that never holds the job open.
  */
 
 let api: ApiHarness;
@@ -627,9 +627,22 @@ describe('follow-up forms', () => {
       submissionId: submitted.submission.id,
       formTitle: 'Trip and allowance',
     });
+
+    // The phone learns the same from a pull: the draft names the submission
+    // that opened it, so the phone offers it under that form.
+    const phone = await api.signIn(engineer, 'mobile');
+    const pulled = await api.call(phone, { method: 'GET', url: '/v1/sync/pull' });
+    expect(pulled.statusCode, pulled.body).toBe(200);
+    const { submissions } = json<{ submissions: { id: string; openedFrom: string | null }[] }>(
+      pulled,
+    );
+    expect(submissions.find((item) => item.id === next!.submissionId)?.openedFrom).toBe(
+      submitted.submission.id,
+    );
+    expect(submissions.find((item) => item.id === submitted.submission.id)?.openedFrom).toBeNull();
   });
 
-  it('holds the job open while a required follow-up is a draft', async () => {
+  it('reminds of a required follow-up without holding the job open', async () => {
     const job = await newJob();
     const submitted = await submitOnWeb(await startOn(job), { needs_handover: 'yes' });
     let detail = await ok<WorkOrderDetail>(engineer, 'GET', `/v1/work-orders/${job.workOrder.id}`);
@@ -641,27 +654,14 @@ describe('follow-up forms', () => {
         { to, expectedRevision: detail.workOrder.revision },
       );
     }
-    const blocked = await call(
-      engineer,
-      'POST',
-      `/v1/work-orders/${job.workOrder.id}/transitions`,
-      {
-        to: 'complete',
-        expectedRevision: detail.workOrder.revision,
-      },
-    );
-    expect(blocked.statusCode).toBe(409);
-    expect(code(blocked)).toBe('completion_blocked');
-    expect(json<{ error: { message: string } }>(blocked).error.message).toContain(
-      'submit Handover',
-    );
-
+    // The follow-up is listed as one to fill, and still a draft.
+    expect(submitted.nextForms[0]).toMatchObject({ formTitle: 'Handover', required: true });
     const followUp = await ok<SubmissionDetail>(
       engineer,
       'GET',
       `/v1/submissions/${submitted.nextForms[0]!.submissionId}`,
     );
-    await submitOnWeb(followUp, { note: 'Keys with the porter' });
+    expect(followUp.submission.status).toBe('draft');
     const completed = await call(
       engineer,
       'POST',

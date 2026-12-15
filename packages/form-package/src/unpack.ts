@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import type { FormAction } from '@integr8/form-engine';
 import type { z } from 'zod';
 import {
   checkImage,
@@ -7,6 +8,7 @@ import {
   draftDefinition,
   filePath,
   jsonDepth,
+  packageActions,
   type PackageFile,
   type PackageTemplate,
   readDesign,
@@ -16,6 +18,7 @@ import {
 import { FormPackageError, type FormPackageErrorCode, refuse } from './errors.js';
 import { PACKAGE_IMAGE_EXTENSIONS } from './images.js';
 import {
+  FORM_PACKAGE_ACTIONS_VERSION,
   FORM_PACKAGE_FORMAT,
   FORM_PACKAGE_FORMAT_VERSION,
   FORM_PACKAGE_LIMITS,
@@ -41,6 +44,8 @@ export interface UnpackedFormPackage {
   manifest: FormPackageManifest;
   /** The form definition as the file has it: draft-valid, not necessarily publishable. */
   form: DraftDefinition;
+  /** What the form does when sent (format 2); empty in a version 1 file. */
+  actions: FormAction[];
   settings: FormPackageSettings;
   /** In the manifest's order, each design at the current design version. */
   templates: PackageTemplate[];
@@ -199,8 +204,8 @@ function readManifest(
     );
   }
   const manifest = parsed.data as FormPackageManifest;
-  if (manifest.formatVersion !== FORM_PACKAGE_FORMAT_VERSION) {
-    // Only version 1 exists; there is nothing older to upgrade from yet.
+  if (manifest.formatVersion !== 1 && manifest.formatVersion !== FORM_PACKAGE_FORMAT_VERSION) {
+    // Versions 1 and 2 exist; 2 only adds the form's actions, so 1 needs no upgrade.
     return refuse(
       'package_invalid',
       `Package format ${String(manifest.formatVersion)} does not exist.`,
@@ -362,6 +367,17 @@ export function unpackFormPackage(
     );
   }
   const definition = draftDefinition(formParsed.data.definition);
+  if (
+    formParsed.data.actions !== undefined &&
+    manifest.formatVersion < FORM_PACKAGE_ACTIONS_VERSION
+  ) {
+    refuse(
+      'package_invalid',
+      `form.json carries actions, which package format ${String(manifest.formatVersion)} does not have.`,
+      { entry: 'form.json', path: 'actions' },
+    );
+  }
+  const actions = packageActions(formParsed.data.actions);
   if (definition.schemaVersion !== manifest.form.schemaVersion) {
     refuse(
       'package_invalid',
@@ -447,6 +463,7 @@ export function unpackFormPackage(
   return {
     manifest,
     form: definition,
+    actions,
     settings: {
       fillRoles: [...formParsed.data.settings.fillRoles],
       signatureRequired: formParsed.data.settings.signatureRequired,

@@ -85,7 +85,8 @@ export {
   RECONCILIATION_STATUSES,
   SUBSCRIPTION_STATUSES,
   TENANT_EXPORT_STATUSES,
-  TENANT_PLANS,
+  BUILT_IN_PLANS,
+  PLAN_KEY_PATTERN,
   COMPANY_THEMES,
   companyThemeSchema,
   type CompanyTheme,
@@ -634,6 +635,11 @@ export {
   type SubmissionActionResultInput,
   type SubmissionLink,
 } from './repositories/form-actions.js';
+export {
+  ExpenseMonthsRepository,
+  type ExpenseMonth,
+  type ExpenseMonthExport,
+} from './repositories/expense-months.js';
 export {
   HrExpensesRepository,
   type ExpenseCategory,

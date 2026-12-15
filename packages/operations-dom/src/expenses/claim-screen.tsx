@@ -3,18 +3,20 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useId, useState } from 'react';
 import { type ExpenseClaimDetail, type ExpenseReceipt, keys, useOperations } from '../api.js';
 import { Fact } from '../hr/hr-parts.js';
-import { Amount, AppLink } from '../ledger/ledger-parts.js';
+import { AMOUNT_PATTERN, Amount, AppLink, isAmount } from '../ledger/ledger-parts.js';
 import { BackLink, buttonClass, cardClass, Dialog, Field, inputClass, Loading } from '../ui.js';
 import {
   ClaimStatusBadge,
   errorCode,
   ExpenseFailure,
+  localToday,
   RECEIPT_ACCEPT,
   useExpenseAccess,
+  useExpenseCategories,
   useReceipts,
 } from './expense-parts.js';
 
-type DialogKind = 'withdraw' | 'approve' | 'reject' | 'pay';
+type DialogKind = 'withdraw' | 'revise' | 'approve' | 'reject' | 'pay';
 
 /**
  * One expense claim (ADR-0010): what was spent, by whom and on what, where it
@@ -26,7 +28,7 @@ type DialogKind = 'withdraw' | 'approve' | 'reject' | 'pay';
  */
 export function ExpenseClaimScreen({ claimId }: { claimId: string }) {
   const { t } = useTranslation();
-  const { client, paths, locale } = useOperations();
+  const { client, paths, locale, navigate } = useOperations();
   const queries = useQueryClient();
   const access = useExpenseAccess();
   const [dialog, setDialog] = useState<DialogKind | null>(null);
@@ -84,7 +86,7 @@ export function ExpenseClaimScreen({ claimId }: { claimId: string }) {
             {t('expenses.claim.by', { name: claim.claimant.name })}
           </p>
         </div>
-        {can.withdraw || can.decide || can.pay ? (
+        {can.withdraw || can.revise || can.decide || can.pay ? (
           <div className="flex flex-wrap gap-2">
             {can.decide ? (
               <>
@@ -113,6 +115,15 @@ export function ExpenseClaimScreen({ claimId }: { claimId: string }) {
                 {t('expenses.pay.action')}
               </button>
             ) : null}
+            {can.revise ? (
+              <button
+                type="button"
+                className={buttonClass.secondary}
+                onClick={() => setDialog('revise')}
+              >
+                {t('expenses.revise.action')}
+              </button>
+            ) : null}
             {can.withdraw ? (
               <button
                 type="button"
@@ -125,6 +136,22 @@ export function ExpenseClaimScreen({ claimId }: { claimId: string }) {
           </div>
         ) : null}
       </header>
+
+      {claim.replacedBy === null ? null : (
+        <p role="status" className="text-sm text-content">
+          {t('expenses.revise.replaced', { reference: claim.replacedBy.reference })}{' '}
+          <AppLink to={paths.expenseClaim(claim.replacedBy.id)} ltr>
+            {t('expenses.revise.openReplacement', { reference: claim.replacedBy.reference })}
+          </AppLink>
+        </p>
+      )}
+      {claim.replacesClaimId === null ? null : (
+        <p className="text-sm text-content-muted">
+          <AppLink to={paths.expenseClaim(claim.replacesClaimId)}>
+            {t('expenses.revise.replaces')}
+          </AppLink>
+        </p>
+      )}
 
       {claim.claimant.id === access.userId && claim.status === 'submitted' && !can.decide ? (
         <p className="text-sm text-content-muted">{t('expenses.claim.waitingNote')}</p>
@@ -154,6 +181,34 @@ export function ExpenseClaimScreen({ claimId }: { claimId: string }) {
               </AppLink>
             )}
           </Fact>
+          <Fact label={t('expenses.line.customer')}>
+            {claim.customer === null ? (
+              <span className="text-content-muted">{t('expenses.line.noCustomer')}</span>
+            ) : (
+              <AppLink to={paths.customer(claim.customer.id)}>
+                <span dir="auto">{claim.customer.name}</span>
+              </AppLink>
+            )}
+          </Fact>
+          {claim.submission === null ? null : (
+            <Fact label={t('expenses.line.fromForm')}>
+              <AppLink to={paths.submission(claim.submission.id)}>
+                <span dir="auto">{claim.submission.title}</span>
+              </AppLink>
+            </Fact>
+          )}
+          {claim.approvedAmount === null ? null : (
+            <Fact label={t('expenses.correct.approvedAmount')}>
+              <Amount value={claim.approvedAmount} currency={claim.currency} strong />
+            </Fact>
+          )}
+          {claim.amountNote === null ? null : (
+            <Fact label={t('expenses.correct.amountNote')} wide>
+              <span dir="auto" className="whitespace-pre-line">
+                {claim.amountNote}
+              </span>
+            </Fact>
+          )}
           {claim.settleVia === null ? null : (
             <Fact label={t('expenses.field.settleVia')}>
               {t(`expenses.settleVia.${claim.settleVia}`)}
@@ -178,6 +233,16 @@ export function ExpenseClaimScreen({ claimId }: { claimId: string }) {
 
       {dialog === 'withdraw' ? (
         <WithdrawDialog claim={claim} onClose={() => setDialog(null)} onDone={settle} />
+      ) : null}
+      {dialog === 'revise' ? (
+        <ReviseDialog
+          claim={claim}
+          onClose={() => setDialog(null)}
+          onDone={async (next) => {
+            await settle(next);
+            navigate(paths.expenseClaim(next.id));
+          }}
+        />
       ) : null}
       {dialog === 'approve' ? (
         <ApproveDialog
@@ -486,13 +551,23 @@ function ApproveDialog({
   const { client } = useOperations();
   const reload = useReload(claim.id, onClose);
   const [settleVia, setSettleVia] = useState<'direct' | 'payroll'>('direct');
+  const [correcting, setCorrecting] = useState(false);
+  const [amount, setAmount] = useState(claim.amount);
+  const [note, setNote] = useState('');
+  const [tried, setTried] = useState(false);
   const idPrefix = useId();
+  const amountProblem = correcting && !isAmount(amount) ? t('expenses.form.amountInvalid') : null;
+  const noteProblem = correcting && note.trim() === '' ? t('expenses.correct.noteRequired') : null;
   const approve = useMutation({
     mutationFn: async () =>
       (
         await client.POST('/v1/expenses/{claimId}/approve', {
           params: { path: { claimId: claim.id } },
-          body: { expectedVersion: claim.version, settleVia },
+          body: {
+            expectedVersion: claim.version,
+            settleVia,
+            ...(correcting ? { approvedAmount: amount.trim(), amountNote: note.trim() } : {}),
+          },
         })
       ).data!,
     onSuccess: onDone,
@@ -520,15 +595,69 @@ function ApproveDialog({
       <form
         id="expense-approve"
         className="flex flex-col gap-3"
+        noValidate
         onSubmit={(event) => {
           event.preventDefault();
-          approve.mutate();
+          setTried(true);
+          if (amountProblem === null && noteProblem === null) {
+            approve.mutate();
+          }
         }}
       >
         <p>
           {t('expenses.approve.intro', { name: claim.claimant.name })}{' '}
           <Amount value={claim.amount} currency={claim.currency} strong />
         </p>
+        <label className="flex items-center gap-2 text-sm text-content">
+          <input
+            type="checkbox"
+            checked={correcting}
+            onChange={(event) => setCorrecting(event.target.checked)}
+          />
+          {t('expenses.correct.toggle')}
+        </label>
+        {correcting ? (
+          <>
+            <Field
+              label={t('expenses.correct.amount', { currency: claim.currency })}
+              hint={
+                tried && amountProblem !== null ? amountProblem : t('expenses.correct.amountHint')
+              }
+            >
+              {(id, describedBy) => (
+                <input
+                  id={id}
+                  dir="ltr"
+                  inputMode="decimal"
+                  pattern={AMOUNT_PATTERN}
+                  aria-describedby={describedBy}
+                  aria-invalid={tried && amountProblem !== null}
+                  className={inputClass}
+                  value={amount}
+                  onChange={(event) => setAmount(event.target.value)}
+                />
+              )}
+            </Field>
+            <Field
+              label={t('expenses.correct.note')}
+              hint={tried && noteProblem !== null ? noteProblem : t('expenses.correct.noteHint')}
+            >
+              {(id, describedBy) => (
+                <textarea
+                  id={id}
+                  rows={2}
+                  dir="auto"
+                  maxLength={1000}
+                  aria-describedby={describedBy}
+                  aria-invalid={tried && noteProblem !== null}
+                  className={inputClass}
+                  value={note}
+                  onChange={(event) => setNote(event.target.value)}
+                />
+              )}
+            </Field>
+          </>
+        ) : null}
         {payroll ? (
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-1 text-sm font-medium text-content">
@@ -738,6 +867,172 @@ function PayDialog({
           )}
         </Field>
         {pay.isError ? <DialogFailure error={pay.error} onReload={reload} /> : null}
+      </form>
+    </Dialog>
+  );
+}
+
+/**
+ * Changes one's own waiting claim: the server withdraws it and makes a new
+ * one naming it, so both stay in the history; receipts carry over.
+ */
+function ReviseDialog({
+  claim,
+  onClose,
+  onDone,
+}: {
+  claim: ExpenseClaimDetail;
+  onClose: () => void;
+  onDone: (next: ExpenseClaimDetail) => Promise<void>;
+}) {
+  const { t } = useTranslation();
+  const { client } = useOperations();
+  const reload = useReload(claim.id, onClose);
+  const categories = useExpenseCategories();
+  const [categoryId, setCategoryId] = useState(claim.category.id);
+  const [spentOn, setSpentOn] = useState(claim.spentOn);
+  const [amount, setAmount] = useState(claim.amount);
+  const [description, setDescription] = useState(claim.description);
+  const [tried, setTried] = useState(false);
+  // One key for this change, so sending it again after a lost answer lands once.
+  const [key] = useState(() => crypto.randomUUID());
+  const today = localToday();
+  const problems = {
+    spentOn:
+      spentOn === ''
+        ? t('expenses.form.spentOnRequired')
+        : spentOn > today
+          ? t('expenses.form.spentOnHint')
+          : null,
+    amount: isAmount(amount) ? null : t('expenses.form.amountInvalid'),
+    description: description.trim() === '' ? t('expenses.form.descriptionRequired') : null,
+  };
+  const ok = Object.values(problems).every((problem) => problem === null);
+  const revise = useMutation({
+    mutationFn: async () =>
+      (
+        await client.POST('/v1/expenses/{claimId}/revise', {
+          params: { path: { claimId: claim.id }, header: { 'Idempotency-Key': key } },
+          body: {
+            expectedVersion: claim.version,
+            categoryId,
+            spentOn,
+            amount: amount.trim(),
+            description: description.trim(),
+            workOrderId: claim.workOrder?.id ?? null,
+            customerId: claim.customer?.id ?? null,
+            keepReceipts: true,
+          },
+        })
+      ).data!,
+    onSuccess: onDone,
+  });
+  const hint = (problem: string | null, fallback: string) =>
+    tried && problem !== null ? problem : fallback;
+
+  return (
+    <Dialog
+      title={t('expenses.revise.title', { reference: claim.reference })}
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" className={buttonClass.secondary} onClick={onClose}>
+            {t('expenses.cancel')}
+          </button>
+          <button
+            type="submit"
+            form="expense-revise"
+            className={buttonClass.primary}
+            disabled={revise.isPending}
+          >
+            {revise.isPending ? t('expenses.revise.pending') : t('expenses.revise.submit')}
+          </button>
+        </>
+      }
+    >
+      <form
+        id="expense-revise"
+        className="flex flex-col gap-3"
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          setTried(true);
+          if (ok) {
+            revise.mutate();
+          }
+        }}
+      >
+        <p>{t('expenses.revise.intro')}</p>
+        <Field label={t('expenses.field.category')}>
+          {(id) => (
+            <select
+              id={id}
+              className={inputClass}
+              value={categoryId}
+              onChange={(event) => setCategoryId(event.target.value)}
+            >
+              {(categories.data ?? [claim.category]).map((category) => (
+                <option key={category.id} value={category.id}>
+                  {category.name}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+        <Field
+          label={t('expenses.field.spentOn')}
+          hint={hint(problems.spentOn, t('expenses.form.spentOnHint'))}
+        >
+          {(id, describedBy) => (
+            <input
+              id={id}
+              type="date"
+              max={today}
+              aria-describedby={describedBy}
+              aria-invalid={tried && problems.spentOn !== null}
+              className={inputClass}
+              value={spentOn}
+              onChange={(event) => setSpentOn(event.target.value)}
+            />
+          )}
+        </Field>
+        <Field
+          label={t('expenses.form.amountIn', { currency: claim.currency })}
+          hint={hint(problems.amount, t('expenses.form.amountHint'))}
+        >
+          {(id, describedBy) => (
+            <input
+              id={id}
+              dir="ltr"
+              inputMode="decimal"
+              pattern={AMOUNT_PATTERN}
+              aria-describedby={describedBy}
+              aria-invalid={tried && problems.amount !== null}
+              className={inputClass}
+              value={amount}
+              onChange={(event) => setAmount(event.target.value)}
+            />
+          )}
+        </Field>
+        <Field
+          label={t('expenses.field.description')}
+          hint={hint(problems.description, t('expenses.form.descriptionHint'))}
+        >
+          {(id, describedBy) => (
+            <textarea
+              id={id}
+              rows={3}
+              dir="auto"
+              maxLength={1000}
+              aria-describedby={describedBy}
+              aria-invalid={tried && problems.description !== null}
+              className={inputClass}
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+            />
+          )}
+        </Field>
+        {revise.isError ? <DialogFailure error={revise.error} onReload={reload} /> : null}
       </form>
     </Dialog>
   );

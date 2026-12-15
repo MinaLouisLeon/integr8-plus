@@ -58,8 +58,22 @@ company's phone app is published (`tenant_settings.phone_distribution`,
 `play_track`, `app_store_id`) and `tenant_users.store_reviewer`, one per company,
 left out of the seat count. `0024_setup_phase` (P46) adds `tenants.phase`
 (`setup` | `published`; companies that existed before it start published, test
-companies stay in setup), `published_at` and `setup_open_until`; the next is
-`0025`.
+companies stay in setup), `published_at` and `setup_open_until`.
+`0025_expense_lines` (the daily expense form) gives a claim the form entry it
+came from (`form_entry_id`), a customer and the claim it replaced
+(`replaces_claim_id`, when a waiting line is changed); adds `expense_months`
+(closed and reopened months) and `expense_month_exports` (the Excel file kept
+by each close, frozen); and a trigger refuses a claim made, changed or decided
+in a closed month (`expense_month_closed`). `0026_plans` makes
+`plan_allowances` the list of plans: each row gains a name in English and
+Arabic, `built_in` (the four the product came with) and `first_used_at` (set by
+a trigger the first time a company or subscription takes the plan, never
+cleared); the fixed `*_plan_known` checks become foreign keys to it, a plan's
+assistant policy is deleted with it, and a trigger refuses to delete a built-in
+or used plan. A company transfer marks its plan used and refuses an archive whose
+plan this server lacks. `0027_km_rate` adds `tenant_settings.km_rate`, the
+company's rate per kilometre (above zero, or null), which forms read as
+`company_value` `km_rate`. The next is `0028`.
 
 ### Where the old numbers went
 

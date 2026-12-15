@@ -5,7 +5,7 @@ import {
   type PhoneDistribution,
   PLAY_TRACKS,
   type PlayTrack,
-  TENANT_PLANS,
+  PLAN_KEY_PATTERN,
   type TenantSummary,
   withTenant,
 } from '@integr8/db';
@@ -259,7 +259,7 @@ export const onboardCompanyRoute = defineRoute({
       .max(63)
       .regex(/^[a-z0-9][a-z0-9-]*[a-z0-9]$/u, 'Lower case letters, digits and hyphens'),
     name: z.string().min(1).max(200),
-    plan: z.enum(TENANT_PLANS).default('trial'),
+    plan: z.string().regex(PLAN_KEY_PATTERN).default('trial'),
     /** Null means uncapped. */
     seats: z
       .number()
@@ -317,12 +317,14 @@ export const onboardCompanyRoute = defineRoute({
   responses: {
     201: { description: 'Onboarded.', schema: onboardResponseSchema },
     409: { description: 'That slug is taken.' },
+    422: { description: 'There is no such plan (`unknown_plan`), or another field is refused.' },
   },
   handler: async ({ body }, context) => {
     const platform = getPlatformDataSource();
     if ((await platform.tenants.findBySlug(body.slug)) !== undefined) {
       throw conflict('slug_taken', `A company already uses the slug "${body.slug}"`);
     }
+    await refuseUnknownPlan(body.plan);
     refuseLocalWebsite(body.websiteUrl, body.isTest);
     if (body.tabs !== undefined) {
       // Before anything is made, so a wrong key leaves no half-made company.
@@ -534,9 +536,11 @@ export const setCompanyPlanRoute = defineRoute({
   responses: {
     200: { description: 'Changed.', schema: companySummarySchema },
     404: { description: 'No such company.' },
+    422: { description: 'There is no such plan (`unknown_plan`).' },
   },
   handler: async ({ params, body }, context) => {
     const platform = getPlatformDataSource();
+    await refuseUnknownPlan(body.plan);
     const tenant = await platform.tenants.setPlan(params.tenantId, {
       plan: body.plan,
       seats: body.seats,
@@ -947,3 +951,10 @@ export const platformCompanyRoutes = [
   setCompanyTabsRoute,
   startCompanyAppBuildRoute,
 ];
+
+/** Plans are rows staff make (0026): a key that is not one is refused before anything is written. */
+async function refuseUnknownPlan(plan: string): Promise<void> {
+  if ((await getPlatformDataSource().metering.allowanceFor(plan)) === undefined) {
+    throw unprocessable('unknown_plan', `There is no plan "${plan}"`);
+  }
+}

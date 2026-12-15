@@ -20,6 +20,7 @@ Do not write the form or a PDF template from a description alone. Ask, one step 
 - What is the form for, and who fills it in (an engineer on the phone, the office)?
 - Its title in English and in Arabic.
 - Its pages and sections: suggest a split and ask if it is right.
+- Should submitting it make **expense claims** (a daily expense form, or a trip cost on a job report)? If so, ask which expense types there are (their English names become the company's expense categories), which need a receipt, how mileage is paid (the rate per km is the company's own, set in Company settings, never in the form), and what each claim's description says. See the guide's \`actions\` section and the \`daily_expenses\` example.
 
 ## 2. Every question you will create, one by one (or a few related ones together)
 

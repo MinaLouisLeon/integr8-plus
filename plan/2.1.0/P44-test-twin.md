@@ -43,21 +43,23 @@ painful.
 
 No migration: the twin's source is recorded in the audit logs, not in a column.
 
-## Decisions taken by default (for the owner to confirm)
+## The owner's decisions (answered 2026-12-14)
 
-- [ ] **D1 What is copied.** Setup only, as listed in the docs. Not the chart of
-      accounts (expense categories arrive without their ledger account), not
-      e-invoicing settings, not the website address.
-- [ ] **D2 The made-up people.** One per built-in role, none per company role
-      (company roles are copied but nobody holds them).
-- [ ] **D3 Twins of twins.** Allowed (any company that is not closed), so a
+- [x] **D1 What is copied.** Setup, as listed in the docs, and **staff choose at
+      copy time whether the chart of accounts comes too** (with expense
+      categories linked to it). Never e-invoicing settings or the website
+      address. (Built 2026-12-14: `chartOfAccounts`, the staff app's tick box.)
+- [x] **D2 The made-up people.** One per built-in role **and one per company
+      role**. (Built 2026-12-14.)
+- [x] **D3 Twins of twins.** Allowed (any company that is not closed), so a
       twin can be copied before a risky change.
-- [ ] **D4 The real company's log.** It records that a twin was made, by
+- [x] **D4 The real company's log.** It records that a twin was made, by
       "Integr8 staff", with the reason, so the company's own audit screen shows
       its setup was copied.
-- [ ] **D5 Going back.** Forms only, through the existing **Copy to another
-      company** (arrives as a draft). Job types, roles and settings are changed by
-      hand in the real company. A "send the setup back" step is not built.
+- [x] **D5 Going back.** **The whole setup is sent back** to the real company
+      with a new step (forms still arrive as drafts). (Built 2026-12-14: **Send
+      the setup back** on the twin's page, with a preview first; the routes are
+      under `/v1/platform/companies/{id}/test-twin/send-back`.)
 
 ## Left
 
@@ -67,4 +69,4 @@ No migration: the twin's source is recorded in the audit logs, not in a column.
       MEMORY.md's gotchas describe): make a twin of a real company with forms
       and PDF templates, open it, then from the developer MCP server
       `use_company` the twin, `submit_form` as an engineer, and copy a form back.
-- [ ] Owner's decisions D1–D5.
+- [x] Owner's decisions D1–D5 (2026-12-14).

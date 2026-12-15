@@ -5,6 +5,7 @@ import {
   checkReferences,
   draftDefinition,
   filePath,
+  packageActions,
   type PackageFile,
   type PackageTemplate,
   readDesign,
@@ -14,8 +15,8 @@ import {
 import { FormPackageError, refuse } from './errors.js';
 import { PACKAGE_IMAGE_TYPES, type PackageImageType } from './images.js';
 import {
+  FORM_PACKAGE_ACTIONS_VERSION,
   FORM_PACKAGE_FORMAT,
-  FORM_PACKAGE_FORMAT_VERSION,
   FORM_PACKAGE_LIMITS,
   type FormPackageApp,
   type FormPackageLimits,
@@ -46,6 +47,12 @@ export interface FormPackageInput {
   versionNumber?: number | null;
   /** Defaults: the database's default roles, no signature required. */
   settings?: Partial<FormPackageSettings>;
+  /**
+   * What the form does when sent: expense claims and expense lines (a
+   * follow-up form names a form in one company and is refused). With any, the
+   * file is package format 2.
+   */
+  actions?: readonly unknown[] | undefined;
   /** PDF templates; a version 1 design is upgraded to the current version. */
   templates?: readonly { name: string; design: unknown }[];
   /** The pictures the templates use, under the ids their designs name. */
@@ -92,6 +99,8 @@ export function packFormPackage(input: FormPackageInput): Uint8Array {
     );
   }
 
+  const actions = packageActions(input.actions ?? []);
+
   const templatesIn = input.templates ?? [];
   const filesIn = input.files ?? [];
   if (templatesIn.length > limits.templates || filesIn.length > limits.files) {
@@ -127,7 +136,7 @@ export function packFormPackage(input: FormPackageInput): Uint8Array {
 
   const manifest: FormPackageManifest = {
     format: FORM_PACKAGE_FORMAT,
-    formatVersion: FORM_PACKAGE_FORMAT_VERSION,
+    formatVersion: actions.length === 0 ? 1 : FORM_PACKAGE_ACTIONS_VERSION,
     createdBy: input.createdBy,
     createdAt: (input.createdAt ?? new Date()).toISOString(),
     form: {
@@ -165,7 +174,15 @@ export function packFormPackage(input: FormPackageInput): Uint8Array {
 
   const entries: ZipEntryInput[] = [
     { name: 'manifest.json', data: json(manifest), compress: true },
-    { name: 'form.json', data: json({ definition, settings: settings.data }), compress: true },
+    {
+      name: 'form.json',
+      data: json({
+        definition,
+        settings: settings.data,
+        ...(actions.length === 0 ? {} : { actions }),
+      }),
+      compress: true,
+    },
     ...templates.map((template, index) => ({
       name: templatePath(index),
       data: json({ name: template.name, design: template.design }),

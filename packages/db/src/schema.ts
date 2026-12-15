@@ -141,8 +141,15 @@ export interface TenantsTable {
 export const TENANT_PHASES = ['setup', 'published'] as const;
 export type TenantPhase = (typeof TENANT_PHASES)[number];
 
-export const TENANT_PLANS = ['trial', 'starter', 'standard', 'enterprise'] as const;
-export type TenantPlan = (typeof TENANT_PLANS)[number];
+/**
+ * The four plans the product came with (0026: built in, never deleted). Staff
+ * add more, so a plan is any key in `plan_allowances`, not one of these.
+ */
+export const BUILT_IN_PLANS = ['trial', 'starter', 'standard', 'enterprise'] as const;
+/** A plan's key: lower case, set once when the plan is created (0026). */
+export type TenantPlan = string;
+/** What a plan's key may look like; the database checks the same (0026). */
+export const PLAN_KEY_PATTERN = /^[a-z][a-z0-9_]{1,39}$/;
 
 export const PLATFORM_SESSION_REVOCATION_REASONS = [
   'signed_out',
@@ -773,7 +780,7 @@ export interface SubmissionActionResultsTable {
   tenant_id: string;
   submission_id: string;
   form_action_id: string;
-  kind: 'expense_claim' | 'open_form';
+  kind: 'expense_claim' | 'open_form' | 'expense_lines';
   outcome: SubmissionActionOutcome;
   claim_id: string | null;
   link_id: string | null;
@@ -877,6 +884,15 @@ export interface PlanAllowancesTable {
   warn_at_percent: Generated<number>;
   updated_at: UpdatedAt;
   updated_by: string | null;
+  /** What staff and companies see; staff may rename (0026). The key never changes. */
+  name_en: string;
+  name_ar: string | null;
+  /** One of the four the product came with: never deleted (0026). */
+  built_in: Generated<boolean>;
+  /** Set the first time a company takes the plan, never cleared; then never deleted. */
+  first_used_at: ColumnType<Date | null, never, never>;
+  created_at: CreatedAt;
+  created_by: string | null;
 }
 
 export interface TenantStorageSamplesTable {
@@ -981,6 +997,8 @@ export interface TenantSettingsTable {
   play_track: Generated<PlayTrack>;
   /** The App Store's number for the company's app record (0023). */
   app_store_id: string | null;
+  /** The amount paid per kilometre, in the company's currency; what forms read as `km_rate` (0027). */
+  km_rate: string | null;
   created_at: CreatedAt;
   updated_at: UpdatedAt;
 }
@@ -2095,8 +2113,38 @@ export interface HrExpenseClaimsTable {
   /** What the approver settled on, with the reason; set only when approving (0079). */
   approved_amount: Generated<string | null>;
   amount_note: Generated<string | null>;
+  /** The repeating section's entry an expense_lines action made it from (0025). Fixed at insert. */
+  form_entry_id: Generated<string | null>;
+  customer_id: Generated<string | null>;
+  /** The claim this one replaced when its claimant changed a waiting line (0025). */
+  replaces_claim_id: Generated<string | null>;
   version: Generated<number>;
   updated_at: Generated<Date>;
+}
+
+/** A month of expense claims a reviewer closed (0025), keyed by its first day. */
+export interface ExpenseMonthsTable {
+  tenant_id: string;
+  month: string | Date;
+  closed_at: Date | null;
+  closed_by: string | null;
+  reopened_at: Generated<Date | null>;
+  reopened_by: Generated<string | null>;
+  reopen_reason: Generated<string | null>;
+  version: Generated<number>;
+  updated_at: Generated<Date>;
+}
+
+/** The Excel file each close of an expense month made (0025); never changed. */
+export interface ExpenseMonthExportsTable {
+  id: Generated<string>;
+  tenant_id: string;
+  month: string | Date;
+  made_by: string;
+  made_at: Generated<Date>;
+  file_name: string;
+  content: Buffer;
+  byte_size: number;
 }
 
 /** Payroll figures from a month on (0038; ADR-0010); frozen once confirmed. */
@@ -3758,6 +3806,8 @@ export interface Database {
   hr_expense_categories: HrExpenseCategoriesTable;
   expense_reference_counters: ExpenseReferenceCountersTable;
   hr_expense_claims: HrExpenseClaimsTable;
+  expense_months: ExpenseMonthsTable;
+  expense_month_exports: ExpenseMonthExportsTable;
   hr_payroll_rule_sets: HrPayrollRuleSetsTable;
   hr_pay_terms: HrPayTermsTable;
   hr_payroll_runs: HrPayrollRunsTable;
@@ -4138,6 +4188,8 @@ const TENANT_SCOPED: Readonly<Record<TenantScopedTable, true>> = {
   hr_expense_categories: true,
   expense_reference_counters: true,
   hr_expense_claims: true,
+  expense_months: true,
+  expense_month_exports: true,
   hr_payroll_rule_sets: true,
   hr_pay_terms: true,
   hr_payroll_runs: true,

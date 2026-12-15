@@ -44,6 +44,9 @@ function sampleValue(field: Field, locale: DocumentLocale, today: string, row: n
       return { latitude: '30.044420', longitude: '31.235712' };
     case 'barcode':
       return '5012345678900';
+    case 'job':
+    case 'customer':
+      return { id: '00000000-0000-4000-8000-000000000000', label: words.sampleAnswer };
     default:
       return undefined;
   }

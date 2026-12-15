@@ -513,3 +513,30 @@ export async function van(
     ? undefined
     : (JSON.parse(row.value) as { id: string; name: string } | null);
 }
+
+/**
+ * What a job or customer question on this phone offers (form format 2): the
+ * jobs it holds, open ones first, and the customers it holds, by name. Only
+ * these, offline or not: a phone knows the work it was given, not the whole
+ * company. Each is named as the answer keeps it.
+ */
+export async function pickableRecords(
+  sql: SqlConnection,
+  kind: 'job' | 'customer',
+): Promise<{ id: string; label: string }[]> {
+  if (kind === 'job') {
+    const rows = await sql.all<{ id: string; reference_label: string; title: string }>(
+      `select id, reference_label, title from work_orders
+       order by closed_at is not null, coalesce(closed_at, due_by) desc, reference desc
+       limit 200`,
+    );
+    return rows.map((row) => ({
+      id: row.id,
+      label: `${row.reference_label} · ${row.title}`.slice(0, 300),
+    }));
+  }
+  const rows = await sql.all<{ id: string; name: string }>(
+    'select id, name from customers order by name collate nocase limit 500',
+  );
+  return rows.map((row) => ({ id: row.id, label: row.name.slice(0, 300) }));
+}

@@ -503,7 +503,7 @@ export interface paths {
         head?: never;
         /**
          * Change how this company works
-         * @description Only what is sent is changed, so a screen that edits branding cannot blank working hours it never showed. The branding fields — logo, app icon, colours, default theme, website and whether the company’s own apps are built — are Integr8’s to set (`branding.manage`), and a company owner sending one of them is refused with 403; timezone, currency, locale and working hours stay the owner’s. The currency changes only while the company has no money records yet (409 `currency_in_use`): sending the current one is always fine.
+         * @description Only what is sent is changed, so a screen that edits branding cannot blank working hours it never showed. The branding fields — logo, app icon, colours, default theme, website and whether the company’s own apps are built — are Integr8’s to set (`branding.manage`), and a company owner sending one of them is refused with 403; timezone, currency, locale, working hours and the rate per kilometre stay the owner’s. The currency changes only while the company has no money records yet (409 `currency_in_use`): sending the current one is always fine.
          */
         patch: operations["updateSettings"];
         trace?: never;
@@ -5399,7 +5399,7 @@ export interface paths {
         get?: never;
         /**
          * Change the ledger settings
-         * @description With `expectedVersion` (409 `version_conflict`). The start date and fiscal year are fixed once a journal is posted (409 `settings_fixed`). Allowing self-approval is the owner’s (`ledger.unlock`). A posting account must be in use.
+         * @description With `expectedVersion` (409 `version_conflict`). The start date and fiscal year are fixed once a journal is posted (409 `settings_fixed`). Allowing self-approval is the owner’s and the accountant’s (`ledger.unlock`). A posting account must be in use.
          */
         put: operations["saveLedgerSettings"];
         post?: never;
@@ -5501,7 +5501,7 @@ export interface paths {
         put?: never;
         /**
          * Unlock a month, saying why
-         * @description The owner’s (`ledger.unlock`). The reason is kept with the month’s history and audited. A month of a closed fiscal year is unlocked after reopening the year (409 `year_closed`).
+         * @description The owner’s and the accountant’s (`ledger.unlock`). The reason is kept with the month’s history and audited. A month of a closed fiscal year is unlocked after reopening the year (409 `year_closed`).
          */
         post: operations["unlockLedgerPeriod"];
         delete?: never;
@@ -5958,6 +5958,123 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/expenses/months": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A year of expense months: which are closed, and what each holds
+         * @description The twelve months of `year`, newest first, each with whether it is closed and its totals (withdrawn claims left out). Months follow the company’s own days.
+         */
+        get: operations["listExpenseMonths"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/expenses/months/{month}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * An expense month: its totals by employee and by type, and its kept files
+         * @description Withdrawn claims are left out; the claims themselves are listed by `GET /v1/expenses?scope=all&from=…&to=…`.
+         */
+        get: operations["getExpenseMonth"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/expenses/months/{month}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close a month of expenses, and keep its Excel file
+         * @description Once every claim spent in the month is decided (409 `expense_month_waiting` says how many still wait). A closed month takes no new claim and no change to one, except paying approved claims back; the database refuses them too. Closing keeps the month’s Excel file, listed on the month and downloaded with `GET …/exports/{exportId}`. 409 `expense_month_already_closed` when it is closed already. A month not yet ended may be closed (for a company that closes early).
+         */
+        post: operations["closeExpenseMonth"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/expenses/months/{month}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reopen a closed month of expenses, saying why
+         * @description Claims may then be made, changed and decided in it again. The files kept by earlier closes stay; closing again keeps a new one. 409 `expense_month_not_closed` when it is open; `expectedVersion` is the month’s `version`.
+         */
+        post: operations["reopenExpenseMonth"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/expenses/months/{month}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The month’s Excel file as it stands now
+         * @description Every claim spent in the month but withdrawn ones, and a summary by employee and by type, in the company’s language. Named `expenses-YYYY-MM-draft.xlsx` while the month is open. Base64 in JSON, as other files the apps save.
+         */
+        get: operations["exportExpenseMonth"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/expenses/months/{month}/exports/{exportId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An Excel file a close of the month kept, as it was then */
+        get: operations["getExpenseMonthExport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/expenses/categories": {
         parameters: {
             query?: never;
@@ -6005,7 +6122,7 @@ export interface paths {
         };
         /**
          * Expense claims, newest first
-         * @description `scope=mine` (the default) is one’s own claims; `scope=all` is everybody’s, for approvers (owners, admins, HR managers). `q` is a claim number (`EX-000123`).
+         * @description `scope=mine` (the default) is one’s own claims; `scope=all` is everybody’s, for approvers (owners, admins, HR managers, accountants). `q` is a claim number (`EX-000123`); `from` and `to` are the days spent, inclusive.
          */
         get: operations["listExpenseClaims"];
         put?: never;
@@ -6068,6 +6185,66 @@ export interface paths {
         put?: never;
         /** Withdraw one’s own claim while it waits */
         post: operations["withdrawExpenseClaim"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/expenses/{claimId}/revise": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change one’s own claim while it waits
+         * @description Withdraws the claim and makes a new one with these values that names it (`replacesClaimId`); both are kept, so the change can be followed. A line of the daily expense form stays that line of its submission. Receipts are carried over unless `keepReceipts` is false; add more with `POST /v1/attachments`. Refused for somebody else’s claim (409 `not_own_claim`), once decided (409 `not_waiting`), and when the old or the new day is in a closed month (409 `expense_month_closed`). Honours `Idempotency-Key`; `clientActionId` makes a phone’s resent change land once.
+         */
+        post: operations["reviseExpenseClaim"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/expenses/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve several claims at once, all paid back the same way
+         * @description Up to 200 waiting claims, each at the amount claimed (correct an amount with the single approve). All or none: when any claim cannot be approved — one’s own, already decided, changed elsewhere (its `expectedVersion`), or not found — nothing is, and 409 `claims_not_approved` lists each in `details` by its id. `settleVia: payroll` needs the payroll module (422 `payroll_off`). Each posts to the ledger when it is set up.
+         */
+        post: operations["approveExpenseClaims"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/expenses/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject several claims at once, for one reason
+         * @description Up to 200 waiting claims. All or none, as approving several: 409 `claims_not_approved` lists in `details` each claim that cannot be rejected (one’s own, already decided, changed elsewhere, or not found), and none is.
+         */
+        post: operations["rejectExpenseClaims"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8077,9 +8254,33 @@ export interface paths {
         put?: never;
         /**
          * Make a test twin of a company
-         * @description Creates a new test company with this company’s setup and none of its business: settings and branding (logo and app icon copied), modules and tabs, company roles, qualification types, job types with their forms and required qualifications, deadline rules, expense categories, and every form that is not archived (its last published version published again, its draft kept) with its PDF templates and their pictures. Never copied: people, customers, sites, jobs, submissions, documents, stock, money, the ledger, HR, payroll, contracts, website keys, the website address, e-invoicing settings, sign-in accounts. The twin gets one made-up member per built-in role (addresses under example.com, no sign-in), so the developer MCP server can act as each. Full staff session only; audited in the platform audit log and in both companies’ own logs.
+         * @description Creates a new test company with this company’s setup and none of its business: settings and branding (logo and app icon copied), modules and tabs, company roles, qualification types, job types with their forms and required qualifications, deadline rules, expense categories, and every form that is not archived (its last published version published again, its draft kept) with its PDF templates and their pictures. With `chartOfAccounts`, the ledger’s chart of accounts and settings too, and expense categories keep their accounts. Never copied: people, customers, sites, jobs, submissions, documents, stock, money, journals, HR, payroll, contracts, website keys, the website address, e-invoicing settings, sign-in accounts. The twin gets one made-up member per built-in role and per company role (addresses under example.com, no sign-in), so the developer MCP server can act as each. Full staff session only; audited in the platform audit log and in both companies’ own logs.
          */
         post: operations["makeTestTwin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/companies/{tenantId}/test-twin/send-back": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What sending a test twin’s setup back would change
+         * @description The preview of sending this test twin’s setup back to the real company it was made from (P44, D5); nothing changes. Adds and updates, never removes: settings and branding (not the currency, website or e-invoicing), modules, company roles by name, qualification types, expense categories, job types by code, deadline rules, ledger accounts by code (when both have a ledger), and forms by title, each arriving as a draft that is never published here, with PDF templates the form does not have yet. 409 `not_a_twin` for a company that is not a twin. Full staff session only.
+         */
+        get: operations["previewTestTwinSendBack"];
+        put?: never;
+        /**
+         * Send a test twin’s setup back to its real company
+         * @description Sends this test twin’s whole setup back to the real company it was made from (P44, D5). Adds and updates, never removes: settings and branding (not the currency, website or e-invoicing), modules, company roles by name, qualification types, expense categories, job types by code, deadline rules, ledger accounts by code (when both have a ledger), and forms by title, each arriving as a draft that is never published here, with PDF templates the form does not have yet. A reason is required; audited in the platform audit log and in both companies’ own logs. Full staff session only.
+         */
+        post: operations["sendTestTwinSetupBack"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8787,7 +8988,11 @@ export interface paths {
         /** What each plan allows */
         get: operations["listPlanAllowances"];
         put?: never;
-        post?: never;
+        /**
+         * Add a plan
+         * @description A new plan with its name, limits and price (0026). Its key is made from the English name unless one is given, and never changes. Its assistant policy starts off, as every plan’s did. Recorded in the platform audit log.
+         */
+        post: operations["createPlan"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8804,7 +9009,11 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete a plan no company ever had
+         * @description Refused for the four plans the product came with (`plan_built_in`) and for any plan a company has ever been on (`plan_used`), even if none is on it now, so history keeps pointing at a plan that exists. Recorded in the platform audit log.
+         */
+        delete: operations["deletePlan"];
         options?: never;
         head?: never;
         /**
@@ -11042,6 +11251,10 @@ export interface operations {
                 content: {
                     "application/json": {
                         plan: string;
+                        planName: {
+                            en: string;
+                            ar: string | null;
+                        } | null;
                         /** @enum {string} */
                         status: "trialing" | "active" | "past_due" | "canceled" | "incomplete";
                         /** Format: date-time */
@@ -11895,6 +12108,7 @@ export interface operations {
                         aiDesktopEnabled: boolean;
                         aiMobileEnabled: boolean;
                         showCompanyName: boolean;
+                        kmRate: string | null;
                     };
                 };
             };
@@ -11983,6 +12197,7 @@ export interface operations {
                     aiDesktopEnabled?: boolean;
                     aiMobileEnabled?: boolean;
                     showCompanyName?: boolean;
+                    kmRate?: string | null;
                 };
             };
         };
@@ -12013,6 +12228,7 @@ export interface operations {
                         aiDesktopEnabled: boolean;
                         aiMobileEnabled: boolean;
                         showCompanyName: boolean;
+                        kmRate: string | null;
                     };
                 };
             };
@@ -12257,8 +12473,11 @@ export interface operations {
                 content: {
                     "application/json": {
                         items: {
-                            /** @enum {string} */
-                            plan: "trial" | "starter" | "standard" | "enterprise";
+                            plan: string;
+                            name: {
+                                en: string;
+                                ar: string | null;
+                            };
                             priceCents: number | null;
                             currency: string | null;
                             seats: number | null;
@@ -16409,7 +16628,7 @@ export interface operations {
                             results: {
                                 actionId: string;
                                 /** @enum {string} */
-                                kind: "expense_claim" | "open_form";
+                                kind: "expense_claim" | "open_form" | "expense_lines";
                                 /** @enum {string} */
                                 outcome: "made" | "skipped" | "failed";
                                 reasonCode: string | null;
@@ -16423,6 +16642,17 @@ export interface operations {
                                     payableAmount: string;
                                     currency: string;
                                 } | null;
+                                lines: {
+                                    entryId: string;
+                                    /** Format: uuid */
+                                    claimId: string;
+                                    reference: string;
+                                    status: string;
+                                    spentOn: string;
+                                    amount: string;
+                                    payableAmount: string;
+                                    currency: string;
+                                }[];
                                 followUp: {
                                     /** Format: uuid */
                                     submissionId: string;
@@ -16730,7 +16960,7 @@ export interface operations {
                             results: {
                                 actionId: string;
                                 /** @enum {string} */
-                                kind: "expense_claim" | "open_form";
+                                kind: "expense_claim" | "open_form" | "expense_lines";
                                 /** @enum {string} */
                                 outcome: "made" | "skipped" | "failed";
                                 reasonCode: string | null;
@@ -16744,6 +16974,17 @@ export interface operations {
                                     payableAmount: string;
                                     currency: string;
                                 } | null;
+                                lines: {
+                                    entryId: string;
+                                    /** Format: uuid */
+                                    claimId: string;
+                                    reference: string;
+                                    status: string;
+                                    spentOn: string;
+                                    amount: string;
+                                    payableAmount: string;
+                                    currency: string;
+                                }[];
                                 followUp: {
                                     /** Format: uuid */
                                     submissionId: string;
@@ -17093,7 +17334,7 @@ export interface operations {
                             results: {
                                 actionId: string;
                                 /** @enum {string} */
-                                kind: "expense_claim" | "open_form";
+                                kind: "expense_claim" | "open_form" | "expense_lines";
                                 /** @enum {string} */
                                 outcome: "made" | "skipped" | "failed";
                                 reasonCode: string | null;
@@ -17107,6 +17348,17 @@ export interface operations {
                                     payableAmount: string;
                                     currency: string;
                                 } | null;
+                                lines: {
+                                    entryId: string;
+                                    /** Format: uuid */
+                                    claimId: string;
+                                    reference: string;
+                                    status: string;
+                                    spentOn: string;
+                                    amount: string;
+                                    payableAmount: string;
+                                    currency: string;
+                                }[];
                                 followUp: {
                                     /** Format: uuid */
                                     submissionId: string;
@@ -17328,7 +17580,7 @@ export interface operations {
                             results: {
                                 actionId: string;
                                 /** @enum {string} */
-                                kind: "expense_claim" | "open_form";
+                                kind: "expense_claim" | "open_form" | "expense_lines";
                                 /** @enum {string} */
                                 outcome: "made" | "skipped" | "failed";
                                 reasonCode: string | null;
@@ -17342,6 +17594,17 @@ export interface operations {
                                     payableAmount: string;
                                     currency: string;
                                 } | null;
+                                lines: {
+                                    entryId: string;
+                                    /** Format: uuid */
+                                    claimId: string;
+                                    reference: string;
+                                    status: string;
+                                    spentOn: string;
+                                    amount: string;
+                                    payableAmount: string;
+                                    currency: string;
+                                }[];
                                 followUp: {
                                     /** Format: uuid */
                                     submissionId: string;
@@ -17561,7 +17824,7 @@ export interface operations {
                             results: {
                                 actionId: string;
                                 /** @enum {string} */
-                                kind: "expense_claim" | "open_form";
+                                kind: "expense_claim" | "open_form" | "expense_lines";
                                 /** @enum {string} */
                                 outcome: "made" | "skipped" | "failed";
                                 reasonCode: string | null;
@@ -17575,6 +17838,17 @@ export interface operations {
                                     payableAmount: string;
                                     currency: string;
                                 } | null;
+                                lines: {
+                                    entryId: string;
+                                    /** Format: uuid */
+                                    claimId: string;
+                                    reference: string;
+                                    status: string;
+                                    spentOn: string;
+                                    amount: string;
+                                    payableAmount: string;
+                                    currency: string;
+                                }[];
                                 followUp: {
                                     /** Format: uuid */
                                     submissionId: string;
@@ -60333,6 +60607,753 @@ export interface operations {
             };
         };
     };
+    listExpenseMonths: {
+        parameters: {
+            query: {
+                year: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The months. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            month: string;
+                            closed: boolean;
+                            /** Format: date-time */
+                            closedAt: string | null;
+                            closedBy: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            } | null;
+                            /** Format: date-time */
+                            reopenedAt: string | null;
+                            reopenedBy: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            } | null;
+                            reopenReason: string | null;
+                            version: number;
+                            totals: {
+                                lines: number;
+                                claimed: string;
+                                waiting: number;
+                                waitingAmount: string;
+                                approved: string;
+                                paid: string;
+                                rejected: string;
+                            };
+                        }[];
+                    };
+                };
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The caller lacks the required permission, or the company does not have the `hr` module switched on (`feature_disabled`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The request failed validation. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limit exceeded. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Something went wrong on our side. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description This client build is older than the minimum supported. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getExpenseMonth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                month: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The month. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        month: string;
+                        closed: boolean;
+                        /** Format: date-time */
+                        closedAt: string | null;
+                        closedBy: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                        } | null;
+                        /** Format: date-time */
+                        reopenedAt: string | null;
+                        reopenedBy: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                        } | null;
+                        reopenReason: string | null;
+                        version: number;
+                        currency: string;
+                        totals: {
+                            lines: number;
+                            claimed: string;
+                            waiting: number;
+                            waitingAmount: string;
+                            approved: string;
+                            paid: string;
+                            rejected: string;
+                        };
+                        byEmployee: {
+                            person: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            };
+                            totals: {
+                                lines: number;
+                                claimed: string;
+                                waiting: number;
+                                waitingAmount: string;
+                                approved: string;
+                                paid: string;
+                                rejected: string;
+                            };
+                        }[];
+                        byType: {
+                            category: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            };
+                            totals: {
+                                lines: number;
+                                claimed: string;
+                                waiting: number;
+                                waitingAmount: string;
+                                approved: string;
+                                paid: string;
+                                rejected: string;
+                            };
+                        }[];
+                        exports: {
+                            /** Format: uuid */
+                            id: string;
+                            fileName: string;
+                            byteSize: number;
+                            /** Format: date-time */
+                            madeAt: string;
+                            madeBy: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            };
+                        }[];
+                    };
+                };
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The caller lacks the required permission, or the company does not have the `hr` module switched on (`feature_disabled`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The request failed validation. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limit exceeded. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Something went wrong on our side. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description This client build is older than the minimum supported. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    closeExpenseMonth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                month: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The month, closed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        month: string;
+                        closed: boolean;
+                        /** Format: date-time */
+                        closedAt: string | null;
+                        closedBy: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                        } | null;
+                        /** Format: date-time */
+                        reopenedAt: string | null;
+                        reopenedBy: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                        } | null;
+                        reopenReason: string | null;
+                        version: number;
+                        currency: string;
+                        totals: {
+                            lines: number;
+                            claimed: string;
+                            waiting: number;
+                            waitingAmount: string;
+                            approved: string;
+                            paid: string;
+                            rejected: string;
+                        };
+                        byEmployee: {
+                            person: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            };
+                            totals: {
+                                lines: number;
+                                claimed: string;
+                                waiting: number;
+                                waitingAmount: string;
+                                approved: string;
+                                paid: string;
+                                rejected: string;
+                            };
+                        }[];
+                        byType: {
+                            category: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            };
+                            totals: {
+                                lines: number;
+                                claimed: string;
+                                waiting: number;
+                                waitingAmount: string;
+                                approved: string;
+                                paid: string;
+                                rejected: string;
+                            };
+                        }[];
+                        exports: {
+                            /** Format: uuid */
+                            id: string;
+                            fileName: string;
+                            byteSize: number;
+                            /** Format: date-time */
+                            madeAt: string;
+                            madeBy: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            };
+                        }[];
+                    };
+                };
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The caller lacks the required permission, or the company does not have the `hr` module switched on (`feature_disabled`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Claims still wait, or it is closed already. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The request failed validation. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limit exceeded. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Something went wrong on our side. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description This client build is older than the minimum supported. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    reopenExpenseMonth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                month: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expectedVersion: number;
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The month, open. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        month: string;
+                        closed: boolean;
+                        /** Format: date-time */
+                        closedAt: string | null;
+                        closedBy: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                        } | null;
+                        /** Format: date-time */
+                        reopenedAt: string | null;
+                        reopenedBy: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                        } | null;
+                        reopenReason: string | null;
+                        version: number;
+                        currency: string;
+                        totals: {
+                            lines: number;
+                            claimed: string;
+                            waiting: number;
+                            waitingAmount: string;
+                            approved: string;
+                            paid: string;
+                            rejected: string;
+                        };
+                        byEmployee: {
+                            person: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            };
+                            totals: {
+                                lines: number;
+                                claimed: string;
+                                waiting: number;
+                                waitingAmount: string;
+                                approved: string;
+                                paid: string;
+                                rejected: string;
+                            };
+                        }[];
+                        byType: {
+                            category: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            };
+                            totals: {
+                                lines: number;
+                                claimed: string;
+                                waiting: number;
+                                waitingAmount: string;
+                                approved: string;
+                                paid: string;
+                                rejected: string;
+                            };
+                        }[];
+                        exports: {
+                            /** Format: uuid */
+                            id: string;
+                            fileName: string;
+                            byteSize: number;
+                            /** Format: date-time */
+                            madeAt: string;
+                            madeBy: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            };
+                        }[];
+                    };
+                };
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The caller lacks the required permission, or the company does not have the `hr` module switched on (`feature_disabled`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not closed, or changed elsewhere. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The request failed validation. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limit exceeded. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Something went wrong on our side. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description This client build is older than the minimum supported. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    exportExpenseMonth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                month: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The workbook. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        fileName: string;
+                        /** @enum {string} */
+                        contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+                        base64: string;
+                    };
+                };
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The caller lacks the required permission, or the company does not have the `hr` module switched on (`feature_disabled`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The request failed validation. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limit exceeded. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Something went wrong on our side. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description This client build is older than the minimum supported. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getExpenseMonthExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                month: string;
+                exportId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The workbook. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        fileName: string;
+                        /** @enum {string} */
+                        contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+                        base64: string;
+                    };
+                };
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The caller lacks the required permission, or the company does not have the `hr` module switched on (`feature_disabled`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such file for this month. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The request failed validation. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limit exceeded. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Something went wrong on our side. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description This client build is older than the minimum supported. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     listExpenseCategories: {
         parameters: {
             query?: {
@@ -60631,6 +61652,8 @@ export interface operations {
                 status?: ("submitted" | "approved" | "rejected" | "withdrawn" | "paid") | ("submitted" | "approved" | "rejected" | "withdrawn" | "paid")[];
                 claimantId?: string;
                 q?: string;
+                from?: string;
+                to?: string;
                 cursor?: string;
                 limit?: number;
             };
@@ -60665,6 +61688,11 @@ export interface operations {
                                 /** Format: uuid */
                                 id: string;
                                 reference: string;
+                            } | null;
+                            customer: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
                             } | null;
                             /** Format: date */
                             spentOn: string;
@@ -60705,6 +61733,9 @@ export interface operations {
                                 formId: string;
                                 title: string;
                             } | null;
+                            formEntryId: string | null;
+                            /** Format: uuid */
+                            replacesClaimId: string | null;
                             version: number;
                         }[];
                         nextCursor: string | null;
@@ -60788,6 +61819,8 @@ export interface operations {
                     /** Format: uuid */
                     workOrderId?: string | null;
                     /** Format: uuid */
+                    customerId?: string | null;
+                    /** Format: uuid */
                     clientActionId?: string;
                 };
             };
@@ -60817,6 +61850,11 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             reference: string;
+                        } | null;
+                        customer: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
                         } | null;
                         /** Format: date */
                         spentOn: string;
@@ -60857,6 +61895,9 @@ export interface operations {
                             formId: string;
                             title: string;
                         } | null;
+                        formEntryId: string | null;
+                        /** Format: uuid */
+                        replacesClaimId: string | null;
                         version: number;
                         receipts: {
                             /** Format: uuid */
@@ -60877,9 +61918,15 @@ export interface operations {
                             };
                             createdAt: string;
                         }[];
+                        replacedBy: {
+                            /** Format: uuid */
+                            id: string;
+                            reference: string;
+                        } | null;
                         can: {
                             attach: boolean;
                             withdraw: boolean;
+                            revise: boolean;
                             decide: boolean;
                             pay: boolean;
                         };
@@ -60985,6 +62032,11 @@ export interface operations {
                             id: string;
                             reference: string;
                         } | null;
+                        customer: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                        } | null;
                         /** Format: date */
                         spentOn: string;
                         amount: string;
@@ -61024,6 +62076,9 @@ export interface operations {
                             formId: string;
                             title: string;
                         } | null;
+                        formEntryId: string | null;
+                        /** Format: uuid */
+                        replacesClaimId: string | null;
                         version: number;
                         receipts: {
                             /** Format: uuid */
@@ -61044,9 +62099,15 @@ export interface operations {
                             };
                             createdAt: string;
                         }[];
+                        replacedBy: {
+                            /** Format: uuid */
+                            id: string;
+                            reference: string;
+                        } | null;
                         can: {
                             attach: boolean;
                             withdraw: boolean;
+                            revise: boolean;
                             decide: boolean;
                             pay: boolean;
                         };
@@ -61233,7 +62294,7 @@ export interface operations {
                             results: {
                                 actionId: string;
                                 /** @enum {string} */
-                                kind: "expense_claim" | "open_form";
+                                kind: "expense_claim" | "open_form" | "expense_lines";
                                 /** @enum {string} */
                                 outcome: "made" | "skipped" | "failed";
                                 reasonCode: string | null;
@@ -61247,6 +62308,17 @@ export interface operations {
                                     payableAmount: string;
                                     currency: string;
                                 } | null;
+                                lines: {
+                                    entryId: string;
+                                    /** Format: uuid */
+                                    claimId: string;
+                                    reference: string;
+                                    status: string;
+                                    spentOn: string;
+                                    amount: string;
+                                    payableAmount: string;
+                                    currency: string;
+                                }[];
                                 followUp: {
                                     /** Format: uuid */
                                     submissionId: string;
@@ -61381,6 +62453,11 @@ export interface operations {
                             id: string;
                             reference: string;
                         } | null;
+                        customer: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                        } | null;
                         /** Format: date */
                         spentOn: string;
                         amount: string;
@@ -61420,6 +62497,9 @@ export interface operations {
                             formId: string;
                             title: string;
                         } | null;
+                        formEntryId: string | null;
+                        /** Format: uuid */
+                        replacesClaimId: string | null;
                         version: number;
                         receipts: {
                             /** Format: uuid */
@@ -61440,9 +62520,15 @@ export interface operations {
                             };
                             createdAt: string;
                         }[];
+                        replacedBy: {
+                            /** Format: uuid */
+                            id: string;
+                            reference: string;
+                        } | null;
                         can: {
                             attach: boolean;
                             withdraw: boolean;
+                            revise: boolean;
                             decide: boolean;
                             pay: boolean;
                         };
@@ -61475,6 +62561,539 @@ export interface operations {
                 content?: never;
             };
             /** @description Not waiting, not one’s own, or changed elsewhere. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The request failed validation. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limit exceeded. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Something went wrong on our side. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description This client build is older than the minimum supported. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    reviseExpenseClaim: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description A client-generated key. Replaying a request with the same key returns the original response and repeats no effect. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                claimId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    categoryId: string;
+                    /** Format: date */
+                    spentOn: string;
+                    amount: string;
+                    description: string;
+                    /** Format: uuid */
+                    workOrderId?: string | null;
+                    /** Format: uuid */
+                    customerId?: string | null;
+                    /** Format: uuid */
+                    clientActionId?: string;
+                    expectedVersion: number;
+                    /** @default true */
+                    keepReceipts?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description The new claim. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        reference: string;
+                        claimant: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                        };
+                        category: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                        };
+                        workOrder: {
+                            /** Format: uuid */
+                            id: string;
+                            reference: string;
+                        } | null;
+                        customer: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                        } | null;
+                        /** Format: date */
+                        spentOn: string;
+                        amount: string;
+                        currency: string;
+                        description: string;
+                        /** @enum {string} */
+                        status: "submitted" | "approved" | "rejected" | "withdrawn" | "paid";
+                        /** Format: date-time */
+                        submittedAt: string;
+                        decidedBy: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                        } | null;
+                        /** Format: date-time */
+                        decidedAt: string | null;
+                        rejectReason: string | null;
+                        /** @enum {string|null} */
+                        settleVia: "direct" | "payroll" | null;
+                        /** @enum {string|null} */
+                        paidVia: "cash" | "bank_transfer" | "payroll" | null;
+                        paidBy: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                        } | null;
+                        /** Format: date-time */
+                        paidAt: string | null;
+                        paymentReference: string | null;
+                        approvedAmount: string | null;
+                        amountNote: string | null;
+                        payableAmount: string;
+                        submission: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            formId: string;
+                            title: string;
+                        } | null;
+                        formEntryId: string | null;
+                        /** Format: uuid */
+                        replacesClaimId: string | null;
+                        version: number;
+                        receipts: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            fileId: string;
+                            title: string;
+                            /** @enum {string} */
+                            kind: "site_plan" | "manual" | "report" | "photo" | "other";
+                            /** @enum {string|null} */
+                            stage: "before" | "after" | null;
+                            contentType: string;
+                            byteSize: number;
+                            addedBy: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            };
+                            createdAt: string;
+                        }[];
+                        replacedBy: {
+                            /** Format: uuid */
+                            id: string;
+                            reference: string;
+                        } | null;
+                        can: {
+                            attach: boolean;
+                            withdraw: boolean;
+                            revise: boolean;
+                            decide: boolean;
+                            pay: boolean;
+                        };
+                    };
+                };
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The caller lacks the required permission, or the company does not have the `hr` module switched on (`feature_disabled`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such claim. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not one’s own, not waiting, changed elsewhere, or in a closed month. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A category not in use, a date ahead, or a job or customer not found. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Rate limit exceeded. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Something went wrong on our side. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description This client build is older than the minimum supported. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    approveExpenseClaims: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    claims: {
+                        /** Format: uuid */
+                        claimId: string;
+                        expectedVersion: number;
+                    }[];
+                    /**
+                     * @default direct
+                     * @enum {string}
+                     */
+                    settleVia?: "direct" | "payroll";
+                };
+            };
+        };
+        responses: {
+            /** @description The approved claims. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            reference: string;
+                            claimant: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            };
+                            category: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            };
+                            workOrder: {
+                                /** Format: uuid */
+                                id: string;
+                                reference: string;
+                            } | null;
+                            customer: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            } | null;
+                            /** Format: date */
+                            spentOn: string;
+                            amount: string;
+                            currency: string;
+                            description: string;
+                            /** @enum {string} */
+                            status: "submitted" | "approved" | "rejected" | "withdrawn" | "paid";
+                            /** Format: date-time */
+                            submittedAt: string;
+                            decidedBy: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            } | null;
+                            /** Format: date-time */
+                            decidedAt: string | null;
+                            rejectReason: string | null;
+                            /** @enum {string|null} */
+                            settleVia: "direct" | "payroll" | null;
+                            /** @enum {string|null} */
+                            paidVia: "cash" | "bank_transfer" | "payroll" | null;
+                            paidBy: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            } | null;
+                            /** Format: date-time */
+                            paidAt: string | null;
+                            paymentReference: string | null;
+                            approvedAmount: string | null;
+                            amountNote: string | null;
+                            payableAmount: string;
+                            submission: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                formId: string;
+                                title: string;
+                            } | null;
+                            formEntryId: string | null;
+                            /** Format: uuid */
+                            replacesClaimId: string | null;
+                            version: number;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The caller lacks the required permission, or the company does not have the `hr` module switched on (`feature_disabled`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description At least one claim could not be approved; none were. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Payroll is not switched on. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Rate limit exceeded. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Something went wrong on our side. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description This client build is older than the minimum supported. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    rejectExpenseClaims: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    claims: {
+                        /** Format: uuid */
+                        claimId: string;
+                        expectedVersion: number;
+                    }[];
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The rejected claims. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            reference: string;
+                            claimant: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            };
+                            category: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            };
+                            workOrder: {
+                                /** Format: uuid */
+                                id: string;
+                                reference: string;
+                            } | null;
+                            customer: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            } | null;
+                            /** Format: date */
+                            spentOn: string;
+                            amount: string;
+                            currency: string;
+                            description: string;
+                            /** @enum {string} */
+                            status: "submitted" | "approved" | "rejected" | "withdrawn" | "paid";
+                            /** Format: date-time */
+                            submittedAt: string;
+                            decidedBy: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            } | null;
+                            /** Format: date-time */
+                            decidedAt: string | null;
+                            rejectReason: string | null;
+                            /** @enum {string|null} */
+                            settleVia: "direct" | "payroll" | null;
+                            /** @enum {string|null} */
+                            paidVia: "cash" | "bank_transfer" | "payroll" | null;
+                            paidBy: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            } | null;
+                            /** Format: date-time */
+                            paidAt: string | null;
+                            paymentReference: string | null;
+                            approvedAmount: string | null;
+                            amountNote: string | null;
+                            payableAmount: string;
+                            submission: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                formId: string;
+                                title: string;
+                            } | null;
+                            formEntryId: string | null;
+                            /** Format: uuid */
+                            replacesClaimId: string | null;
+                            version: number;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The caller lacks the required permission, or the company does not have the `hr` module switched on (`feature_disabled`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description At least one claim could not be rejected; none were. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -61568,6 +63187,11 @@ export interface operations {
                             id: string;
                             reference: string;
                         } | null;
+                        customer: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                        } | null;
                         /** Format: date */
                         spentOn: string;
                         amount: string;
@@ -61607,6 +63231,9 @@ export interface operations {
                             formId: string;
                             title: string;
                         } | null;
+                        formEntryId: string | null;
+                        /** Format: uuid */
+                        replacesClaimId: string | null;
                         version: number;
                         receipts: {
                             /** Format: uuid */
@@ -61627,9 +63254,15 @@ export interface operations {
                             };
                             createdAt: string;
                         }[];
+                        replacedBy: {
+                            /** Format: uuid */
+                            id: string;
+                            reference: string;
+                        } | null;
                         can: {
                             attach: boolean;
                             withdraw: boolean;
+                            revise: boolean;
                             decide: boolean;
                             pay: boolean;
                         };
@@ -61747,6 +63380,11 @@ export interface operations {
                             id: string;
                             reference: string;
                         } | null;
+                        customer: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                        } | null;
                         /** Format: date */
                         spentOn: string;
                         amount: string;
@@ -61786,6 +63424,9 @@ export interface operations {
                             formId: string;
                             title: string;
                         } | null;
+                        formEntryId: string | null;
+                        /** Format: uuid */
+                        replacesClaimId: string | null;
                         version: number;
                         receipts: {
                             /** Format: uuid */
@@ -61806,9 +63447,15 @@ export interface operations {
                             };
                             createdAt: string;
                         }[];
+                        replacedBy: {
+                            /** Format: uuid */
+                            id: string;
+                            reference: string;
+                        } | null;
                         can: {
                             attach: boolean;
                             withdraw: boolean;
+                            revise: boolean;
                             decide: boolean;
                             pay: boolean;
                         };
@@ -61930,6 +63577,11 @@ export interface operations {
                             id: string;
                             reference: string;
                         } | null;
+                        customer: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                        } | null;
                         /** Format: date */
                         spentOn: string;
                         amount: string;
@@ -61969,6 +63621,9 @@ export interface operations {
                             formId: string;
                             title: string;
                         } | null;
+                        formEntryId: string | null;
+                        /** Format: uuid */
+                        replacesClaimId: string | null;
                         version: number;
                         receipts: {
                             /** Format: uuid */
@@ -61989,9 +63644,15 @@ export interface operations {
                             };
                             createdAt: string;
                         }[];
+                        replacedBy: {
+                            /** Format: uuid */
+                            id: string;
+                            reference: string;
+                        } | null;
                         can: {
                             attach: boolean;
                             withdraw: boolean;
+                            revise: boolean;
                             decide: boolean;
                             pay: boolean;
                         };
@@ -80511,6 +82172,8 @@ export interface operations {
                             };
                             submittedAt: string | null;
                             updatedAt: string;
+                            /** Format: uuid */
+                            openedFrom: string | null;
                         }[];
                         shifts: {
                             /** Format: uuid */
@@ -80996,6 +82659,9 @@ export interface operations {
                             id: string;
                             name: string;
                         }[] | null;
+                        companyValues: {
+                            kmRate: string | null;
+                        } | null;
                     };
                 };
             };
@@ -81427,6 +83093,8 @@ export interface operations {
                             description: string;
                             /** Format: uuid */
                             workOrderId?: string | null;
+                            /** Format: uuid */
+                            customerId?: string | null;
                         };
                     } | {
                         /** Format: uuid */
@@ -82443,8 +84111,7 @@ export interface operations {
                             name: string;
                             /** @enum {string} */
                             status: "active" | "suspended" | "cancelled";
-                            /** @enum {string} */
-                            plan: "trial" | "starter" | "standard" | "enterprise";
+                            plan: string;
                             seats: number | null;
                             members: number;
                             activeMembers: number;
@@ -82528,11 +84195,8 @@ export interface operations {
                 "application/json": {
                     slug: string;
                     name: string;
-                    /**
-                     * @default trial
-                     * @enum {string}
-                     */
-                    plan?: "trial" | "starter" | "standard" | "enterprise";
+                    /** @default trial */
+                    plan?: string;
                     /**
                      * @description The company’s own seat number. When set it replaces the plan’s, higher or lower; null uses the plan’s.
                      * @default null
@@ -82578,8 +84242,7 @@ export interface operations {
                             name: string;
                             /** @enum {string} */
                             status: "active" | "suspended" | "cancelled";
-                            /** @enum {string} */
-                            plan: "trial" | "starter" | "standard" | "enterprise";
+                            plan: string;
                             seats: number | null;
                             members: number;
                             activeMembers: number;
@@ -82634,14 +84297,12 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The request failed validation. */
+            /** @description There is no such plan (`unknown_plan`), or another field is refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
+                content?: never;
             };
             /** @description Rate limit exceeded. */
             429: {
@@ -82696,8 +84357,7 @@ export interface operations {
                         name: string;
                         /** @enum {string} */
                         status: "active" | "suspended" | "cancelled";
-                        /** @enum {string} */
-                        plan: "trial" | "starter" | "standard" | "enterprise";
+                        plan: string;
                         seats: number | null;
                         members: number;
                         activeMembers: number;
@@ -82762,8 +84422,7 @@ export interface operations {
                         billing: {
                             /** @enum {string} */
                             status: "trialing" | "active" | "past_due" | "canceled" | "incomplete";
-                            /** @enum {string} */
-                            plan: "trial" | "starter" | "standard" | "enterprise";
+                            plan: string;
                             /** Format: date-time */
                             trialEndsAt: string | null;
                             /** Format: date-time */
@@ -82877,8 +84536,7 @@ export interface operations {
                         name: string;
                         /** @enum {string} */
                         status: "active" | "suspended" | "cancelled";
-                        /** @enum {string} */
-                        plan: "trial" | "starter" | "standard" | "enterprise";
+                        plan: string;
                         seats: number | null;
                         members: number;
                         activeMembers: number;
@@ -82980,8 +84638,7 @@ export interface operations {
                         name: string;
                         /** @enum {string} */
                         status: "active" | "suspended" | "cancelled";
-                        /** @enum {string} */
-                        plan: "trial" | "starter" | "standard" | "enterprise";
+                        plan: string;
                         seats: number | null;
                         members: number;
                         activeMembers: number;
@@ -83071,8 +84728,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    /** @enum {string} */
-                    plan: "trial" | "starter" | "standard" | "enterprise";
+                    plan: string;
                     /** @description The company’s own seat number. When set it replaces the plan’s, higher or lower; null uses the plan’s. */
                     seats: number | null;
                 };
@@ -83092,8 +84748,7 @@ export interface operations {
                         name: string;
                         /** @enum {string} */
                         status: "active" | "suspended" | "cancelled";
-                        /** @enum {string} */
-                        plan: "trial" | "starter" | "standard" | "enterprise";
+                        plan: string;
                         seats: number | null;
                         members: number;
                         activeMembers: number;
@@ -83133,14 +84788,12 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The request failed validation. */
+            /** @description There is no such plan (`unknown_plan`). */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
+                content?: never;
             };
             /** @description Rate limit exceeded. */
             429: {
@@ -84242,6 +85895,7 @@ export interface operations {
                 "application/json": {
                     reason: string;
                     name?: string;
+                    chartOfAccounts?: boolean;
                     slug?: string;
                 };
             };
@@ -84269,6 +85923,7 @@ export interface operations {
                         people: {
                             /** @enum {string} */
                             role: "owner" | "admin" | "hr_manager" | "inventory_manager" | "accountant" | "dispatcher" | "engineer" | "viewer";
+                            companyRole: string | null;
                             email: string;
                             /** Format: uuid */
                             userId: string;
@@ -84280,6 +85935,7 @@ export interface operations {
                             jobTypes: number;
                             deadlineRules: number;
                             expenseCategories: number;
+                            ledgerAccounts: number;
                             forms: number;
                             publishedForms: number;
                             documentTemplates: number;
@@ -84315,6 +85971,270 @@ export interface operations {
                 content?: never;
             };
             /** @description The company is closed (`company_closed`), the slug is taken (`slug_taken`), or a picture its PDF templates use is gone from storage (`document_template_image_missing`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The request failed validation. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limit exceeded. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Something went wrong on our side. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description This client build is older than the minimum supported. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    previewTestTwinSendBack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What would change. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        twin: {
+                            /** Format: uuid */
+                            id: string;
+                            slug: string;
+                            name: string;
+                        };
+                        source: {
+                            /** Format: uuid */
+                            id: string;
+                            slug: string;
+                            name: string;
+                        };
+                        applied: boolean;
+                        changes: {
+                            settings: string[];
+                            modules: {
+                                key: string;
+                                enabled: boolean;
+                            }[];
+                            roles: {
+                                added: string[];
+                                updated: string[];
+                                skipped: string[];
+                            };
+                            qualificationTypes: string[];
+                            jobTypes: {
+                                added: string[];
+                                updated: string[];
+                            };
+                            deadlineRules: boolean;
+                            expenseCategories: string[];
+                            ledgerAccounts: string[];
+                            forms: {
+                                added: string[];
+                                drafted: string[];
+                            };
+                            documentTemplates: string[];
+                            droppedActions: number;
+                        };
+                        storageProblem: string | null;
+                    };
+                };
+            };
+            /** @description A platform session is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description A staff session limited to test companies (`session_scope`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such company. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a test twin (`not_a_twin`), or the real company is gone (`twin_source_gone`) or closed (`company_closed`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The request failed validation. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limit exceeded. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Something went wrong on our side. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description This client build is older than the minimum supported. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    sendTestTwinSetupBack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description What changed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        twin: {
+                            /** Format: uuid */
+                            id: string;
+                            slug: string;
+                            name: string;
+                        };
+                        source: {
+                            /** Format: uuid */
+                            id: string;
+                            slug: string;
+                            name: string;
+                        };
+                        applied: boolean;
+                        changes: {
+                            settings: string[];
+                            modules: {
+                                key: string;
+                                enabled: boolean;
+                            }[];
+                            roles: {
+                                added: string[];
+                                updated: string[];
+                                skipped: string[];
+                            };
+                            qualificationTypes: string[];
+                            jobTypes: {
+                                added: string[];
+                                updated: string[];
+                            };
+                            deadlineRules: boolean;
+                            expenseCategories: string[];
+                            ledgerAccounts: string[];
+                            forms: {
+                                added: string[];
+                                drafted: string[];
+                            };
+                            documentTemplates: string[];
+                            droppedActions: number;
+                        };
+                        storageProblem: string | null;
+                    };
+                };
+            };
+            /** @description A platform session is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description A staff session limited to test companies (`session_scope`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such company. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a test twin (`not_a_twin`), the real company is gone (`twin_source_gone`) or closed (`company_closed`), or a picture its PDF templates use is gone from storage (`document_template_image_missing`). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -85483,8 +87403,7 @@ export interface operations {
                             maxProviderCalls: number;
                             allowHistory: boolean;
                             retentionDays: number;
-                            /** @enum {string} */
-                            plan: "trial" | "starter" | "standard" | "enterprise";
+                            plan: string;
                             version: number;
                             /** Format: date-time */
                             updatedAt: string;
@@ -85549,7 +87468,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                plan: "trial" | "starter" | "standard" | "enterprise";
+                plan: string;
             };
             cookie?: never;
         };
@@ -85611,8 +87530,7 @@ export interface operations {
                         maxProviderCalls: number;
                         allowHistory: boolean;
                         retentionDays: number;
-                        /** @enum {string} */
-                        plan: "trial" | "starter" | "standard" | "enterprise";
+                        plan: string;
                         version: number;
                         /** Format: date-time */
                         updatedAt: string;
@@ -85691,8 +87609,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @enum {string} */
-                        plan: "trial" | "starter" | "standard" | "enterprise";
+                        plan: string;
                         planPolicy: {
                             /** @enum {string} */
                             level: "off" | "help" | "insights" | "agent";
@@ -85714,8 +87631,7 @@ export interface operations {
                             maxProviderCalls: number;
                             allowHistory: boolean;
                             retentionDays: number;
-                            /** @enum {string} */
-                            plan: "trial" | "starter" | "standard" | "enterprise";
+                            plan: string;
                             version: number;
                             /** Format: date-time */
                             updatedAt: string;
@@ -85928,8 +87844,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @enum {string} */
-                        plan: "trial" | "starter" | "standard" | "enterprise";
+                        plan: string;
                         planPolicy: {
                             /** @enum {string} */
                             level: "off" | "help" | "insights" | "agent";
@@ -85951,8 +87866,7 @@ export interface operations {
                             maxProviderCalls: number;
                             allowHistory: boolean;
                             retentionDays: number;
-                            /** @enum {string} */
-                            plan: "trial" | "starter" | "standard" | "enterprise";
+                            plan: string;
                             version: number;
                             /** Format: date-time */
                             updatedAt: string;
@@ -86143,8 +88057,7 @@ export interface operations {
                             tenantId: string;
                             tenantName: string;
                             tenantSlug: string;
-                            /** @enum {string} */
-                            plan: "trial" | "starter" | "standard" | "enterprise";
+                            plan: string;
                             monthStart: string;
                             messagesUsed: number;
                             messagesReserved: number;
@@ -87370,7 +89283,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The file is not one this server reads, or its form would not publish. */
+            /** @description The file is not one this server reads, its form would not publish, or it carries form actions (`library_template_has_actions`). */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -88417,8 +90330,7 @@ export interface operations {
                                 tenantId: string;
                                 name: string;
                                 slug: string;
-                                /** @enum {string} */
-                                plan: "trial" | "starter" | "standard" | "enterprise";
+                                plan: string;
                                 usedBytes: number;
                                 allowanceBytes: number | null;
                                 overNowBytes: number;
@@ -88619,8 +90531,16 @@ export interface operations {
                 content: {
                     "application/json": {
                         items: {
-                            /** @enum {string} */
-                            plan: "trial" | "starter" | "standard" | "enterprise";
+                            plan: string;
+                            name: {
+                                en: string;
+                                ar: string | null;
+                            };
+                            builtIn: boolean;
+                            /** Format: date-time */
+                            firstUsedAt: string | null;
+                            companies: number;
+                            deletable: boolean;
                             storageBytes: number | null;
                             retentionDays: number | null;
                             /** @enum {string} */
@@ -88683,18 +90603,222 @@ export interface operations {
             };
         };
     };
+    createPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: {
+                        en: string;
+                        ar?: string | null;
+                    };
+                    key?: string;
+                    /** @default null */
+                    storageBytes?: number | null;
+                    /** @default null */
+                    retentionDays?: number | null;
+                    /**
+                     * @default block
+                     * @enum {string}
+                     */
+                    overage?: "block" | "allow";
+                    /** @default 80 */
+                    warnAtPercent?: number;
+                    /** @default null */
+                    seats?: number | null;
+                    /** @default null */
+                    submissionsPerMonth?: number | null;
+                    /** @default null */
+                    priceCents?: number | null;
+                    /** @default null */
+                    currency?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Added. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        plan: string;
+                        name: {
+                            en: string;
+                            ar: string | null;
+                        };
+                        builtIn: boolean;
+                        /** Format: date-time */
+                        firstUsedAt: string | null;
+                        companies: number;
+                        deletable: boolean;
+                        storageBytes: number | null;
+                        retentionDays: number | null;
+                        /** @enum {string} */
+                        overage: "block" | "allow";
+                        warnAtPercent: number;
+                        seats: number | null;
+                        submissionsPerMonth: number | null;
+                        priceCents: number | null;
+                        currency: string | null;
+                        /** Format: date-time */
+                        updatedAt: string;
+                    };
+                };
+            };
+            /** @description A platform session is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Another plan has that name (`plan_name_taken`) or key (`plan_key_taken`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A price without a currency, or the other way round (`price_needs_currency`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Rate limit exceeded. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Something went wrong on our side. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description This client build is older than the minimum supported. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    deletePlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A platform session is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such plan. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Built in (`plan_built_in`) or used by a company (`plan_used`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The request failed validation. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limit exceeded. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Something went wrong on our side. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description This client build is older than the minimum supported. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     setPlanAllowance: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                plan: "trial" | "starter" | "standard" | "enterprise";
+                plan: string;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
                 "application/json": {
+                    name?: {
+                        en: string;
+                        ar?: string | null;
+                    };
                     storageBytes?: number | null;
                     retentionDays?: number | null;
                     /** @enum {string} */
@@ -88715,8 +90839,16 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @enum {string} */
-                        plan: "trial" | "starter" | "standard" | "enterprise";
+                        plan: string;
+                        name: {
+                            en: string;
+                            ar: string | null;
+                        };
+                        builtIn: boolean;
+                        /** Format: date-time */
+                        firstUsedAt: string | null;
+                        companies: number;
+                        deletable: boolean;
                         storageBytes: number | null;
                         retentionDays: number | null;
                         /** @enum {string} */
@@ -88742,6 +90874,13 @@ export interface operations {
             };
             /** @description No such plan. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Another plan has that name (`plan_name_taken`). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

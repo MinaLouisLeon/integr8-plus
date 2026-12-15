@@ -5,10 +5,12 @@ import { formatDateTime, useTranslation } from '@integr8/i18n';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnswerView } from '../answer-view.js';
+import { RecordsProvider } from '../records.js';
 import { FormFiller, type SubmitOutcome } from '../form-filler.js';
 import { buttonClass, inputClass } from '../widgets/types.js';
 import {
   apiMediaAdapter,
+  apiRecordAdapter,
   keys,
   localToday,
   problemsOf,
@@ -32,6 +34,7 @@ export function SubmissionScreen({ submissionId }: { submissionId: string }) {
   const { client, locale, paths } = useScreens();
   const queries = useQueryClient();
   const media = useMemo(() => apiMediaAdapter(client), [client]);
+  const records = useMemo(() => apiRecordAdapter(client), [client]);
   const [reopening, setReopening] = useState(false);
   const [justSubmitted, setJustSubmitted] = useState(false);
 
@@ -43,6 +46,16 @@ export function SubmissionScreen({ submissionId }: { submissionId: string }) {
     // Someone is typing into this; a background refetch must not replace what they typed.
     staleTime: Number.POSITIVE_INFINITY,
   });
+
+  // What the form's calculations read from the company: its rate per kilometre.
+  const settings = useQuery({
+    queryKey: ['settings'],
+    queryFn: async () => (await client.GET('/v1/settings')).data!,
+  });
+  const companyValues = useMemo(
+    () => (settings.data?.kmRate == null ? {} : { km_rate: settings.data.kmRate }),
+    [settings.data],
+  );
 
   const compiled = useMemo(
     () =>
@@ -160,17 +173,20 @@ export function SubmissionScreen({ submissionId }: { submissionId: string }) {
       ) : null}
 
       {detail.data.can.edit ? (
-        <Editor
-          key={`${submission.id}:${submission.status}`}
-          detail={detail.data}
-          form={compiled.form}
-          media={media}
-          onSubmitted={(next) => {
-            setJustSubmitted(true);
-            refresh(next);
-          }}
-          onReload={() => void detail.refetch()}
-        />
+        <RecordsProvider adapter={records}>
+          <Editor
+            key={`${submission.id}:${submission.status}`}
+            detail={detail.data}
+            form={compiled.form}
+            media={media}
+            companyValues={companyValues}
+            onSubmitted={(next) => {
+              setJustSubmitted(true);
+              refresh(next);
+            }}
+            onReload={() => void detail.refetch()}
+          />
+        </RecordsProvider>
       ) : (
         <AnswerView
           form={compiled.form}
@@ -203,12 +219,14 @@ function Editor({
   detail,
   form,
   media,
+  companyValues,
   onSubmitted,
   onReload,
 }: {
   detail: SubmissionDetail;
   form: Parameters<typeof FormFiller>[0]['form'];
   media: ReturnType<typeof apiMediaAdapter>;
+  companyValues: Parameters<typeof FormFiller>[0]['companyValues'];
   onSubmitted: (next: SubmissionDetail) => void;
   onReload: () => void;
 }) {
@@ -365,6 +383,7 @@ function Editor({
         locale={locale}
         media={media}
         today={localToday()}
+        {...(companyValues === undefined ? {} : { companyValues })}
         correction={detail.submission.status === 'reopened'}
         submissionTitle={detail.submission.title ?? detail.submission.formTitle}
         onAnswersChange={onAnswersChange}

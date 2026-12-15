@@ -30,10 +30,18 @@ import { ScreenGate } from '~/components/screen-gate';
 
 type ServerClaim = Awaited<ReturnType<typeof fetchMyClaims>>[number];
 
+/** Leaves out a claim its claimant changed: the claim that replaced it stands for it. */
+function shownClaims(claims: readonly ServerClaim[]): ServerClaim[] {
+  const replaced = new Set(claims.flatMap((claim) => claim.replacesClaimId ?? []));
+  return claims.filter((claim) => !(claim.status === 'withdrawn' && replaced.has(claim.id)));
+}
+
 /**
  * One's own expense claims on the phone (ADR-0010): those made here and not
  * yet all on the server first — read from the phone, so they show without
- * signal — then the recent ones as the server has them, when it can be asked.
+ * signal — then the recent ones as the server has them, when it can be asked:
+ * the lines of a daily expense form among them (0025), each one a claim that
+ * can be changed while it waits.
  */
 function ExpensesScreenBody() {
   return (
@@ -192,21 +200,33 @@ function Expenses() {
         ) : server.items.length === 0 ? (
           <EmptyState title={t('mobile.expenses.none')} body="" />
         ) : (
-          server.items.map((claim) => (
+          shownClaims(server.items).map((claim) => (
             <Row
               key={claim.id}
               title={`${claim.reference} · ${money(claim.amount, claim.currency)}`}
               lines={[
                 `${claim.category.name} · ${t('mobile.expenses.spentOn', { date: date(claim.spentOn) })}`,
                 claim.description,
+                claim.submission === null
+                  ? ''
+                  : t('mobile.expenses.fromForm', { title: claim.submission.title }),
                 claim.status === 'rejected' && claim.rejectReason !== null
                   ? t('mobile.expenses.rejectedBecause', { reason: claim.rejectReason })
                   : '',
-              ]}
+                claim.approvedAmount !== null && claim.approvedAmount !== claim.amount
+                  ? t('mobile.expenses.approvedAt', {
+                      amount: money(claim.approvedAmount, claim.currency),
+                    })
+                  : '',
+                claim.status === 'submitted' ? t('mobile.expenses.tapToChange') : '',
+              ].filter((line) => line !== '')}
               tag={{
                 label: t(`expenses.status.${claim.status}`),
                 tone: claim.status === 'rejected' ? 'danger' : 'muted',
               }}
+              {...(claim.status === 'submitted'
+                ? { onPress: () => router.push(`/expenses/${claim.id}`) }
+                : {})}
             />
           ))
         )}

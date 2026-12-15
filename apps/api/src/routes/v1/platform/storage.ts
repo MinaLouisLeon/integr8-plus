@@ -10,13 +10,14 @@ import {
   getPlatformDataSource,
   OVERAGE_POLICIES,
   type OverageSample,
+  type PlanAllowance,
   type Reconciliation,
   type StorageSample,
-  TENANT_PLANS,
+  PLAN_KEY_PATTERN,
   withTenant,
 } from '@integr8/db';
 import { z } from 'zod';
-import { notFound } from '../../../http/errors.js';
+import { conflict, notFound, unprocessable } from '../../../http/errors.js';
 import { defineRoute, noSchema } from '../../../http/routes.js';
 import { forgetAllowances } from '../../../media/quota.js';
 import { iso, isoOrNull } from '../schemas.js';
@@ -68,7 +69,7 @@ const overAllowanceSchema = z.object({
   tenantId: z.uuid(),
   name: z.string(),
   slug: z.string(),
-  plan: z.enum(TENANT_PLANS),
+  plan: z.string().regex(PLAN_KEY_PATTERN),
   /** The latest sample: what the company stores, and what its plan allowed that day. */
   usedBytes: z.number().int(),
   allowanceBytes: z.number().int().nullable(),
@@ -86,8 +87,24 @@ const overAllowanceSchema = z.object({
   averageBytes: z.number().int(),
 });
 
+const planNameSchema = z.object({
+  en: z.string().trim().min(1).max(60),
+  /** Null or absent shows the English name in Arabic too. */
+  ar: z.string().trim().min(1).max(60).nullable().optional(),
+});
+
 const allowanceSchema = z.object({
-  plan: z.enum(TENANT_PLANS),
+  plan: z.string().regex(PLAN_KEY_PATTERN),
+  /** What staff and companies see (0026); staff may rename it, the key never changes. */
+  name: z.object({ en: z.string(), ar: z.string().nullable() }),
+  /** One of the four plans the product came with: never deleted. */
+  builtIn: z.boolean(),
+  /** When a company first took the plan; a plan ever used is never deleted. */
+  firstUsedAt: z.iso.datetime().nullable(),
+  /** Companies on the plan now. */
+  companies: z.number().int(),
+  /** Whether staff may delete it: not built in and never used. */
+  deletable: z.boolean(),
   storageBytes: z.number().int().nullable(),
   retentionDays: z.number().int().nullable(),
   overage: z.enum(OVERAGE_POLICIES),
@@ -263,11 +280,168 @@ export const listAllowancesRoute = defineRoute({
   },
   handler: async (_input, context) => {
     void context;
-    const allowances = await getPlatformDataSource().metering.allowances();
+    const metering = getPlatformDataSource().metering;
+    const [allowances, companies] = await Promise.all([
+      metering.allowances(),
+      metering.companiesPerPlan(),
+    ]);
     return {
       status: 200,
-      body: { items: allowances.map((row) => ({ ...row, updatedAt: iso(row.updatedAt) })) },
+      body: { items: allowances.map((row) => allowanceBody(row, companies.get(row.plan) ?? 0)) },
     };
+  },
+});
+
+const planLimitsSchema = {
+  /** Null is uncapped. */
+  storageBytes: z.number().int().positive().nullable(),
+  /** Null keeps media for ever. */
+  retentionDays: z.number().int().min(1).max(36_500).nullable(),
+  overage: z.enum(OVERAGE_POLICIES),
+  warnAtPercent: z.number().int().min(1).max(100),
+  /** Null is uncapped. Zero is refused by the database: a plan nobody can use is not a plan. */
+  seats: z.number().int().positive().nullable(),
+  submissionsPerMonth: z.number().int().positive().nullable(),
+  /**
+   * The list price, in minor units, with its currency: what the pricing page
+   * shows and what Integr8 invoices (P42).
+   */
+  priceCents: z.number().int().min(0).nullable(),
+  currency: z.string().length(3).nullable(),
+};
+
+export const createPlanRoute = defineRoute({
+  method: 'post',
+  path: '/v1/platform/plans',
+  operationId: 'createPlan',
+  summary: 'Add a plan',
+  description:
+    'A new plan with its name, limits and price (0026). Its key is made from the English name unless one is given, and never changes. Its assistant policy starts off, as every plan’s did. Recorded in the platform audit log.',
+  tags: ['platform'],
+  security: 'platform',
+  // Not `idempotent`: the dedupe table is tenant-scoped. The unique name is
+  // what stops a double submission making two plans.
+  params: noSchema,
+  query: noSchema,
+  body: z.object({
+    name: planNameSchema,
+    /**
+     * The key, for a plan that must match one on another server (a company
+     * moved with `transfer` keeps its plan's key). Made from the name when absent.
+     */
+    key: z.string().regex(PLAN_KEY_PATTERN).optional(),
+    storageBytes: planLimitsSchema.storageBytes.default(null),
+    retentionDays: planLimitsSchema.retentionDays.default(null),
+    overage: planLimitsSchema.overage.default('block'),
+    warnAtPercent: planLimitsSchema.warnAtPercent.default(80),
+    seats: planLimitsSchema.seats.default(null),
+    submissionsPerMonth: planLimitsSchema.submissionsPerMonth.default(null),
+    priceCents: planLimitsSchema.priceCents.default(null),
+    currency: planLimitsSchema.currency.default(null),
+  }),
+  responses: {
+    201: { description: 'Added.', schema: allowanceSchema },
+    409: {
+      description: 'Another plan has that name (`plan_name_taken`) or key (`plan_key_taken`).',
+    },
+    422: {
+      description: 'A price without a currency, or the other way round (`price_needs_currency`).',
+    },
+  },
+  handler: async ({ body }, context) => {
+    if ((body.priceCents === null) !== (body.currency === null)) {
+      throw unprocessable(
+        'price_needs_currency',
+        'A price needs its currency, and a currency its price',
+      );
+    }
+    const metering = getPlatformDataSource().metering;
+    const existing = await metering.allowances();
+    const name = { en: body.name.en, ar: body.name.ar ?? null };
+    if (existing.some((plan) => sameName(plan.name.en, name.en))) {
+      throw conflict('plan_name_taken', `A plan is already called "${name.en}"`);
+    }
+    const taken = new Set(existing.map((plan) => plan.plan));
+    if (body.key !== undefined && taken.has(body.key)) {
+      throw conflict('plan_key_taken', `A plan already has the key "${body.key}"`);
+    }
+    const key = body.key ?? planKeyFor(name.en, taken);
+
+    let created;
+    try {
+      created = await metering.createPlan({
+        plan: key,
+        name,
+        storageBytes: body.storageBytes,
+        retentionDays: body.retentionDays,
+        overage: body.overage,
+        warnAtPercent: body.warnAtPercent,
+        seats: body.seats,
+        submissionsPerMonth: body.submissionsPerMonth,
+        priceCents: body.priceCents,
+        currency: body.currency,
+        createdBy: toPlatformUserId(context.platform.platformUserId),
+      });
+    } catch (error) {
+      // Two staff adding the same plan at once: the second meets the unique index.
+      if (isUniqueViolation(error)) {
+        throw conflict('plan_name_taken', `A plan is already called "${name.en}"`);
+      }
+      throw error;
+    }
+
+    await recordPlatformAction(context, {
+      action: 'plan.created',
+      targetKind: 'plan',
+      targetId: key,
+      metadata: { ...body, key },
+    });
+    return { status: 201, body: allowanceBody(created, 0) };
+  },
+});
+
+export const deletePlanRoute = defineRoute({
+  method: 'delete',
+  path: '/v1/platform/plans/:plan',
+  operationId: 'deletePlan',
+  summary: 'Delete a plan no company ever had',
+  description:
+    'Refused for the four plans the product came with (`plan_built_in`) and for any plan a company has ever been on (`plan_used`), even if none is on it now, so history keeps pointing at a plan that exists. Recorded in the platform audit log.',
+  tags: ['platform'],
+  security: 'platform',
+  params: z.object({ plan: z.string().regex(PLAN_KEY_PATTERN) }),
+  query: noSchema,
+  body: noSchema,
+  responses: {
+    204: { description: 'Deleted.' },
+    404: { description: 'No such plan.' },
+    409: { description: 'Built in (`plan_built_in`) or used by a company (`plan_used`).' },
+  },
+  handler: async ({ params }, context) => {
+    const metering = getPlatformDataSource().metering;
+    const before = await metering.allowanceFor(params.plan);
+    const outcome = await metering.deletePlan(params.plan);
+    switch (outcome) {
+      case 'missing':
+        throw notFound(`No plan ${params.plan}`);
+      case 'built_in':
+        throw conflict('plan_built_in', 'This plan came with the product and cannot be deleted');
+      case 'used':
+        throw conflict(
+          'plan_used',
+          'A company has been on this plan, so it cannot be deleted. Rename it instead.',
+        );
+      case 'deleted':
+        break;
+    }
+    forgetAllowances();
+    await recordPlatformAction(context, {
+      action: 'plan.deleted',
+      targetKind: 'plan',
+      targetId: params.plan,
+      metadata: { name: before?.name ?? null },
+    });
+    return { status: 204, body: {} };
   },
 });
 
@@ -280,9 +454,11 @@ export const setAllowanceRoute = defineRoute({
     'Only what is sent is changed, so raising one number does not reset a retention window somebody agreed with a customer. Takes effect within a minute everywhere, and at once on the instance that served this request.',
   tags: ['platform'],
   security: 'platform',
-  params: z.object({ plan: z.enum(TENANT_PLANS) }),
+  params: z.object({ plan: z.string().regex(PLAN_KEY_PATTERN) }),
   query: noSchema,
   body: z.object({
+    /** Renames the plan (0026); its key, and so its history, stays. */
+    name: planNameSchema.optional(),
     /** Null is uncapped. */
     storageBytes: z.number().int().positive().nullable().optional(),
     /** Null keeps media for ever. */
@@ -302,12 +478,37 @@ export const setAllowanceRoute = defineRoute({
   responses: {
     200: { description: 'Changed.', schema: allowanceSchema },
     404: { description: 'No such plan.' },
+    409: { description: 'Another plan has that name (`plan_name_taken`).' },
   },
   handler: async ({ params, body }, context) => {
-    const allowance = await getPlatformDataSource().metering.setAllowance(params.plan, {
-      ...body,
-      updatedBy: toPlatformUserId(context.platform.platformUserId),
-    });
+    const metering = getPlatformDataSource().metering;
+    const before = await metering.allowanceFor(params.plan);
+    if (before === undefined) {
+      throw notFound(`No allowance for plan ${params.plan}`);
+    }
+    const { name: newName, ...limits } = body;
+    const name = newName === undefined ? undefined : { en: newName.en, ar: newName.ar ?? null };
+    if (
+      name !== undefined &&
+      (await metering.allowances()).some(
+        (plan) => plan.plan !== params.plan && sameName(plan.name.en, name.en),
+      )
+    ) {
+      throw conflict('plan_name_taken', `A plan is already called "${name.en}"`);
+    }
+    let allowance;
+    try {
+      allowance = await metering.setAllowance(params.plan, {
+        ...limits,
+        name,
+        updatedBy: toPlatformUserId(context.platform.platformUserId),
+      });
+    } catch (error) {
+      if (isUniqueViolation(error) && name !== undefined) {
+        throw conflict('plan_name_taken', `A plan is already called "${name.en}"`);
+      }
+      throw error;
+    }
     if (allowance === undefined) {
       throw notFound(`No allowance for plan ${params.plan}`);
     }
@@ -316,14 +517,25 @@ export const setAllowanceRoute = defineRoute({
     // within the minute their cache allows.
     forgetAllowances();
 
-    await recordPlatformAction(context, {
-      action: 'plan.allowance_changed',
-      targetKind: 'plan',
-      targetId: params.plan,
-      metadata: { ...body },
-    });
+    if (name !== undefined && (name.en !== before.name.en || name.ar !== before.name.ar)) {
+      await recordPlatformAction(context, {
+        action: 'plan.renamed',
+        targetKind: 'plan',
+        targetId: params.plan,
+        metadata: { from: before.name, to: name },
+      });
+    }
+    if (Object.keys(limits).length > 0) {
+      await recordPlatformAction(context, {
+        action: 'plan.allowance_changed',
+        targetKind: 'plan',
+        targetId: params.plan,
+        metadata: { ...limits },
+      });
+    }
 
-    return { status: 200, body: { ...allowance, updatedAt: iso(allowance.updatedAt) } };
+    const companies = (await metering.companiesPerPlan()).get(params.plan) ?? 0;
+    return { status: 200, body: allowanceBody(allowance, companies) };
   },
 });
 
@@ -472,5 +684,57 @@ export const platformStorageRoutes = [
   storageOverviewRoute,
   companyStorageRoute,
   listAllowancesRoute,
+  createPlanRoute,
   setAllowanceRoute,
+  deletePlanRoute,
 ];
+
+function allowanceBody(row: PlanAllowance, companies: number) {
+  return {
+    ...row,
+    firstUsedAt: isoOrNull(row.firstUsedAt),
+    updatedAt: iso(row.updatedAt),
+    companies,
+    deletable: !row.builtIn && row.firstUsedAt === null,
+  };
+}
+
+function sameName(a: string, b: string): boolean {
+  return a.trim().toLowerCase() === b.trim().toLowerCase();
+}
+
+/**
+ * A key from the English name: lower case letters, digits and underscores,
+ * starting with a letter, with a number added when it is taken. Names in
+ * other scripts make `plan`, then `plan_2` and so on.
+ */
+export function planKeyFor(name: string, taken: ReadonlySet<string>): string {
+  let base = name
+    .normalize('NFKD')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/gu, '_')
+    .replace(/^_+|_+$/gu, '')
+    .slice(0, 34)
+    .replace(/_+$/u, '');
+  if (!/^[a-z]/u.test(base)) {
+    base = base === '' ? 'plan' : `plan_${base}`.slice(0, 34);
+  }
+  if (base.length < 2) {
+    base = `plan_${base}`;
+  }
+  if (!taken.has(base)) {
+    return base;
+  }
+  for (let n = 2; ; n += 1) {
+    const candidate = `${base}_${String(n)}`;
+    if (!taken.has(candidate)) {
+      return candidate;
+    }
+  }
+}
+
+function isUniqueViolation(error: unknown): boolean {
+  return (
+    typeof error === 'object' && error !== null && (error as { code?: unknown }).code === '23505'
+  );
+}

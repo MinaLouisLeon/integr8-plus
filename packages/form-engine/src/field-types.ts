@@ -58,6 +58,21 @@ export const geoPointSchema = z.strictObject({
 });
 export type GeoPoint = z.infer<typeof geoPointSchema>;
 
+/**
+ * A job or customer of the company, picked while filling (schema version 2).
+ * The name travels with the id, so a phone shows and prints the answer
+ * offline, and a later rename does not change what was submitted. The server
+ * checks the id is one of the company's own when the submission arrives.
+ */
+export const recordReferenceSchema = z.strictObject({
+  id: z.uuid(),
+  label: z.string().min(1).max(300),
+});
+export type RecordReference = z.infer<typeof recordReferenceSchema>;
+
+/** The question types that pick one of the company's records. */
+export const RECORD_FIELD_TYPES = ['job', 'customer'] as const;
+
 const base = {
   id: elementIdSchema,
   label: localizedTextSchema,
@@ -260,6 +275,14 @@ export const fieldSchema = z.discriminatedUnion('type', [
   }),
   z.strictObject({
     ...base,
+    type: z.literal('job'),
+  }),
+  z.strictObject({
+    ...base,
+    type: z.literal('customer'),
+  }),
+  z.strictObject({
+    ...base,
     type: z.literal('barcode'),
     maxLength: z.number().int().min(1).max(1_000).optional(),
     ...carry,
@@ -325,6 +348,8 @@ export const FIELD_TYPES: readonly FieldTypeDescription[] = Object.freeze([
   { type: 'photo', purpose: 'evidence', valueType: 'opaque', calculable: false },
   { type: 'file', purpose: 'evidence', valueType: 'opaque', calculable: false },
   { type: 'gps', purpose: 'location', valueType: 'opaque', calculable: false },
+  { type: 'job', purpose: 'choosing', valueType: 'opaque', calculable: false },
+  { type: 'customer', purpose: 'choosing', valueType: 'opaque', calculable: false },
 ] satisfies FieldTypeDescription[]);
 
 const DESCRIPTIONS = new Map(FIELD_TYPES.map((description) => [description.type, description]));
@@ -403,6 +428,9 @@ export function answerSchemaFor(field: Field): z.ZodType {
       return z.array(mediaReferenceSchema).max(50);
     case 'gps':
       return geoPointSchema;
+    case 'job':
+    case 'customer':
+      return recordReferenceSchema;
   }
 }
 
@@ -577,6 +605,8 @@ export function validateAnswer(field: Field, value: unknown): FieldError[] {
       break;
     case 'checkbox':
     case 'signature':
+    case 'job':
+    case 'customer':
       break;
   }
 

@@ -162,3 +162,25 @@ export async function unsentExpenseClaims(sql: SqlConnection): Promise<LocalExpe
   }
   return claims;
 }
+
+/**
+ * What a form's calculations read from the company (`company_value`): its
+ * rate per kilometre, as the server last said with a pull. Empty until a pull
+ * has said, and without a rate the company has not set.
+ */
+export async function companyValues(sql: SqlConnection): Promise<{ km_rate?: string }> {
+  const row = await sql.get<{ value: string }>(`select value from meta where key = 'km_rate'`);
+  return row === undefined || row.value === '' ? {} : { km_rate: row.value };
+}
+
+/** Keeps the company's rate per kilometre from a pull's first page; null clears it. */
+export async function saveCompanyValues(
+  sql: SqlConnection,
+  values: { kmRate: string | null },
+): Promise<void> {
+  await sql.run(
+    `insert into meta (key, value) values ('km_rate', ?)
+     on conflict (key) do update set value = excluded.value`,
+    [values.kmRate ?? ''],
+  );
+}

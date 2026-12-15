@@ -7,6 +7,7 @@ import {
 } from '@integr8/core';
 import {
   type CarriedOver,
+  type ExpenseClaim,
   type Form,
   type FormVersion,
   type ReportableValueType,
@@ -43,6 +44,7 @@ import { assertFeatureEnabled } from '../../http/features.js';
 import { planFor } from '../../http/suspension.js';
 import { defineRoute, noSchema, type RequestContext } from '../../http/routes.js';
 import { actionsOf, openNextForms, runFormActions, type NextForm } from '../../forms/actions.js';
+import { companyValuesOf } from '../../forms/company-values.js';
 import { readableAsset } from './assets.js';
 import { readableWorkOrder, requireWork } from './operations.js';
 import { iso, isoOrNull } from './schemas.js';
@@ -173,7 +175,7 @@ export const detailSchema = z.object({
     results: z.array(
       z.object({
         actionId: z.string(),
-        kind: z.enum(['expense_claim', 'open_form']),
+        kind: z.enum(['expense_claim', 'open_form', 'expense_lines']),
         outcome: z.enum(['made', 'skipped', 'failed']),
         reasonCode: z.string().nullable(),
         reason: z.string().nullable(),
@@ -187,6 +189,23 @@ export const detailSchema = z.object({
             currency: z.string(),
           })
           .nullable(),
+        /**
+         * An `expense_lines` action's claims, one per line: each line's
+         * current claim (a changed line shows its newest). Empty for other
+         * kinds, and for those who may not see the claims.
+         */
+        lines: z.array(
+          z.object({
+            entryId: z.string(),
+            claimId: z.uuid(),
+            reference: z.string(),
+            status: z.string(),
+            spentOn: z.string(),
+            amount: z.string(),
+            payableAmount: z.string(),
+            currency: z.string(),
+          }),
+        ),
         followUp: z
           .object({
             submissionId: z.uuid(),
@@ -469,6 +488,19 @@ async function formActionsBody(
                 payableAmount: claim.payableAmount,
                 currency: claim.currency ?? company.currency,
               },
+        lines:
+          result.kind !== 'expense_lines' || !seesClaims
+            ? []
+            : currentLines(claims, result.formActionId).map((line) => ({
+                entryId: line.formEntryId ?? '',
+                claimId: line.id,
+                reference: formatExpenseReference(line.reference),
+                status: line.status,
+                spentOn: line.spentOn,
+                amount: line.amount,
+                payableAmount: line.payableAmount,
+                currency: line.currency,
+              })),
         followUp:
           link === undefined || followUp === undefined
             ? null
@@ -490,6 +522,34 @@ async function formActionsBody(
           },
     canRetry: mayRetryActions(principal) && results.some((result) => result.outcome === 'failed'),
   };
+}
+
+/**
+ * An action's claims, one per line: the newest of each line's versions (a
+ * claim no other claim replaces), in the order the lines were first made.
+ */
+export function currentLines(
+  claims: readonly ExpenseClaim[],
+  formActionId: string,
+): ExpenseClaim[] {
+  const mine = claims.filter(
+    (claim) => claim.formActionId === formActionId && claim.formEntryId !== null,
+  );
+  const replaced = new Set(
+    mine.flatMap((claim) => (claim.replacesClaimId === null ? [] : [claim.replacesClaimId])),
+  );
+  const firstMade = new Map<string, number>();
+  mine.forEach((claim, index) => {
+    if (claim.replacesClaimId === null && claim.formEntryId !== null) {
+      firstMade.set(claim.formEntryId, index);
+    }
+  });
+  return mine
+    .filter((claim) => !replaced.has(claim.id))
+    .sort(
+      (a, b) =>
+        (firstMade.get(a.formEntryId ?? '') ?? 0) - (firstMade.get(b.formEntryId ?? '') ?? 0),
+    );
 }
 
 // ---------------------------------------------------------------------------
@@ -582,7 +642,9 @@ export function engineNow(at: Date): string {
  * Everything the server checks before answers become a submission.
  * Returns the answers to store: the engine's, with calculated values its own.
  * A calculation that reads `now` (schema version 2) is worked out at `now`:
- * when the form was submitted, or when the phone recorded it.
+ * when the form was submitted, or when the phone recorded it. One that reads a
+ * company value (the rate per kilometre) uses the company's value now, and the
+ * stored answer keeps the amount, so a later rate never changes it.
  */
 export async function revalidate(
   tx: TenantTransaction,
@@ -591,7 +653,11 @@ export async function revalidate(
   today: string,
   now: Date = new Date(),
 ): Promise<Record<string, unknown>> {
-  const check = validateSubmission(compiled, answers, { today, now: engineNow(now) });
+  const check = validateSubmission(compiled, answers, {
+    today,
+    now: engineNow(now),
+    companyValues: companyValuesOf(await tx.settings.get()),
+  });
   const details = [
     ...check.issues.map(issueDetail),
     ...check.errors.map((error) => errorDetail(compiled, error)),

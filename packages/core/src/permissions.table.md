@@ -75,7 +75,7 @@ and the company's own roles build on these cells and are tested separately.
 | `ledger.read`            | yes   | yes   | no         | no                | yes        | no         | no       | yes    | no         |
 | `ledger.post`            | yes   | yes   | no         | no                | yes        | no         | no       | no     | no         |
 | `ledger.manage`          | yes   | yes   | no         | no                | yes        | no         | no       | no     | no         |
-| `ledger.unlock`          | yes   | no    | no         | no                | no         | no         | no       | no     | no         |
+| `ledger.unlock`          | yes   | no    | no         | no                | yes        | no         | no       | no     | no         |
 | `hr.read`                | yes   | yes   | yes        | no                | no         | no         | no       | no     | no         |
 | `hr.sensitive`           | yes   | no    | yes        | no                | no         | no         | no       | no     | no         |
 | `hr.manage`              | yes   | no    | yes        | no                | no         | no         | no       | no     | no         |

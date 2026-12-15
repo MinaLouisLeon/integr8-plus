@@ -6,6 +6,7 @@ import {
   DEFAULT_FILL_ROLES,
   type FormPackageSettings,
 } from '@integr8/form-package';
+import { MAX_FORM_ACTIONS } from '@integr8/form-engine';
 import { z } from 'zod';
 import { currentHost, type Host, workDir } from '../host.js';
 import { type FoundBrowser, findBrowser } from '../preview/browser.js';
@@ -78,6 +79,14 @@ const definition = z
   .record(z.string(), z.unknown())
   .describe(
     'The form definition JSON: { schemaVersion, title: {en, ar}, pages: [...] }. See get_format_guide.',
+  );
+
+const actions = z
+  .array(z.record(z.string(), z.unknown()))
+  .max(MAX_FORM_ACTIONS)
+  .optional()
+  .describe(
+    'The form\'s actions, beside the definition: what a submission makes, such as expense claims (an "expense_lines" action for the daily expense form). See get_format_guide section "actions". Leave out for a form without.',
   );
 
 const template = z.object({
@@ -202,7 +211,7 @@ export function registerFormsTools(server: McpServer, options: FormsToolOptions 
     {
       title: 'List example forms and PDF templates',
       description:
-        'Lists complete, valid examples: the six forms of the Integr8 template library, a form using every 1.3.0 feature, and PDF templates that print them. Read one with get_example.',
+        'Lists complete, valid examples: the six forms of the Integr8 template library, a form using every 1.3.0 feature, the daily expense form with its actions, and PDF templates that print them. Read one with get_example.',
       inputSchema: {},
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -223,7 +232,7 @@ export function registerFormsTools(server: McpServer, options: FormsToolOptions 
     {
       title: 'Read one example',
       description:
-        "Returns one example as JSON: a form's definition, or a PDF template's design together with the key of the form it prints.",
+        "Returns one example as JSON: a form's definition (and its actions, if any), or a PDF template's design together with the key of the form it prints.",
       inputSchema: { key: z.string().describe('An example key from list_examples.') },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -238,7 +247,12 @@ export function registerFormsTools(server: McpServer, options: FormsToolOptions 
         return text(
           JSON.stringify(
             example.kind === 'form'
-              ? { key: example.key, kind: example.kind, definition: example.definition }
+              ? {
+                  key: example.key,
+                  kind: example.kind,
+                  definition: example.definition,
+                  ...(example.actions === undefined ? {} : { actions: example.actions }),
+                }
               : {
                   key: example.key,
                   kind: example.kind,
@@ -274,10 +288,11 @@ export function registerFormsTools(server: McpServer, options: FormsToolOptions 
       title: 'Check a form definition',
       description:
         'Checks a form definition with the same compile Integr8 Plus runs before publishing: structure, ids, option values, rule and calculation types, references, cycles, schema version. Lists every problem with its JSON path and code, and warnings such as missing Arabic or English. Fix and check again until it is OK.',
-      inputSchema: { definition },
+      inputSchema: { definition, actions },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    ({ definition: form }) => guarded(() => text(formatCheck(checkFormPackage({ form }), 'form'))),
+    ({ definition: form, actions: given }) =>
+      guarded(() => text(formatCheck(checkFormPackage({ form, actions: given }), 'form'))),
   );
 
   server.registerTool(
@@ -288,6 +303,7 @@ export function registerFormsTools(server: McpServer, options: FormsToolOptions 
         'Checks a form definition, its PDF templates and their pictures as Integr8 Plus would on import and publish: the form compile, each design against the form (questions exist, are of a kind the block can show, are inside/outside repeating sections as needed), and that every picture a design uses is given and every picture given is used.',
       inputSchema: {
         definition,
+        actions,
         templates: z.array(template).max(50).optional(),
         pictures: z
           .array(picture)
@@ -297,12 +313,14 @@ export function registerFormsTools(server: McpServer, options: FormsToolOptions 
       },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    ({ definition: form, templates, pictures }) =>
+    ({ definition: form, actions: given, templates, pictures }) =>
       guarded(() => {
         const files = (pictures ?? []).map((entry) => ({ id: entry.id }));
         return text(
-          formatCheck(checkFormPackage({ form, templates: templates ?? [], files }), 'package') +
-            confirmSection(templates ?? []),
+          formatCheck(
+            checkFormPackage({ form, actions: given, templates: templates ?? [], files }),
+            'package',
+          ) + confirmSection(templates ?? []),
         );
       }),
   );
@@ -428,9 +446,10 @@ export function registerFormsTools(server: McpServer, options: FormsToolOptions 
     {
       title: 'Save the .integr8form file',
       description:
-        'Packs the form definition, its settings, PDF templates and pictures into one .integr8form file in the output folder (default: Documents/Integr8 forms, set in the installer) and returns its path with the check result. Refuses to replace an existing file unless "overwrite" is true — ask the user first.',
+        'Packs the form definition, its actions, its settings, PDF templates and pictures into one .integr8form file in the output folder (default: Documents/Integr8 forms, set in the installer) and returns its path with the check result. Refuses to replace an existing file unless "overwrite" is true — ask the user first.',
       inputSchema: {
         definition,
+        actions,
         settings,
         templates: z.array(template).max(50).optional(),
         pictures: z.array(picture).max(200).optional(),
@@ -457,6 +476,7 @@ export function registerFormsTools(server: McpServer, options: FormsToolOptions 
         try {
           const saved = savePackage({
             definition: input.definition,
+            actions: input.actions,
             settings: settingsOf(input.settings),
             templates: input.templates,
             pictures: input.pictures,
@@ -481,7 +501,7 @@ export function registerFormsTools(server: McpServer, options: FormsToolOptions 
     {
       title: 'Open a .integr8form file',
       description:
-        'Reads an existing .integr8form file (exported from Integr8 Plus or saved earlier) for editing: returns its form definition, settings, PDF templates, and its pictures written to a temporary folder with their paths and ids, plus the check result. Edit, then save_package with the same pictures.',
+        'Reads an existing .integr8form file (exported from Integr8 Plus or saved earlier) for editing: returns its form definition, actions, settings, PDF templates, and its pictures written to a temporary folder with their paths and ids, plus the check result. Edit, then save_package with the same pictures.',
       inputSchema: { path: z.string().describe('Absolute path of the .integr8form file.') },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -494,6 +514,7 @@ export function registerFormsTools(server: McpServer, options: FormsToolOptions 
               createdBy: opened.manifest.createdBy,
               source: opened.manifest.form.source,
               definition: opened.definition,
+              ...(opened.actions.length === 0 ? {} : { actions: opened.actions }),
               settings: opened.settings,
               templates: opened.templates,
               pictures: opened.pictures,

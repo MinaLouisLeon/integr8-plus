@@ -99,7 +99,7 @@ Every screen is available in English and Arabic, and the Dashboard shows where y
       title: 'Roles, permissions and the People screen',
       summary:
         'The eight built-in roles, what each may do, the HR and inventory grants, company roles of your own, and inviting or removing people.',
-      body: `Everybody in a company holds one role. Owner does everything, including company settings, billing, defining company roles and unlocking closed months. Admin does everything an owner does except change the company itself and its subscription. Dispatcher runs the day: customers, work orders, dispatching, filling forms, and the day-to-day CRM, stock, purchasing drafts, quotes and draft invoices. Engineer works the jobs assigned to them, fills forms, records parts from their van and registers assets on site. Viewer reads everything and changes nothing. HR manager keeps employees, expense claims and payroll. Inventory manager keeps items, stock, vans, suppliers, purchase orders and manufacturing. Accountant keeps the books: issues invoices and credit notes, records payments, posts the ledger, approves and pays expense claims and sends e-invoices; it reads sales, purchases and stock without changing them, and has no HR, payroll or job work.
+      body: `Everybody in a company holds one role. Owner does everything, including company settings, billing, defining company roles and unlocking closed months. Admin does everything an owner does except change the company itself and its subscription. Dispatcher runs the day: customers, work orders, dispatching, filling forms, and the day-to-day CRM, stock, purchasing drafts, quotes and draft invoices. Engineer works the jobs assigned to them, fills forms, records parts from their van and registers assets on site. Viewer reads everything and changes nothing. HR manager keeps employees, expense claims and payroll. Inventory manager keeps items, stock, vans, suppliers, purchase orders and manufacturing. Accountant keeps the books: issues invoices and credit notes, records payments, posts the ledger and unlocks closed months, approves and pays expense claims and sends e-invoices; it reads sales, purchases and stock without changing them, and has no HR, payroll or job work.
 
 Three things are never done by the company: building forms, setting up job types and company branding. Those are done by Integr8 staff.
 
@@ -131,7 +131,7 @@ The owner can define Company roles: a role of your own, built on a built-in role
       title: 'الأدوار والصلاحيات وشاشة الأشخاص',
       summary:
         'الأدوار الثمانية المضمّنة وما يستطيعه كل منها، وصلاحيات الموارد البشرية والمخزون الإضافية، وأدوار الشركة الخاصة، ودعوة الأشخاص أو إزالتهم.',
-      body: `لكل شخص في الشركة دور واحد. المالك يفعل كل شيء، بما فيه إعدادات الشركة والفوترة وتعريف أدوار الشركة وفتح الأشهر المقفلة. المسؤول يفعل كل ما يفعله المالك عدا تغيير الشركة نفسها واشتراكها. المنسّق يدير اليوم: العملاء وأوامر العمل والتوجيه وتعبئة النماذج، والعمل اليومي في إدارة علاقات العملاء والمخزون ومسودات الشراء وعروض الأسعار ومسودات الفواتير. المهندس ينفّذ المهام المسندة إليه ويعبّئ النماذج ويسجّل القطع من سيارته ويسجّل الأصول في الموقع. المشاهد يقرأ كل شيء ولا يغيّر شيئًا. مدير الموارد البشرية يتولى الموظفين ومطالبات المصروفات والرواتب. مدير المخزون يتولى الأصناف والمخزون والسيارات والموردين وأوامر الشراء والتصنيع. المحاسب يتولى الحسابات: يصدر الفواتير وإشعارات الدائن، ويسجّل المدفوعات، ويرحّل القيود في دفتر الأستاذ، ويوافق على مطالبات المصروفات ويصرفها، ويرسل الفواتير الإلكترونية؛ ويطّلع على المبيعات والمشتريات والمخزون دون تغييرها، ولا علاقة له بالموارد البشرية أو الرواتب أو المهام.
+      body: `لكل شخص في الشركة دور واحد. المالك يفعل كل شيء، بما فيه إعدادات الشركة والفوترة وتعريف أدوار الشركة وفتح الأشهر المقفلة. المسؤول يفعل كل ما يفعله المالك عدا تغيير الشركة نفسها واشتراكها. المنسّق يدير اليوم: العملاء وأوامر العمل والتوجيه وتعبئة النماذج، والعمل اليومي في إدارة علاقات العملاء والمخزون ومسودات الشراء وعروض الأسعار ومسودات الفواتير. المهندس ينفّذ المهام المسندة إليه ويعبّئ النماذج ويسجّل القطع من سيارته ويسجّل الأصول في الموقع. المشاهد يقرأ كل شيء ولا يغيّر شيئًا. مدير الموارد البشرية يتولى الموظفين ومطالبات المصروفات والرواتب. مدير المخزون يتولى الأصناف والمخزون والسيارات والموردين وأوامر الشراء والتصنيع. المحاسب يتولى الحسابات: يصدر الفواتير وإشعارات الدائن، ويسجّل المدفوعات، ويرحّل القيود في دفتر الأستاذ ويفتح الأشهر المقفلة، ويوافق على مطالبات المصروفات ويصرفها، ويرسل الفواتير الإلكترونية؛ ويطّلع على المبيعات والمشتريات والمخزون دون تغييرها، ولا علاقة له بالموارد البشرية أو الرواتب أو المهام.
 
 ثلاثة أمور لا تقوم بها الشركة أبدًا: بناء النماذج، وإعداد أنواع المهام، وهوية الشركة. يقوم بها موظفو Integr8.
 
@@ -1313,7 +1313,7 @@ Reading the ledger needs ledger access, which viewers also hold; posting is for 
 
 Every report counts posted journals only; it says how many draft journals and waiting documents dated in the range were left out. Each can be downloaded as CSV or printed, and each is marked as a management report, not statutory accounts.
 
-Months and years keeps the fiscal years and their months. Lock a month once it is closed: nothing posts into a locked month, and a document dated in one waits in the unposted list until it is posted on another date or the month is unlocked. Only the owner unlocks a month, saying why, and the reason is kept in the month’s history.
+Months and years keeps the fiscal years and their months. Lock a month once it is closed: nothing posts into a locked month, and a document dated in one waits in the unposted list until it is posted on another date or the month is unlocked. Only the owner or the accountant unlocks a month, saying why, and the reason is kept in the month’s history.
 
 Close the year posts a closing journal on the year’s last day that brings every income and expense account to zero against retained earnings, and locks every month of the year. Reopen, for the owner only and with a reason, reverses the closing journal; the months stay locked, so unlock the ones that need work and close the year again afterwards.
 
@@ -1341,7 +1341,7 @@ Ledger settings, for owners and admins, hold the automatic posting switches for 
 
 كل تقرير يحتسب القيود المرحَّلة فقط؛ ويذكر عدد مسودات القيود والمستندات المنتظرة المؤرخة في الفترة التي استُبعدت. ويمكن تنزيل كل تقرير بصيغة CSV أو طباعته، وكل منها معلَّم كتقرير إداري لا حسابات قانونية.
 
-تحفظ «الأشهر والسنوات» السنوات المالية وأشهرها. اقفل الشهر بعد انتهائه: لا يُرحَّل شيء في شهر مقفل، وينتظر المستند المؤرخ فيه في قائمة ما ينتظر الترحيل حتى يُرحَّل بتاريخ آخر أو يُفتح الشهر. والمالك وحده يفتح الشهر مع ذكر السبب، ويُحفظ السبب في سجل الشهر.
+تحفظ «الأشهر والسنوات» السنوات المالية وأشهرها. اقفل الشهر بعد انتهائه: لا يُرحَّل شيء في شهر مقفل، وينتظر المستند المؤرخ فيه في قائمة ما ينتظر الترحيل حتى يُرحَّل بتاريخ آخر أو يُفتح الشهر. والمالك أو المحاسب وحدهما يفتحان الشهر مع ذكر السبب، ويُحفظ السبب في سجل الشهر.
 
 يرحّل «إقفال السنة» قيد إقفال في آخر يوم من السنة يصفّر كل حسابات الإيرادات والمصروفات مقابل الأرباح المحتجزة، ويقفل كل أشهر السنة. و«إعادة الفتح»، للمالك وحده وبسبب، يعكس قيد الإقفال؛ وتبقى الأشهر مقفلة، فافتح ما يحتاج منها إلى عمل ثم أقفل السنة مجددًا.
 
@@ -1570,6 +1570,72 @@ Expense categories, kept by the same people, say what expenses may be claimed fo
         'مطالبات للموافقة',
         'فئة',
         'عهدة',
+      ],
+    },
+  },
+  {
+    key: 'expense_review',
+    module: 'hr',
+    feature: 'hr',
+    minPermission: 'expense.approve',
+    appRoute: 'expenseClaims',
+    public: {
+      category: 'people-hr',
+      question: {
+        en: 'How do I review a month of expenses and close it?',
+        ar: 'كيف أراجع مصروفات شهر وأغلقه؟',
+      },
+    },
+    en: {
+      title: 'Reviewing expenses by month',
+      summary:
+        'For those who approve expenses: deciding a month’s waiting lines together, approving a different amount, closing the month with its Excel file, and reopening it.',
+      body: `Claims to approve, under HR, has Months: Expense months lists each month of the year with its lines, what was claimed, what waits, and what was approved, paid back or rejected, and whether the month is open or closed. Open a month to see its totals by person and by type, and the lines waiting for a decision.
+
+Tick lines, or all of one person’s lines at once, then Approve selected or Reject selected. Approving several approves each at the amount claimed and shows the total first; rejecting several asks for one reason, which each person sees with their line. Either all the ticked lines are decided or none are, so a line somebody else decided a moment ago leaves the rest waiting for you to try again. Your own lines cannot be ticked: somebody else decides them.
+
+To pay back less (or more) than a line claimed, open it and use Approve a different amount: the approved amount is what is paid back, and Why it differs is shown to the claimant. While a line waits, the person who claimed it can Change it; the change replaces it with a new line, and both stay in the history.
+
+Download draft gives the month’s Excel file at any time. Close the month when nothing waits (it refuses while a line does): no claim can then be made, changed or decided in that month, and the Excel file is kept with the month under Kept files. A late receipt or a mistake is handled with Reopen, which asks for a reason and records it with the month; closing again keeps a new file beside the earlier ones.`,
+      keywords: [
+        'expense months',
+        'close the month',
+        'month end',
+        'review expenses',
+        'approve several',
+        'approve selected',
+        'reject selected',
+        'approved amount',
+        'different amount',
+        'reopen month',
+        'excel',
+        'daily expenses',
+      ],
+    },
+    ar: {
+      title: 'مراجعة المصروفات حسب الشهر',
+      summary:
+        'لمن يعتمد المصروفات: البتّ في بنود الشهر المنتظرة معًا، واعتماد مبلغ مختلف، وإغلاق الشهر مع ملف Excel الخاص به، وإعادة فتحه.',
+      body: `في «مطالبات للموافقة»، تحت الموارد البشرية، يوجد «الأشهر»: تعرض «أشهر المصروفات» كل شهر من السنة مع بنوده، والمطالَب به، وما ينتظر، وما اعتُمد أو سُدِّد أو رُفض، وهل الشهر مفتوح أو مُغلق. افتح شهرًا لترى إجمالياته حسب الشخص والنوع، والبنود التي تنتظر قرارًا.
+
+حدِّد البنود، أو كل بنود شخص واحد دفعة واحدة، ثم «اعتماد المحدَّد» أو «رفض المحدَّد». يعتمد اعتماد عدة بنود كلًّا منها بالمبلغ المطالَب به ويعرض الإجمالي أولًا؛ ويطلب رفض عدة بنود سببًا واحدًا يراه كل شخص مع بنده. ويُبتّ في كل البنود المحدَّدة أو لا يُبتّ في أي منها، فإن بتّ شخص آخر في بند قبل لحظة بقيت البقية منتظرة لتحاول مرة أخرى. ولا يمكن تحديد بنودك أنت: يبتّ فيها شخص آخر.
+
+لتسديد أقل (أو أكثر) مما طالب به البند، افتحه واستخدم «اعتماد مبلغ مختلف»: المبلغ المعتمَد هو ما يُسدَّد، ويرى مقدّم المطالبة «سبب الاختلاف». وما دام البند منتظرًا يستطيع من قدّمه «تغييره»؛ فيحلّ محلّه بند جديد، ويبقى الاثنان في السجل.
+
+يعطي «تنزيل مسودة» ملف Excel للشهر في أي وقت. أغلق الشهر حين لا ينتظر شيء (يُرفض الإغلاق ما دام بند ينتظر): لا يمكن بعدها تقديم مطالبة أو تغييرها أو البتّ فيها في ذلك الشهر، ويُحفَظ ملف Excel مع الشهر تحت «الملفات المحفوظة». ويُعالَج الإيصال المتأخر أو الخطأ بـ«إعادة الفتح»، التي تطلب سببًا يُسجَّل مع الشهر؛ ويحفظ الإغلاق مرة أخرى ملفًا جديدًا بجانب الملفات السابقة.`,
+      keywords: [
+        'أشهر المصروفات',
+        'إغلاق الشهر',
+        'نهاية الشهر',
+        'مراجعة المصروفات',
+        'اعتماد عدة بنود',
+        'اعتماد المحدَّد',
+        'رفض المحدَّد',
+        'المبلغ المعتمَد',
+        'مبلغ مختلف',
+        'إعادة فتح الشهر',
+        'اكسل',
+        'المصروفات اليومية',
       ],
     },
   },
