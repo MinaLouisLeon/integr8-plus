@@ -74,7 +74,9 @@ describe('signing in', () => {
 
     staff.forgetPlatformSession();
     expect(staff.hasPlatformSession()).toBe(false);
-  });
+    // The first test loads the session modules cold, which passes 5 s when the
+    // whole workspace's tests run at once (the pre-push hook).
+  }, 20_000);
 });
 
 describe('refreshing', () => {
