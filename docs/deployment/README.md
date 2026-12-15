@@ -292,6 +292,14 @@ Later runs keep the data and only follow a changed address. Then
 `pnpm lan:desktop --api http://<address>:3000`); `pnpm lan:code` prints the
 staff account's authenticator code; `pnpm lan:status`, `pnpm lan:down` (data
 kept) and `pnpm lan:reset` (everything deleted). It needs `pnpm install` first.
+
+`pnpm lan:empty` does the same without the demo company, to onboard a company
+yourself: `pnpm dev-mcp login --api http://localhost:3000` with the staff
+sign-in from `pnpm lan:code`, then `/onboard-company` in Claude Code. A company
+made there can go to a server with `pnpm lan:export <short name>`, which writes
+`deploy/transfers/<short name>.tar.gz` for the import under "Moving a company to
+another server" (the server must run the same release or a newer one, and have
+the company's plan).
 Nothing is emailed, so give a person a password with `admin-cli user-password`.
 The phone app needs a development build pointed at `http://<address>:3000`;
 that is not part of the script. Test secrets only: never copy `deploy/.lan` to a

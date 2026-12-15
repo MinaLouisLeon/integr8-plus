@@ -23,6 +23,8 @@
     "guide:check": "node scripts/guide/check.mjs && node --test scripts/guide/build-site.test.mjs",
     "guide:site": "node scripts/guide/build-site.mjs",
     "lan:up": "node scripts/lan/lan.mjs up",
+    "lan:empty": "node scripts/lan/lan.mjs empty",
+    "lan:export": "node scripts/lan/lan.mjs export",
     "lan:desktop": "node scripts/lan/lan.mjs desktop",
     "lan:code": "node scripts/lan/lan.mjs code",
     "lan:status": "node scripts/lan/lan.mjs status",
