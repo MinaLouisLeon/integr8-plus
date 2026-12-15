@@ -139,6 +139,24 @@ describe('a round trip', () => {
     });
   });
 
+  it('carries a monthly form’s period, and refuses one it does not know', () => {
+    const packed = packFormPackage({
+      createdBy: { app: 'integr8-forms-ai', version: '1.3.0' },
+      definition: boilerDefinition(),
+      source: 'draft',
+      settings: { period: 'month' },
+    });
+    expect(unpackFormPackage(packed).settings.period).toBe('month');
+    expect(() =>
+      packFormPackage({
+        createdBy: { app: 'integr8-forms-ai', version: '1.3.0' },
+        definition: boilerDefinition(),
+        source: 'draft',
+        settings: { period: 'week' as 'month' },
+      }),
+    ).toThrow(/settings are not valid/u);
+  });
+
   it('carries every kind of WebP', () => {
     const ids = [
       '11111111-1111-4111-8111-111111111111',
