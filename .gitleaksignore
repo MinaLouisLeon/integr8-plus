@@ -32,3 +32,10 @@ a863fca053eafb2ebdcfcfd7816fcb5302e90d8b:packages/operations-dom/src/schedule/sc
 # commit builds them at runtime instead; these cover the commit already pushed.
 feb67841c7610c57ee0141d8a9609f09d7c1e77b:apps/dev-mcp/src/website.test.ts:jwt:29
 feb67841c7610c57ee0141d8a9609f09d7c1e77b:apps/dev-mcp/src/website.test.ts:jwt:30
+
+# apps/dev-mcp/src/onboarding/onboarding.test.ts (P47) as first committed held
+# the same two made-up JWT-shaped stand-ins (`STAFF_TOKEN`, `GRANT_TOKEN`) the
+# redaction checks prove hidden; they sign nothing and reach no server. The
+# next commit builds them at runtime; these cover the commit already pushed.
+819f7571039b9b7569574c8a216751d1cd99d021:apps/dev-mcp/src/onboarding/onboarding.test.ts:jwt:38
+819f7571039b9b7569574c8a216751d1cd99d021:apps/dev-mcp/src/onboarding/onboarding.test.ts:jwt:39

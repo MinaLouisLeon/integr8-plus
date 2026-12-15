@@ -35,8 +35,16 @@ import { previewMenu, startOnboardingWindow } from './window.js';
  */
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
-const STAFF_TOKEN = 'eyJhbGciOiJFZERTQSJ9.eyJzdWIiOiJzdGFmZi1vbmUifQ.c3RhZmYtc2lnbmF0dXJl';
-const GRANT_TOKEN = 'eyJhbGciOiJFZERTQSJ9.eyJzdWIiOiJncmFudC1vbmUifQ.Z3JhbnQtc2lnbmF0dXJl';
+// JWT-shaped stand-ins, built at run time so the secret scan does not take a
+// literal for a credential; they sign nothing and reach no real server.
+const fakeJwt = (subject: string) =>
+  [{ alg: 'EdDSA' }, { sub: subject }, `${subject}-signature`]
+    .map((part) =>
+      Buffer.from(typeof part === 'string' ? part : JSON.stringify(part)).toString('base64url'),
+    )
+    .join('.');
+const STAFF_TOKEN = fakeJwt('staff-one');
+const GRANT_TOKEN = fakeJwt('grant-one');
 
 let home: string;
 const host = () => ({ platform: process.platform, home, env: { INTEGR8_DEV_MCP_HOME: home } });
