@@ -133,6 +133,12 @@ const settings = z
       .boolean()
       .optional()
       .describe('A job using the form needs a signature before it closes (default false).'),
+    period: z
+      .enum(['month'])
+      .optional()
+      .describe(
+        'Leave out for a form filled each time. `month`: filled once per person per month — each person has one sheet a month that they add to, closed at the month’s end; never one of a job’s forms.',
+      ),
   })
   .optional();
 
@@ -148,6 +154,7 @@ const settingsOf = (given: z.infer<typeof settings>): Partial<FormPackageSetting
         ...(given.signatureRequired === undefined
           ? {}
           : { signatureRequired: given.signatureRequired }),
+        ...(given.period === undefined ? {} : { period: given.period }),
       };
 
 export function createFormsServer(options: ServerOptions = {}): McpServer {
