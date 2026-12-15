@@ -266,6 +266,37 @@ setup guide's Stage 8 has the steps, including the **store reviewer account**
 access" form. Template apps may need to go out as unlisted apps (Apple
 guideline 4.2.6). With several companies, move Expo to its Production plan.
 
+### Trying it on your own network
+
+`pnpm lan:up` runs the whole stack in Docker on one computer (Docker Desktop on
+Windows, or Docker anywhere) and opens it to the other devices on the same Wi-Fi
+or cable (`scripts/lan/lan.mjs`, `deploy/compose.lan.yml`). The first run:
+
+1. finds the computer's address on the network (`--ip <address>` when the guess
+   is wrong) and writes `deploy/.lan/.env` with new test secrets (keys from
+   `pnpm --filter @integr8/auth keygen`), `APP_ENV=staging` and every stand-in
+   on: files on disk, no email, no push, no maps, `APP_RELEASES=off`, the
+   assistant answering from the help library;
+2. creates Docker's `proxy` network and, on Windows, a firewall rule for ports
+   3000 and 3001 on private networks (or prints the command to run as
+   administrator);
+3. builds and starts the stack, publishing the API on 3000 and the public site on
+   3001 on every address, and waits for the API;
+4. creates a staff account (`staff@example.com`) and a demo company, a test
+   company with data in every section, and writes their sign-ins to
+   `deploy/.lan/credentials.txt`.
+
+Later runs keep the data and only follow a changed address. Then
+`pnpm lan:desktop` runs the desktop development build against it at
+`http://localhost:3002` (another computer with the repository:
+`pnpm lan:desktop --api http://<address>:3000`); `pnpm lan:code` prints the
+staff account's authenticator code; `pnpm lan:status`, `pnpm lan:down` (data
+kept) and `pnpm lan:reset` (everything deleted). It needs `pnpm install` first.
+Nothing is emailed, so give a person a password with `admin-cli user-password`.
+The phone app needs a development build pointed at `http://<address>:3000`;
+that is not part of the script. Test secrets only: never copy `deploy/.lan` to a
+server, and never run this on a network you do not trust (no HTTPS).
+
 ### The test box
 
 A home Ubuntu 24.04 machine with Docker runs the same stack from `staging`:

@@ -16,6 +16,8 @@ coverage/
 .vitest/
 
 # environment — never commit real values
+# pnpm lan:up's settings, test secrets and sign-ins (scripts/lan/lan.mjs)
+deploy/.lan/
 .env
 .env.*
 !.env.example

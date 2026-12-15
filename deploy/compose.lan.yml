@@ -1,0 +1,18 @@
+# For trying Integr8 Plus on your own network (Wi-Fi or cable), from Docker
+# Desktop on a Windows PC or Docker on any computer. Started by `pnpm lan:up`
+# (scripts/lan/lan.mjs), which writes the settings to deploy/.lan/.env:
+#
+#   docker compose -p integr8-lan -f deploy/compose.yml -f deploy/compose.lan.yml \
+#     --env-file deploy/.lan/.env up -d --build
+#
+# Publishes the API (3000) and the public site (3001) on every address of this
+# computer, so other devices on the same network reach them. Never on a server
+# or on a network you do not trust: there is no HTTPS here, and every setting is
+# a test one. A server is reached only through its front proxy (deploy/compose.yml).
+services:
+  api:
+    ports:
+      - '3000:3000'
+  web:
+    ports:
+      - '3001:3001'
