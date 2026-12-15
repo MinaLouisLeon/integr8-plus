@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { brandVariables, parseRememberedBrand, toRememberedBrand } from './company-theme';
+import {
+  brandVariables,
+  parseRememberedBrand,
+  rememberedBrandFor,
+  toRememberedBrand,
+} from './company-theme';
 
 /**
  * The brand the sign-in screen wears comes out of `localStorage`, which
@@ -32,6 +37,15 @@ describe('remembering a brand', () => {
   it('reads back what it wrote', () => {
     const stored = JSON.stringify(toRememberedBrand(company));
     expect(parseRememberedBrand(stored)).toEqual(toRememberedBrand(company));
+  });
+
+  it('is worn only by the API it was read from', () => {
+    const api = 'http://localhost:3000';
+    const stored = JSON.stringify(toRememberedBrand(company, api));
+    expect(rememberedBrandFor(stored, api)?.name).toBe('Acme Lifts');
+    expect(rememberedBrandFor(stored, 'https://api.example.com')).toBeUndefined();
+    // Written before the API was recorded: not trusted until /v1/me writes it again.
+    expect(rememberedBrandFor(JSON.stringify(toRememberedBrand(company)), api)).toBeUndefined();
   });
 
   it('forgets anything malformed', () => {
