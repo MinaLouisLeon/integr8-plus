@@ -253,6 +253,7 @@ export function useUpdateSettings(formId: string) {
       title?: string;
       fillRoles?: Role[];
       signatureRequired?: boolean;
+      period?: 'month' | null;
       requiredByJobTypeIds?: string[];
     }) =>
       (await client().PATCH('/v1/forms/{formId}', { params: { path: { formId } }, body })).data!,

@@ -21,6 +21,7 @@ import { say } from '../text.js';
 import { MakeDocumentButton } from './make-document.js';
 import { SubmissionActions } from './submission-actions.js';
 import { BackLink, Dialog, Failure, Loading } from './parts.js';
+import { MonthNote } from './month.js';
 
 /**
  * One submission: filled in, read back, or corrected — and its history.
@@ -155,6 +156,8 @@ export function SubmissionScreen({ submissionId }: { submissionId: string }) {
           ) : null}
         </div>
       </header>
+
+      <MonthNote submission={submission} locale={locale} canEdit={detail.data.can.edit} />
 
       {detail.data.can.edit && detail.data.carriedOver !== null && detail.data.asset !== null ? (
         <p className="rounded-md bg-surface-muted px-4 py-3 text-sm text-content">

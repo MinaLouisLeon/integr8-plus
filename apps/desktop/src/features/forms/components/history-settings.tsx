@@ -104,6 +104,7 @@ export function SettingsPanel({ detail }: { detail: FormDetail }) {
   const [title, setTitle] = useState(detail.form.title);
   const [roles, setRoles] = useState<Role[]>(detail.form.fillRoles);
   const [signature, setSignature] = useState(detail.form.signatureRequired);
+  const [period, setPeriod] = useState<'month' | null>(detail.form.period);
   // Only the boxes somebody ticked or cleared here. What the rest show comes from
   // the job types themselves, which the job types screen also changes: seeding
   // them from the form (cached for as long as the builder is open) would send an
@@ -130,6 +131,7 @@ export function SettingsPanel({ detail }: { detail: FormDetail }) {
         title: title.trim(),
         fillRoles: roles,
         signatureRequired: signature,
+        ...(period === detail.form.period ? {} : { period }),
         ...(jobTypeChoices.size === 0 ? {} : { requiredByJobTypeIds }),
       },
       {
@@ -190,31 +192,60 @@ export function SettingsPanel({ detail }: { detail: FormDetail }) {
         {t('forms.settings.signature')}
       </label>
 
-      <fieldset className="flex flex-col gap-2" aria-describedby="job-types-hint">
-        <legend className="text-sm font-medium text-content">{t('forms.settings.jobTypes')}</legend>
-        <p id="job-types-hint" className="text-sm text-content-muted">
-          {t('forms.settings.jobTypesHint')}
+      <fieldset className="flex flex-col gap-2" aria-describedby="period-hint">
+        <legend className="text-sm font-medium text-content">{t('forms.settings.period')}</legend>
+        <label className="flex items-center gap-2 text-sm text-content">
+          <input
+            type="radio"
+            name="period"
+            checked={period === null}
+            onChange={() => setPeriod(null)}
+          />
+          {t('forms.settings.periodEach')}
+        </label>
+        <label className="flex items-center gap-2 text-sm text-content">
+          <input
+            type="radio"
+            name="period"
+            checked={period === 'month'}
+            onChange={() => setPeriod('month')}
+          />
+          {t('forms.settings.periodMonth')}
+        </label>
+        <p id="period-hint" className="text-sm text-content-muted">
+          {t('forms.settings.periodMonthHint')}
         </p>
-        {jobTypes.isPending ? (
-          <LoadingState />
-        ) : (jobTypes.data ?? []).length === 0 ? (
-          <p className="text-sm text-content-muted">{t('forms.settings.jobTypesNone')}</p>
-        ) : (
-          (jobTypes.data ?? []).map((type) => (
-            <label key={type.id} className="flex items-center gap-2 text-sm text-content">
-              <input
-                type="checkbox"
-                checked={requires(type)}
-                onChange={(event) => {
-                  const checked = event.target.checked;
-                  setJobTypeChoices((current) => new Map(current).set(type.id, checked));
-                }}
-              />
-              {type.name}
-            </label>
-          ))
-        )}
       </fieldset>
+
+      {period === 'month' ? null : (
+        <fieldset className="flex flex-col gap-2" aria-describedby="job-types-hint">
+          <legend className="text-sm font-medium text-content">
+            {t('forms.settings.jobTypes')}
+          </legend>
+          <p id="job-types-hint" className="text-sm text-content-muted">
+            {t('forms.settings.jobTypesHint')}
+          </p>
+          {jobTypes.isPending ? (
+            <LoadingState />
+          ) : (jobTypes.data ?? []).length === 0 ? (
+            <p className="text-sm text-content-muted">{t('forms.settings.jobTypesNone')}</p>
+          ) : (
+            (jobTypes.data ?? []).map((type) => (
+              <label key={type.id} className="flex items-center gap-2 text-sm text-content">
+                <input
+                  type="checkbox"
+                  checked={requires(type)}
+                  onChange={(event) => {
+                    const checked = event.target.checked;
+                    setJobTypeChoices((current) => new Map(current).set(type.id, checked));
+                  }}
+                />
+                {type.name}
+              </label>
+            ))
+          )}
+        </fieldset>
+      )}
 
       {update.isError ? <ErrorState message={apiErrorMessage(update.error, t)} /> : null}
       {saved ? (
