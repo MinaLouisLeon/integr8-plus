@@ -114,6 +114,54 @@ Trial and starter block; standard and enterprise allow.
 - Test companies are left out of billing and overage invoicing, but their files
   are still in R2 and still counted in the storage cost projection.
 
+## What a company's storage costs, and its own account (P48)
+
+Every company's bucket is metered on its own, so its cost is its own. On the
+2nd of each month the worker (`storage.statements`, after the nightly sample)
+writes last month's **statement** per company into `storage_statements`
+(migration 0028): GB-months (byte-days ÷ 10⁹ ÷ days in the month) and Class A
+and B operations at the month's rates in `storage_rates`, plus the plan's
+`storage_margin_pct` (0 by default), in US dollars. A statement is written once
+and never updated (a trigger refuses it). Test companies and companies on their
+own account get none. Staff read every company's month at
+`GET /v1/platform/storage/statements?month=` (the figures so far for an open
+month), enter the month's exchange rate per currency
+(`PUT /v1/platform/storage/exchange-rates`) to see each total in the company's
+currency, change the rates from this month on (`PUT /v1/platform/storage/rates/:month`;
+a closed month is 422 `storage_month_closed`), and download the month as CSV in
+the staff app. The company's Billing screen shows this month so far and its last
+statement (`storage` on `GET /v1/billing/subscription`). The cost projection
+on the Storage page now reads the same rates.
+
+**A company's own Cloudflare account**, when it asks (P48 part B, full staff
+sessions only, so the developer MCP server and the onboarding tool can never
+see or set it): staff enter its account ID, bucket, jurisdiction, an R2 token for
+that bucket only and optionally an analytics token on the company page
+(`PUT /v1/platform/companies/:id/storage/account`). The server first writes,
+reads, lists and deletes a test object and sends a CORS preflight for each
+allowed origin; any problem is 422 `storage_account_check_failed` with each
+problem in words, and nothing changes. The key and secret are sealed with
+`STORAGE_CREDENTIALS_KEY` (AES-256-GCM, bound to the company and the field;
+503 `storage_key_missing` without it) in `tenant_storage_accounts`, shown only as
+their last four characters, and are never exported, transferred or logged.
+
+Saving starts a **move** (`storage_moves`, one running per company):
+`tenant_storage` points at the new bucket at once, so new uploads land there,
+while reads fall back to the old bucket until each file is copied
+(`MovingStore`). The worker (`storage.move`, every minute, 200 files a turn)
+copies what is missing, then repoints the ledger's `bucket` (the ledger trigger
+allows that change only along a running move) and destroys Integr8's old bucket.
+**Going back** (`POST …/storage/account/return`) makes a new Integr8 bucket and
+moves the files home; the company's bucket is emptied, never deleted, and its key
+is forgotten. A company on its own account has no storage allowance (D3).
+
+The worker checks every own account nightly (`storage.account_check`). A key
+that fails marks the account `failing`: uploads are refused with 503
+`storage_unavailable`, the staff app's Storage page lists it, and the company's
+owners and admins are emailed once; **Check now** on the company page (or the
+next night) returns it to working. Closing a company empties its own bucket and
+leaves the bucket.
+
 ## Testing
 
 The suites use the local store. The R2 suite in CI's database job runs only

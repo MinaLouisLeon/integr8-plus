@@ -5,7 +5,7 @@ replaces the phase files written before 2.0.0 (P01–P41, in git history before
 the 2.0.0 docs commit). What is built is described in [`docs/`](../docs/README.md);
 this file holds only what is **not finished**: work in progress, the owner's
 open decisions and steps, and the phases not started. Phase numbers carry on
-from the old plan; P47 is the last used, so the next new phase is **P48**.
+from the old plan; P48 is the last used, so the next new phase is **P49**.
 
 ## What 2.0.0 is
 
@@ -55,6 +55,16 @@ onboarding a company stage by stage with the developer MCP server, asking before
 each step; a window in the browser shows the stages, takes the answers and
 previews the company. It ends with the hand-over (apps, then Publish in the staff
 app, which the tool never does).
+
+### P48 Each company pays for its own storage
+
+[P48](./2.4.0/P48-company-storage-costs.md): **approved and built** 2026-12-15 (D1–D6
+as recommended; migration 0028; branch `claude/busy-pascal-zwjt7k`). Not yet tried on
+real R2. By default a company's files stay in Integr8's Cloudflare
+account (its own bucket, as today) and Integr8 charges each company what its bucket
+costs, from a monthly statement. On request, staff switch one company to its own
+Cloudflare account: its key sealed on the server, files copied across in the
+background, checked every night, and switched back the same way.
 
 ### P46 Setup phase
 

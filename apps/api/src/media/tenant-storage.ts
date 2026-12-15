@@ -1,4 +1,11 @@
-import { getPlatformDataSource, type TenantBucket, withTenant } from '@integr8/db';
+import {
+  getPlatformDataSource,
+  type StorageOwner,
+  type TenantBucket,
+  withTenant,
+} from '@integr8/db';
+import { ApiError } from '../http/errors.js';
+import { MovingStore, storageFor } from './company-accounts.js';
 import type { MediaStorage, ObjectStore } from './storage.js';
 
 /**
@@ -37,7 +44,38 @@ export async function getStorage(media: MediaStorage, tenantId: string): Promise
   if (location.provider !== media.provider) {
     throw new StorageNotReadyError(tenantId, 'provider_changed');
   }
-  return media.open(location.bucket);
+  // The bucket may be in the company's own Cloudflare account (P48), and while
+  // files move between accounts, reads fall back to the bucket they are leaving.
+  const current = (await storageFor(media, tenantId, location.owner)).open(location.bucket);
+  if (location.movingFrom === null) {
+    return current;
+  }
+  const previous = (await storageFor(media, tenantId, location.movingFrom.owner)).open(
+    location.movingFrom.bucket,
+  );
+  return new MovingStore(current, previous);
+}
+
+/**
+ * Refuses an upload when the company's own Cloudflare key stopped working
+ * (P48 D6): 503 `storage_unavailable`, rather than quietly falling back to
+ * Integr8's account. Returns whose account the bucket is in.
+ */
+export async function storageOwnerForUpload(tenantId: string): Promise<StorageOwner> {
+  const registry = getPlatformDataSource().storage;
+  const location = await registry.find(tenantId);
+  const owner = location?.owner ?? 'integr8';
+  if (owner === 'company') {
+    const account = await registry.account(tenantId);
+    if (account === undefined || account.status === 'failing') {
+      throw new ApiError(
+        503,
+        'storage_unavailable',
+        "This company's file storage cannot be reached right now, so nothing can be uploaded. Integr8 has been told; try again later.",
+      );
+    }
+  }
+  return owner;
 }
 
 /** Creates a company's bucket and records it. Safe to repeat. */
@@ -53,8 +91,10 @@ export async function provisionTenantStorage(
         `Company ${tenantId} keeps its files in ${existing.provider}, not ${media.provider}. Moving a company between providers is not supported.`,
       );
     }
-    if (existing.purgedAt === null) {
-      // Re-applying settings is cheap and repairs a bucket whose CORS rules drifted.
+    if (existing.purgedAt === null && existing.owner === 'integr8') {
+      // Re-applying settings is cheap and repairs a bucket whose CORS rules
+      // drifted. Never for a bucket in a company's own account (P48): its
+      // settings are the company's, and Integr8's key cannot reach it.
       await media.provision(existing.bucket);
     }
     return existing;
@@ -110,7 +150,29 @@ export async function purgeTenantStorage(
       `Company ${tenantId} keeps its files in ${existing.provider}; run this with MEDIA_STORAGE=${existing.provider}.`,
     );
   }
-  await media.destroy(existing.bucket);
+  // A bucket in the company's own account is emptied, never removed: the
+  // bucket and the account are the company's (P48 step 13).
+  for (const place of [
+    { bucket: existing.bucket, owner: existing.owner },
+    ...(existing.movingFrom === null ? [] : [existing.movingFrom]),
+  ]) {
+    if (place.owner === 'integr8') {
+      await media.destroy(place.bucket);
+    } else {
+      await emptyBucket((await storageFor(media, tenantId, 'company')).open(place.bucket));
+    }
+  }
   const removed = await registry.purgeRecords(tenantId);
   return { bucket: existing.bucket, ...removed };
+}
+
+/** Deletes every object in a bucket, leaving the bucket. */
+export async function emptyBucket(store: ObjectStore): Promise<number> {
+  const keys: string[] = [];
+  for await (const object of store.list()) {
+    keys.push(object.key);
+  }
+  await store.delete(keys);
+  await store.abortIncompleteUploads(new Date(Date.now() + 24 * 60 * 60 * 1000));
+  return keys.length;
 }

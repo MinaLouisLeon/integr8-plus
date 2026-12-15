@@ -9023,6 +9023,147 @@ export interface paths {
         patch: operations["setPlanAllowance"];
         trace?: never;
     };
+    "/v1/platform/storage/statements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every company's storage statement for a month
+         * @description What each company's bucket cost in the month: GB-months and operations at the month's rates, plus its plan's margin. A closed month (from the 2nd of the next) gives the statements as written, which never change; this month gives the figures so far. Test companies and companies on their own Cloudflare account have none.
+         */
+        get: operations["listStorageStatements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/storage/exchange-rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set how many units of a currency make a dollar for a month
+         * @description Shows the month's storage statements in each company's own currency. Changing it changes no statement, which stays in dollars. Recorded in the platform audit log.
+         */
+        put: operations["setStorageExchangeRate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/storage/rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cloudflare's rates the statements are worked out at */
+        get: operations["listStorageRates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/storage/rates/{month}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Cloudflare's rates from a month on
+         * @description For when Cloudflare changes its prices. Applies from the month given until a later row; refused for a month already closed (`storage_month_closed`), so a written statement keeps the rates it was worked out at. Recorded in the platform audit log.
+         */
+        put: operations["setStorageRate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/companies/{tenantId}/storage/account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Where a company's files are kept, and its own Cloudflare account if it has one
+         * @description Whose Cloudflare account the company's bucket is in, the company account (never its key: the id's last four characters only), the latest move between accounts, and what the company is asked to set up.
+         */
+        get: operations["getCompanyStorageAccount"];
+        /**
+         * Use the company's own Cloudflare account, or replace its key
+         * @description Checks the key first: it must write, read, list and delete a test file in the bucket, and the bucket's CORS rules must answer the apps' origins. On any problem nothing changes (422 `storage_account_check_failed`, each problem in words). For a company on Integr8's account, new uploads go to its own bucket at once and the worker copies the existing files across. For a company already on this account and bucket, the key is replaced. The key and secret are sealed and never returned. Full staff sessions only; a reason is required; recorded in the platform audit log.
+         */
+        put: operations["setCompanyStorageAccount"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/companies/{tenantId}/storage/account/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check the company's own Cloudflare key now
+         * @description Runs the nightly check at once (a test file written, read, listed and deleted) and records the answer: a key that works again lets uploads through, one that fails refuses them. Full staff sessions only.
+         */
+        post: operations["checkCompanyStorageAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/companies/{tenantId}/storage/account/return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move a company's files back to Integr8's account
+         * @description A new bucket in Integr8's account takes new uploads at once; the worker copies the files back, empties the company's bucket (which stays the company's) and then deletes the company's key from this server. Full staff sessions only; a reason is required; recorded in the platform audit log.
+         */
+        post: operations["returnCompanyStorageToIntegr8"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/platform/companies/{tenantId}/website-keys": {
         parameters: {
             query?: never;
@@ -11269,6 +11410,46 @@ export interface operations {
                         usage: {
                             seatsUsed: number;
                             submissionsThisMonth: number;
+                        };
+                        storage: {
+                            /** @enum {string} */
+                            owner: "integr8" | "company";
+                            lastClosed: {
+                                month: string;
+                                plan: string;
+                                daysSampled: number;
+                                gbMonths: number;
+                                classAOperations: number | null;
+                                classBOperations: number | null;
+                                storageUsdPerGbMonth: number;
+                                classAUsdPerMillion: number;
+                                classBUsdPerMillion: number;
+                                marginPct: number;
+                                storageUsd: number;
+                                operationsUsd: number;
+                                marginUsd: number;
+                                totalUsd: number;
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: date-time */
+                                closedAt: string;
+                            } | null;
+                            thisMonth: {
+                                month: string;
+                                plan: string;
+                                daysSampled: number;
+                                gbMonths: number;
+                                classAOperations: number | null;
+                                classBOperations: number | null;
+                                storageUsdPerGbMonth: number;
+                                classAUsdPerMillion: number;
+                                classBUsdPerMillion: number;
+                                marginPct: number;
+                                storageUsd: number;
+                                operationsUsd: number;
+                                marginUsd: number;
+                                totalUsd: number;
+                            } | null;
                         };
                     };
                 };
@@ -90322,6 +90503,15 @@ export interface operations {
                             status: "matched" | "drifted" | "unavailable";
                             note: string | null;
                         }[];
+                        failingAccounts: {
+                            /** Format: uuid */
+                            tenantId: string;
+                            name: string;
+                            slug: string;
+                            problem: string;
+                            /** Format: date-time */
+                            problemSince: string | null;
+                        }[];
                         overAllowance: {
                             month: string;
                             daysInMonth: number;
@@ -90457,6 +90647,42 @@ export interface operations {
                             status: "matched" | "drifted" | "unavailable";
                             note: string | null;
                         }[];
+                        thisMonth: {
+                            month: string;
+                            plan: string;
+                            daysSampled: number;
+                            gbMonths: number;
+                            classAOperations: number | null;
+                            classBOperations: number | null;
+                            storageUsdPerGbMonth: number;
+                            classAUsdPerMillion: number;
+                            classBUsdPerMillion: number;
+                            marginPct: number;
+                            storageUsd: number;
+                            operationsUsd: number;
+                            marginUsd: number;
+                            totalUsd: number;
+                        } | null;
+                        statements: {
+                            month: string;
+                            plan: string;
+                            daysSampled: number;
+                            gbMonths: number;
+                            classAOperations: number | null;
+                            classBOperations: number | null;
+                            storageUsdPerGbMonth: number;
+                            classAUsdPerMillion: number;
+                            classBUsdPerMillion: number;
+                            marginPct: number;
+                            storageUsd: number;
+                            operationsUsd: number;
+                            marginUsd: number;
+                            totalUsd: number;
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: date-time */
+                            closedAt: string;
+                        }[];
                     };
                 };
             };
@@ -90550,6 +90776,7 @@ export interface operations {
                             submissionsPerMonth: number | null;
                             priceCents: number | null;
                             currency: string | null;
+                            storageMarginPct: number;
                             /** Format: date-time */
                             updatedAt: string;
                         }[];
@@ -90637,6 +90864,8 @@ export interface operations {
                     priceCents?: number | null;
                     /** @default null */
                     currency?: string | null;
+                    /** @default 0 */
+                    storageMarginPct?: number;
                 };
             };
         };
@@ -90667,6 +90896,7 @@ export interface operations {
                         submissionsPerMonth: number | null;
                         priceCents: number | null;
                         currency: string | null;
+                        storageMarginPct: number;
                         /** Format: date-time */
                         updatedAt: string;
                     };
@@ -90828,6 +91058,7 @@ export interface operations {
                     submissionsPerMonth?: number | null;
                     priceCents?: number | null;
                     currency?: string | null;
+                    storageMarginPct?: number;
                 };
             };
         };
@@ -90858,6 +91089,7 @@ export interface operations {
                         submissionsPerMonth: number | null;
                         priceCents: number | null;
                         currency: string | null;
+                        storageMarginPct: number;
                         /** Format: date-time */
                         updatedAt: string;
                     };
@@ -90880,6 +91112,833 @@ export interface operations {
                 content?: never;
             };
             /** @description Another plan has that name (`plan_name_taken`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The request failed validation. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limit exceeded. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Something went wrong on our side. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description This client build is older than the minimum supported. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listStorageStatements: {
+        parameters: {
+            query?: {
+                month?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The statements. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        month: string;
+                        closed: boolean;
+                        rate: {
+                            validFrom: string;
+                            storageUsdPerGbMonth: number;
+                            classAUsdPerMillion: number;
+                            classBUsdPerMillion: number;
+                            note: string | null;
+                            /** Format: date-time */
+                            createdAt: string;
+                        };
+                        exchangeRates: {
+                            currency: string;
+                            perUsd: number;
+                        }[];
+                        items: {
+                            /** Format: uuid */
+                            tenantId: string;
+                            name: string;
+                            slug: string;
+                            currency: string;
+                            perUsd: number | null;
+                            totalLocal: number | null;
+                            statement: {
+                                month: string;
+                                plan: string;
+                                daysSampled: number;
+                                gbMonths: number;
+                                classAOperations: number | null;
+                                classBOperations: number | null;
+                                storageUsdPerGbMonth: number;
+                                classAUsdPerMillion: number;
+                                classBUsdPerMillion: number;
+                                marginPct: number;
+                                storageUsd: number;
+                                operationsUsd: number;
+                                marginUsd: number;
+                                totalUsd: number;
+                            };
+                        }[];
+                        totalUsd: number;
+                    };
+                };
+            };
+            /** @description A platform session is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The request failed validation. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limit exceeded. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Something went wrong on our side. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description This client build is older than the minimum supported. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    setStorageExchangeRate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    month: string;
+                    currency: string;
+                    perUsd: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Set. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A platform session is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The request failed validation. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limit exceeded. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Something went wrong on our side. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description This client build is older than the minimum supported. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listStorageRates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Every rate, newest first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            validFrom: string;
+                            storageUsdPerGbMonth: number;
+                            classAUsdPerMillion: number;
+                            classBUsdPerMillion: number;
+                            note: string | null;
+                            /** Format: date-time */
+                            createdAt: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description A platform session is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The request failed validation. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limit exceeded. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Something went wrong on our side. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description This client build is older than the minimum supported. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    setStorageRate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                month: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    storageUsdPerGbMonth: number;
+                    classAUsdPerMillion: number;
+                    classBUsdPerMillion: number;
+                    /** @default null */
+                    note?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Set. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        validFrom: string;
+                        storageUsdPerGbMonth: number;
+                        classAUsdPerMillion: number;
+                        classBUsdPerMillion: number;
+                        note: string | null;
+                        /** Format: date-time */
+                        createdAt: string;
+                    };
+                };
+            };
+            /** @description A platform session is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The month is already closed (`storage_month_closed`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Rate limit exceeded. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Something went wrong on our side. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description This client build is older than the minimum supported. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getCompanyStorageAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Where the files are. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        owner: "integr8" | "company";
+                        keyConfigured: boolean;
+                        account: {
+                            accountId: string;
+                            bucket: string;
+                            /** @enum {string} */
+                            jurisdiction: "default" | "eu" | "fedramp";
+                            keyHint: string;
+                            hasAnalyticsToken: boolean;
+                            /** @enum {string} */
+                            status: "active" | "failing" | "leaving";
+                            /** Format: date-time */
+                            checkedAt: string;
+                            problem: string | null;
+                            /** Format: date-time */
+                            problemSince: string | null;
+                        } | null;
+                        move: {
+                            /** @enum {string} */
+                            status: "running" | "done" | "abandoned";
+                            /** @enum {string} */
+                            fromOwner: "integr8" | "company";
+                            /** @enum {string} */
+                            toOwner: "integr8" | "company";
+                            filesTotal: number;
+                            filesMoved: number;
+                            bytesMoved: number;
+                            lastError: string | null;
+                            reason: string;
+                            /** Format: date-time */
+                            startedAt: string;
+                            /** Format: date-time */
+                            finishedAt: string | null;
+                        } | null;
+                        instructions: {
+                            bucket: string;
+                            corsRules: string;
+                        };
+                    };
+                };
+            };
+            /** @description A platform session is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such company. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The request failed validation. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limit exceeded. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Something went wrong on our side. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description This client build is older than the minimum supported. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    setCompanyStorageAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    accountId: string;
+                    bucket: string;
+                    /**
+                     * @default default
+                     * @enum {string}
+                     */
+                    jurisdiction?: "default" | "eu" | "fedramp";
+                    accessKeyId: string;
+                    secretAccessKey: string;
+                    /** @default null */
+                    analyticsToken?: string | null;
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Saved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        owner: "integr8" | "company";
+                        keyConfigured: boolean;
+                        account: {
+                            accountId: string;
+                            bucket: string;
+                            /** @enum {string} */
+                            jurisdiction: "default" | "eu" | "fedramp";
+                            keyHint: string;
+                            hasAnalyticsToken: boolean;
+                            /** @enum {string} */
+                            status: "active" | "failing" | "leaving";
+                            /** Format: date-time */
+                            checkedAt: string;
+                            problem: string | null;
+                            /** Format: date-time */
+                            problemSince: string | null;
+                        } | null;
+                        move: {
+                            /** @enum {string} */
+                            status: "running" | "done" | "abandoned";
+                            /** @enum {string} */
+                            fromOwner: "integr8" | "company";
+                            /** @enum {string} */
+                            toOwner: "integr8" | "company";
+                            filesTotal: number;
+                            filesMoved: number;
+                            bytesMoved: number;
+                            lastError: string | null;
+                            reason: string;
+                            /** Format: date-time */
+                            startedAt: string;
+                            /** Format: date-time */
+                            finishedAt: string | null;
+                        } | null;
+                        instructions: {
+                            bucket: string;
+                            corsRules: string;
+                        };
+                    };
+                };
+            };
+            /** @description A platform session is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such company. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Files are moving already (`storage_move_in_progress`), the company is on another account or bucket of its own (`storage_account_differs`: go back to Integr8 first), or it has no storage yet (`storage_not_ready`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The check failed (`storage_account_check_failed`); nothing changed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Rate limit exceeded. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Something went wrong on our side. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description This server has no `STORAGE_CREDENTIALS_KEY` (`storage_key_missing`). */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    checkCompanyStorageAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Checked. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        owner: "integr8" | "company";
+                        keyConfigured: boolean;
+                        account: {
+                            accountId: string;
+                            bucket: string;
+                            /** @enum {string} */
+                            jurisdiction: "default" | "eu" | "fedramp";
+                            keyHint: string;
+                            hasAnalyticsToken: boolean;
+                            /** @enum {string} */
+                            status: "active" | "failing" | "leaving";
+                            /** Format: date-time */
+                            checkedAt: string;
+                            problem: string | null;
+                            /** Format: date-time */
+                            problemSince: string | null;
+                        } | null;
+                        move: {
+                            /** @enum {string} */
+                            status: "running" | "done" | "abandoned";
+                            /** @enum {string} */
+                            fromOwner: "integr8" | "company";
+                            /** @enum {string} */
+                            toOwner: "integr8" | "company";
+                            filesTotal: number;
+                            filesMoved: number;
+                            bytesMoved: number;
+                            lastError: string | null;
+                            reason: string;
+                            /** Format: date-time */
+                            startedAt: string;
+                            /** Format: date-time */
+                            finishedAt: string | null;
+                        } | null;
+                        instructions: {
+                            bucket: string;
+                            corsRules: string;
+                        };
+                    };
+                };
+            };
+            /** @description A platform session is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such company, or it has no account of its own. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The request failed validation. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limit exceeded. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Something went wrong on our side. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description This client build is older than the minimum supported. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    returnCompanyStorageToIntegr8: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Moving back. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        owner: "integr8" | "company";
+                        keyConfigured: boolean;
+                        account: {
+                            accountId: string;
+                            bucket: string;
+                            /** @enum {string} */
+                            jurisdiction: "default" | "eu" | "fedramp";
+                            keyHint: string;
+                            hasAnalyticsToken: boolean;
+                            /** @enum {string} */
+                            status: "active" | "failing" | "leaving";
+                            /** Format: date-time */
+                            checkedAt: string;
+                            problem: string | null;
+                            /** Format: date-time */
+                            problemSince: string | null;
+                        } | null;
+                        move: {
+                            /** @enum {string} */
+                            status: "running" | "done" | "abandoned";
+                            /** @enum {string} */
+                            fromOwner: "integr8" | "company";
+                            /** @enum {string} */
+                            toOwner: "integr8" | "company";
+                            filesTotal: number;
+                            filesMoved: number;
+                            bytesMoved: number;
+                            lastError: string | null;
+                            reason: string;
+                            /** Format: date-time */
+                            startedAt: string;
+                            /** Format: date-time */
+                            finishedAt: string | null;
+                        } | null;
+                        instructions: {
+                            bucket: string;
+                            corsRules: string;
+                        };
+                    };
+                };
+            };
+            /** @description A platform session is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such company. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The company is on Integr8’s account already (`storage_on_integr8`) or files are moving (`storage_move_in_progress`). */
             409: {
                 headers: {
                     [name: string]: unknown;

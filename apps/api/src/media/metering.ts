@@ -4,6 +4,8 @@ import type { Logger } from '../http/logger.js';
 import { captureException } from '../observability/sentry.js';
 import { fetchBucketAnalytics, fetchBucketOperations } from './cloudflare-usage.js';
 import { allowanceFor } from './quota.js';
+import { analyticsToken } from './company-accounts.js';
+import { closeStatements, STATEMENTS_TASK } from './statements.js';
 import type { MediaStorage } from './storage.js';
 
 /**
@@ -46,6 +48,8 @@ export interface MeteringReport {
   reconciled: number;
   drifted: { tenantId: string; slug: string; ledgerBytes: number; cloudflareBytes: number }[];
   retired: number;
+  /** Storage statements written for last month (P48), from the 2nd on. */
+  statements: number;
   failures: { tenantId: string; step: string; message: string }[];
 }
 
@@ -65,6 +69,7 @@ export async function runMetering(options: MeteringOptions): Promise<MeteringRep
     reconciled: 0,
     drifted: [],
     retired: 0,
+    statements: 0,
     failures: [],
   };
 
@@ -81,6 +86,18 @@ export async function runMetering(options: MeteringOptions): Promise<MeteringRep
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       await metering.finishTask(SAMPLE_TASK, message);
+      throw error;
+    }
+  }
+
+  // After the sample, so the 1st's sample is in last month's statement.
+  if (await claim(STATEMENTS_TASK)) {
+    try {
+      report.statements = (await closeStatements(options.now ?? new Date())).written;
+      await metering.finishTask(STATEMENTS_TASK);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      await metering.finishTask(STATEMENTS_TASK, message);
       throw error;
     }
   }
@@ -196,9 +213,7 @@ async function cloudflareFor(
   | undefined
 > {
   const { config, media } = options;
-  const accountId = config.CLOUDFLARE_ACCOUNT_ID;
-  const apiToken = config.CLOUDFLARE_API_TOKEN;
-  if (media.provider !== 'r2' || accountId === undefined || apiToken === undefined) {
+  if (media.provider !== 'r2') {
     return undefined;
   }
 
@@ -207,6 +222,19 @@ async function cloudflareFor(
   // optional chain covers both: an absent row gives `undefined`, which is not
   // null, so it takes the same exit as a purged one.
   if (location?.purgedAt !== null) {
+    return undefined;
+  }
+
+  // A bucket in the company's own account is asked about with the company's
+  // own analytics token, when it gave one (P48 step 9).
+  let accountId = config.CLOUDFLARE_ACCOUNT_ID;
+  let apiToken = config.CLOUDFLARE_API_TOKEN;
+  if (location.owner === 'company') {
+    const account = await getPlatformDataSource().storage.account(tenantId);
+    accountId = account?.accountId;
+    apiToken = account === undefined ? undefined : analyticsToken(account);
+  }
+  if (accountId === undefined || apiToken === undefined) {
     return undefined;
   }
 

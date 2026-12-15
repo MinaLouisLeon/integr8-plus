@@ -11,6 +11,8 @@ import { platformPhoneAppRoutes } from './phone-apps.js';
 import { platformSettingsRoutes } from './settings.js';
 import { platformStaffRoutes } from './staff.js';
 import { platformStorageRoutes } from './storage.js';
+import { platformStorageAccountRoutes } from './storage-account.js';
+import { platformStorageStatementRoutes } from './storage-statements.js';
 import { platformHealthRoutes } from './health.js';
 import { platformSupportRoutes } from './support.js';
 import { platformTemplatePackageRoutes } from './template-packages.js';
@@ -44,6 +46,8 @@ export const platformRoutes: AnyRoute[] = [
   ...platformSupportRoutes,
   ...platformStaffRoutes,
   ...platformStorageRoutes,
+  ...platformStorageStatementRoutes,
+  ...platformStorageAccountRoutes,
   ...platformWebsiteKeyRoutes,
   ...platformHealthRoutes,
   ...platformDownloadsRoutes,

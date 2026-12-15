@@ -259,6 +259,7 @@ async function print(
   // 4. Store it, within the company's allowance.
   try {
     await assertUploadFits({
+      tenantId: tenantId,
       plan: await planFor(tenantId),
       usage: await withTenant(tenantId, (tx) => tx.files.usage()),
       incomingBytes: pdf.bytes.byteLength,

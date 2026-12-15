@@ -137,6 +137,8 @@ interface Allowance {
   submissionsPerMonth: number | null;
   priceCents: number | null;
   currency: string | null;
+  /** Percent on top of Cloudflare's cost in storage statements (P48). */
+  storageMarginPct: number;
 }
 
 /** What the form sends, for adding a plan and for changing one. */
@@ -150,6 +152,7 @@ interface PlanBody {
   submissionsPerMonth: number | null;
   priceCents: number | null;
   currency: string | null;
+  storageMarginPct: number;
 }
 
 const NEW_PLAN: Omit<Allowance, 'plan' | 'builtIn' | 'firstUsedAt' | 'companies' | 'deletable'> = {
@@ -162,6 +165,7 @@ const NEW_PLAN: Omit<Allowance, 'plan' | 'builtIn' | 'firstUsedAt' | 'companies'
   submissionsPerMonth: null,
   priceCents: null,
   currency: null,
+  storageMarginPct: 0,
 };
 
 function NewPlanPanel({ onDone }: { onDone: () => void }) {
@@ -332,6 +336,10 @@ function PlanRow({ plan }: { plan: Allowance }) {
                 : formatCurrency(plan.priceCents / 100, plan.currency, { locale })
           }
         />
+        <Fact
+          label={t('platform.plans.storageMargin')}
+          value={formatPercent(plan.storageMarginPct / 100, { locale })}
+        />
       </dl>
     </Panel>
   );
@@ -374,6 +382,7 @@ function PlanForm({
     initial.priceCents === null ? '' : String(initial.priceCents / 100),
   );
   const [currency, setCurrency] = useState(initial.currency ?? '');
+  const [margin, setMargin] = useState(String(initial.storageMarginPct));
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -390,6 +399,7 @@ function PlanForm({
       // render.
       priceCents: price.trim() === '' ? null : Math.round(Number(price) * 100),
       currency: price.trim() === '' ? null : currency.trim().toUpperCase(),
+      storageMarginPct: margin.trim() === '' ? 0 : Number(margin),
     });
   };
 
@@ -476,6 +486,16 @@ function PlanForm({
           maxLength={3}
           value={currency}
           onChange={(event) => setCurrency(event.target.value)}
+        />
+        <Field
+          label={t('platform.plans.storageMarginPct')}
+          hint={t('platform.plans.storageMarginHint')}
+          type="number"
+          min={0}
+          max={1000}
+          step="0.01"
+          value={margin}
+          onChange={(event) => setMargin(event.target.value)}
           {...(error === undefined ? {} : { error })}
         />
       </div>

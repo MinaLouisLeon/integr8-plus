@@ -13,4 +13,6 @@ company") describes the tools.
 
 If the `integr8-dev` server is missing or says the session is missing or over, stop and ask the
 person to sign in in a terminal (`pnpm dev-mcp login --api <address>`); never ask for a password
-or code. Do not commit anything.
+or code. Never ask for a company's Cloudflare account ID, keys or tokens: a company that wants its
+own storage account is set up by staff in the staff app (company page → File storage). Do not
+commit anything.

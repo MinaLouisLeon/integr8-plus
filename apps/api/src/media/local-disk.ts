@@ -7,6 +7,7 @@ import type { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import {
   BUCKET_PATTERN,
+  type CompanyAccountKeys,
   contentDisposition,
   type DownloadRequest,
   type MediaStorage,
@@ -73,6 +74,23 @@ export class LocalDiskStorage implements MediaStorage {
 
   async destroy(bucket: string): Promise<void> {
     await rm(this.#bucketDir(bucket), { recursive: true, force: true });
+  }
+
+  /**
+   * The stand-in for a company's own account (P48): the same disk, since the
+   * signed links come back to this server. A bucket must already exist, as one
+   * the company made in its own account would, so a wrong name is refused.
+   */
+  forAccount(account: CompanyAccountKeys): MediaStorage {
+    void account;
+    return new ExistingBucketsOnly(this);
+  }
+
+  /** Links come back to this server, which answers every origin it serves. */
+  corsRefusals(bucket: string, origins: readonly string[]): Promise<string[]> {
+    void bucket;
+    void origins;
+    return Promise.resolve([]);
   }
 
   /** The two routes the signed links point at. */
@@ -396,6 +414,66 @@ export class LocalDiskStorage implements MediaStorage {
       return undefined;
     }
     return { bucket, key, contentType, byteSize, disposition };
+  }
+}
+
+/** A local account that cannot make buckets: writing to a missing one fails, as on R2. */
+class ExistingBucketsOnly implements MediaStorage {
+  readonly provider = 'local' as const;
+
+  constructor(private readonly disk: LocalDiskStorage) {}
+
+  bucketFor(tenantId: string): string {
+    return this.disk.bucketFor(tenantId);
+  }
+
+  async provision(bucket: string): Promise<void> {
+    if (!(await this.disk.exists(bucket))) {
+      throw new Error(`NoSuchBucket: ${bucket}`);
+    }
+  }
+
+  open(bucket: string): ObjectStore {
+    const inner = this.disk.open(bucket);
+    const ensure = async () => {
+      if (!(await this.disk.exists(bucket))) {
+        throw new Error(`NoSuchBucket: the bucket ${bucket} does not exist`);
+      }
+    };
+    return new Proxy(inner, {
+      get(target, property, receiver) {
+        const value: unknown = Reflect.get(target, property, receiver);
+        if (typeof value !== 'function' || property === 'list') {
+          return value;
+        }
+        return async (...args: unknown[]) => {
+          await ensure();
+          return (value as (...rest: unknown[]) => Promise<unknown>).apply(target, args);
+        };
+      },
+    });
+  }
+
+  exists(bucket: string): Promise<boolean> {
+    return this.disk.exists(bucket);
+  }
+
+  async destroy(bucket: string): Promise<void> {
+    // A company's bucket is its own: emptied, never removed.
+    const store = this.disk.open(bucket);
+    const keys: string[] = [];
+    for await (const object of store.list()) {
+      keys.push(object.key);
+    }
+    await store.delete(keys);
+  }
+
+  forAccount(account: CompanyAccountKeys): MediaStorage {
+    return this.disk.forAccount(account);
+  }
+
+  corsRefusals(bucket: string, origins: readonly string[]): Promise<string[]> {
+    return this.disk.corsRefusals(bucket, origins);
   }
 }
 

@@ -540,6 +540,18 @@ export const apiErrorsEn = {
   stage_not_open: 'A new opportunity starts at an open stage. Win or lose it afterwards.',
   state_changed: 'While you were offline this job moved on. Decide what to keep.',
   stock_item_bought: 'A stock item comes from a location as a part used, not as a purchase.',
+  storage_account_check_failed:
+    'The company’s Cloudflare account did not pass the check. Nothing was changed.',
+  storage_account_differs:
+    'The company keeps its files in another account or bucket of its own. Move it back to Integr8 first.',
+  storage_key_missing:
+    'This server cannot keep a company storage key: STORAGE_CREDENTIALS_KEY is not set.',
+  storage_month_closed:
+    'That month is closed: its statements keep the rates they were worked out at.',
+  storage_move_in_progress: 'Files are still moving between accounts. Wait for the move to finish.',
+  storage_on_integr8: 'This company already keeps its files in Integr8’s account.',
+  storage_unavailable:
+    'This company’s file storage cannot be reached right now, so nothing can be uploaded. Try again later.',
   storage_not_ready: 'This company’s file storage is not ready yet. Try again in a few minutes.',
   storage_quota_exceeded:
     'This would take the company past its storage allowance. Delete some files, or ask for a larger plan.',

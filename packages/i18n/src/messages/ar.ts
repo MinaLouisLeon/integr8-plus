@@ -320,6 +320,14 @@ export const ar: Catalogue<Messages> = {
       submissionsUsed: '{{used}} من {{allowance}}',
       submissionsUncapped: '{{used}} — بلا حدّ',
       storage: 'التخزين',
+      fileStorage: {
+        title: 'تخزين الملفات',
+        body: 'تُحفظ ملفاتك في مساحة تخزين خاصة بك. تُصدر Integr8 فاتورة بتكلفتها كل شهر: المساحة التي تشغلها ملفاتك في المتوسط خلال الشهر، وعمليات القراءة والكتابة، بأسعار Cloudflare مضافًا إليها هامش خطتك.',
+        own: 'تُحفظ ملفاتك في حساب Cloudflare الخاص بشركتك، فتصدر Cloudflare فاتورتها لك مباشرةً. لا تضيف Integr8 شيئًا مقابل التخزين.',
+        thisMonth: 'هذا الشهر حتى الآن',
+        lastMonth: 'آخر كشف ({{month}})',
+        amount: '{{amount}} · {{gbMonths}} غيغابايت-شهر',
+      },
       uncapped: 'بلا حدّ',
       manage: 'إدارة الفوترة',
       manageHint: 'حدّث بطاقتك أو ألغِ اشتراكك، على صفحة مزوّد الدفع الخاص بنا.',
@@ -9545,6 +9553,51 @@ export const ar: Catalogue<Messages> = {
       lastFinished: 'آخر انتهاء',
       neverFinished: 'لم تنتهِ',
       // Low 2: companies past their allowance on a plan that allows it, for invoicing.
+      statements: {
+        title: 'الكشوف الشهرية',
+        description:
+          'تكلفة ملفات كل شركة في الشهر: الغيغابايت-شهر والعمليات في حاوية التخزين الخاصة بها بأسعار Cloudflare، مضافًا إليها هامش خطتها. يُغلق الشهر في اليوم الثاني من الشهر التالي ولا تتغير كشوفه بعد ذلك. لا كشوف لشركات الاختبار ولا للشركات التي تستخدم حساب Cloudflare الخاص بها.',
+        month: 'الشهر',
+        download: 'تنزيل ملف CSV',
+        closed: 'مُغلق',
+        soFar: 'حتى الآن',
+        rateLine:
+          'بسعر ${{storage}} لكل غيغابايت-شهر، و${{classA}} لكل مليون عملية من الفئة A، و${{classB}} لكل مليون عملية من الفئة B.',
+        none: 'لا توجد كشوف لأي شركة في هذا الشهر.',
+        company: 'الشركة',
+        gbMonths: 'غيغابايت-شهر',
+        storageUsd: 'التخزين',
+        operationsUsd: 'العمليات',
+        margin: 'الهامش',
+        totalUsd: 'الإجمالي (دولار أمريكي)',
+        totalLocal: 'بعملتها',
+        noRate: 'لا يوجد سعر لـ {{currency}}',
+        total: 'الإجمالي',
+        exchangeTitle: 'أسعار الصرف لشهر {{month}}',
+        exchangeHint:
+          'كم وحدة من كل عملة يساوي الدولار الأمريكي في ذلك الشهر، لإصدار الفاتورة بعملة الشركة. تُحفظ لكل شهر.',
+        perUsd: '{{currency}} لكل دولار أمريكي',
+        saveRate: 'حفظ السعر',
+      },
+      rates: {
+        title: 'أسعار Cloudflare',
+        description:
+          'ما تتقاضاه Cloudflare بالدولار الأمريكي. يسري التغيير من شهر معيّن، هذا الشهر أو بعده: يحتفظ الشهر المُغلق بالأسعار التي كُتب بها.',
+        change: 'تغيير الأسعار',
+        from: 'من',
+        always: 'منذ البداية',
+        storage: 'لكل غيغابايت-شهر',
+        classA: 'لكل مليون عملية من الفئة A',
+        classB: 'لكل مليون عملية من الفئة B',
+        note: 'ملاحظة',
+        save: 'حفظ الأسعار',
+      },
+      failing: {
+        title: 'حسابات تخزين شركات لا تعمل',
+        description:
+          'تحفظ هذه الشركات ملفاتها في حساب Cloudflare الخاص بها، وتوقف مفتاحه عن العمل. تُرفض عمليات الرفع لديها حتى يعمل من جديد، وقد أُرسل بريد إلى مالكيها ومسؤوليها.',
+        badge: 'لا يعمل',
+      },
       overAllowance: {
         title: 'تجاوز المساحة المخصصة',
         description:
@@ -9778,6 +9831,10 @@ export const ar: Catalogue<Messages> = {
       overageAllow: 'الاستمرار في القبول، مع الفوترة',
       warnAt: 'التحذير عند',
       storageGb: 'التخزين (غيغابايت)',
+      storageMargin: 'هامش التخزين',
+      storageMarginPct: 'هامش التخزين (%)',
+      storageMarginHint:
+        'يُضاف إلى تكلفة ملفات الشركة بأسعار Cloudflare، بدءًا من الكشف التالي. القيمة 0 تعني التكلفة وحدها.',
       warnAtPercent: 'التحذير عند (%)',
       edit: 'تغيير',
       save: 'حفظ',
@@ -9822,6 +9879,78 @@ export const ar: Catalogue<Messages> = {
       resetSyncBody: 'يُنزّل كل جهاز كل شيء من جديد. ولا يُفقد أيّ شيء بانتظار الإرسال.',
       resetSyncDone: 'تم. ستُنزّل هواتفهم كل شيء من جديد عند المزامنة التالية.',
       reason: 'السبب',
+    },
+    companyStorage: {
+      title: 'تخزين الملفات',
+      description:
+        'أين تُحفظ ملفات الشركة وكم تكلّف. افتراضيًا في حاوية خاصة بها داخل حساب Cloudflare التابع لـ Integr8، وتُحاسب بالتكلفة مضافًا إليها هامش خطتها؛ ويمكن للشركة التي تطلب ذلك أن تستخدم حساب Cloudflare الخاص بها.',
+      where: 'مكان الحفظ',
+      integr8Account: 'حساب Integr8',
+      ownAccount: 'حساب Cloudflare الخاص بها',
+      stored: 'المحفوظ',
+      thisMonth: 'هذا الشهر حتى الآن',
+      gbMonths: 'غيغابايت-شهر حتى الآن',
+      ownNoCharge:
+        'تُصدر Cloudflare فاتورتها للشركة مباشرةً، لذا لا كشف تخزين لها ولا حدّ للتخزين.',
+      statements: 'الكشوف',
+      account: {
+        title: 'حساب Cloudflare الخاص بها',
+        none: 'غير مستخدم. ملفات الشركة في حساب Integr8.',
+        accountId: 'معرّف حساب Cloudflare',
+        bucket: 'الحاوية',
+        jurisdiction: 'نطاق البيانات',
+        key: 'المفتاح',
+        keyEnding: 'ينتهي بـ {{hint}}',
+        status: 'الحالة',
+        checked: 'آخر فحص',
+        problem: 'ردّت Cloudflare: {{problem}}',
+        keyMissing:
+          'لا يوجد STORAGE_CREDENTIALS_KEY على هذا الخادم، فلا يمكنه حفظ مفتاح الشركة. أضِفه إلى إعدادات الخادم أولًا.',
+        useOwn: 'استخدام حساب الشركة الخاص',
+        checkNow: 'افحص الآن',
+        replaceKey: 'استبدال المفتاح',
+        goBack: 'العودة إلى حساب Integr8',
+        goBackHint:
+          'تذهب عمليات الرفع الجديدة فورًا إلى حاوية جديدة في حساب Integr8، وتُنسخ الملفات إليها. تُفرَّغ حاوية الشركة الخاصة ولا تُحذف، ويُنسى مفتاحها.',
+        accessKeyId: 'معرّف مفتاح الوصول',
+        secretAccessKey: 'مفتاح الوصول السري',
+        analyticsToken: 'رمز التحليلات',
+        analyticsHint:
+          'اختياري: رمز بصلاحية Account Analytics Read، لمطابقة أرقام الشركة مع Cloudflare.',
+        reason: 'السبب',
+        moveHint:
+          'يُفحص المفتاح أولًا: لا يتغير شيء إن فشل الفحص. بعد ذلك تذهب عمليات الرفع الجديدة إلى حاوية الشركة فورًا، وتُنسخ الملفات الحالية إليها في الخلفية.',
+        replaceHint: 'يُفحص المفتاح الجديد أولًا؛ ويبقى القديم يعمل إن فشل الفحص.',
+        checkAndMove: 'افحص وانقل الملفات',
+        saveKey: 'افحص واحفظ المفتاح',
+      },
+      jurisdiction: {
+        default: 'تلقائي',
+        eu: 'الاتحاد الأوروبي',
+        fedramp: 'FedRAMP',
+      },
+      status: {
+        active: 'يعمل',
+        failing: 'لا يعمل',
+        leaving: 'قيد النقل',
+      },
+      move: {
+        running:
+          'جارٍ نقل الملفات من {{from}} إلى {{to}}: {{moved}} من {{total}} حتى الآن ({{bytes}}).',
+        done: 'نُقلت الملفات إلى {{to}}، {{when}}.',
+        lastError: 'آخر مشكلة: {{error}}',
+      },
+      instructions: {
+        title: 'ما تفعله الشركة في حساب Cloudflare الخاص بها',
+        bucket: 'إنشاء حاوية R2 باسم {{bucket}} (أو باسم آخر يُدخل أدناه).',
+        cors: 'في إعدادات الحاوية، إضافة سياسة CORS أدناه، ليتمكن التطبيقان من الرفع.',
+        token:
+          'إنشاء رمز R2 API بصلاحية Object Read & Write لهذه الحاوية فقط، وإرسال معرّف مفتاح الوصول والمفتاح السري إلى Integr8.',
+        analytics: 'اختياريًا، رمز API بصلاحية Account Analytics Read.',
+        billing: 'إبقاء وسيلة دفع على حساب Cloudflare: تُصدر Cloudflare فاتورتها له مباشرةً.',
+        copyCors: 'نسخ سياسة CORS',
+        copied: 'تم النسخ',
+      },
     },
     phoneApps: {
       installers: {

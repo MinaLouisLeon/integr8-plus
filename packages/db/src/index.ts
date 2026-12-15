@@ -217,7 +217,11 @@ export {
   type PlanAllowance,
   type Reconciliation,
   type SampleCategories,
+  type StorageMonthUsage,
+  type StorageRate,
   type StorageSample,
+  type StorageStatement,
+  type StorageStatementRow,
 } from './repositories/storage-metering.js';
 
 export type { PlatformCredentials } from './repositories/platform-users.js';
@@ -378,7 +382,13 @@ export type {
 } from './repositories/files.js';
 export { DOCUMENT_FILE_ENTITY, TEMPLATE_ASSET_ENTITY } from './repositories/files.js';
 
-export type { StorageRegistry, TenantBucket } from './repositories/storage-registry.js';
+export type {
+  StorageAccountRecord,
+  StorageMove,
+  StorageRegistry,
+  TenantBucket,
+} from './repositories/storage-registry.js';
+export { StorageMoveInProgressError } from './repositories/storage-registry.js';
 
 export {
   normaliseTags,
@@ -892,6 +902,10 @@ export {
   FORM_VERSION_STATUSES,
   formVersionStatusSchema,
   MEDIA_CATEGORIES,
+  STORAGE_ACCOUNT_STATUSES,
+  STORAGE_JURISDICTIONS,
+  STORAGE_MOVE_STATUSES,
+  STORAGE_OWNERS,
   STORAGE_PROVIDERS,
   THUMBNAIL_STATUSES,
   USAGE_CATEGORIES,
@@ -907,6 +921,10 @@ export {
   type DocumentStatus,
   type DocumentSource,
   type SubmissionFileUseSource,
+  type StorageAccountStatus,
+  type StorageJurisdiction,
+  type StorageMoveStatus,
+  type StorageOwner,
   type StorageProvider,
   type ThumbnailStatus,
   type UsageCategory,

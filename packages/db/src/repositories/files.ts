@@ -3,6 +3,7 @@ import { type Selectable, sql } from 'kysely';
 import {
   type FilesTable,
   type MediaCategory,
+  type StorageOwner,
   type StorageProvider,
   type ThumbnailStatus,
   type UploadIntentsTable,
@@ -123,16 +124,41 @@ export class FilesRepository extends TenantScopedRepository {
 
   /** This company's bucket, or `undefined` if storage has not been provisioned. */
   async storageLocation(): Promise<
-    { provider: StorageProvider; bucket: string; purged: boolean } | undefined
+    | {
+        provider: StorageProvider;
+        bucket: string;
+        purged: boolean;
+        /** Whose Cloudflare account it is (P48). */
+        owner: StorageOwner;
+        /** The bucket files are moving out of, which reads fall back to. */
+        movingFrom: { bucket: string; owner: StorageOwner } | null;
+      }
+    | undefined
   > {
     const row = await this.db
       .selectFrom('tenant_storage')
-      .select(['provider', 'bucket', 'purged_at'])
+      .select([
+        'provider',
+        'bucket',
+        'purged_at',
+        'owner',
+        'moving_from_bucket',
+        'moving_from_owner',
+      ])
       .where('tenant_id', '=', this.tenantId)
       .executeTakeFirst();
     return row === undefined
       ? undefined
-      : { provider: row.provider, bucket: row.bucket, purged: row.purged_at !== null };
+      : {
+          provider: row.provider,
+          bucket: row.bucket,
+          purged: row.purged_at !== null,
+          owner: row.owner,
+          movingFrom:
+            row.moving_from_bucket === null
+              ? null
+              : { bucket: row.moving_from_bucket, owner: row.moving_from_owner ?? 'integr8' },
+        };
   }
 
   // -------------------------------------------------------------------------

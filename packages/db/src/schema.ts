@@ -809,12 +809,21 @@ type BigIntColumn = ColumnType<string, number, number>;
 /** A bigint with a database default: a counter that starts at zero (0044). */
 type GeneratedBigInt = ColumnType<string, number | undefined, number>;
 
+/** Whose Cloudflare account a company's bucket is in (P48). */
+export const STORAGE_OWNERS = ['integr8', 'company'] as const;
+export type StorageOwner = (typeof STORAGE_OWNERS)[number];
+
 export interface TenantStorageTable {
   tenant_id: string;
   provider: StorageProvider;
   bucket: string;
   provisioned_at: CreatedAt;
   purged_at: Date | null;
+  /** Integr8's account (the default) or the company's own (0028). */
+  owner: Generated<StorageOwner>;
+  /** Set while files are copied into `bucket` from this one; reads fall back to it. */
+  moving_from_bucket: string | null;
+  moving_from_owner: StorageOwner | null;
 }
 
 export interface UploadIntentsTable {
@@ -893,6 +902,8 @@ export interface PlanAllowancesTable {
   first_used_at: ColumnType<Date | null, never, never>;
   created_at: CreatedAt;
   created_by: string | null;
+  /** Percent added on top of Cloudflare's cost in a storage statement (0028). numeric: text. */
+  storage_margin_pct: ColumnType<string, number | string | undefined, number | string>;
 }
 
 export interface TenantStorageSamplesTable {
@@ -911,6 +922,101 @@ export interface TenantStorageSamplesTable {
   overage_bytes: ColumnType<string | null, number | null, number | null>;
   class_a_operations: ColumnType<string | null, number | null, number | null>;
   class_b_operations: ColumnType<string | null, number | null, number | null>;
+}
+
+// ---------------------------------------------------------------------------
+// What a company's storage costs, and its own Cloudflare account (0028, P48)
+// ---------------------------------------------------------------------------
+
+/** numeric columns: the driver returns them as text. */
+type NumericColumn = ColumnType<string, number | string, number | string>;
+
+export interface StorageRatesTable {
+  /** The first of a month; the row applies until the next one. */
+  valid_from: string;
+  storage_usd_per_gb_month: NumericColumn;
+  class_a_usd_per_million: NumericColumn;
+  class_b_usd_per_million: NumericColumn;
+  note: string | null;
+  created_at: CreatedAt;
+  created_by: string | null;
+}
+
+export interface StorageExchangeRatesTable {
+  month: string;
+  currency: string;
+  /** Units of the currency to one US dollar. */
+  per_usd: NumericColumn;
+  set_at: CreatedAt;
+  set_by: string | null;
+}
+
+/** Written once by the worker when a month closes; never changed. */
+export interface StorageStatementsTable {
+  id: Generated<string>;
+  tenant_id: string;
+  month: string;
+  plan: string;
+  days_sampled: number;
+  byte_days: NumericColumn;
+  gb_months: NumericColumn;
+  class_a_operations: ColumnType<string | null, number | null, never>;
+  class_b_operations: ColumnType<string | null, number | null, never>;
+  storage_usd_per_gb_month: NumericColumn;
+  class_a_usd_per_million: NumericColumn;
+  class_b_usd_per_million: NumericColumn;
+  margin_pct: NumericColumn;
+  storage_usd: NumericColumn;
+  operations_usd: NumericColumn;
+  margin_usd: NumericColumn;
+  total_usd: NumericColumn;
+  closed_at: CreatedAt;
+}
+
+export const STORAGE_ACCOUNT_STATUSES = ['active', 'failing', 'leaving'] as const;
+export type StorageAccountStatus = (typeof STORAGE_ACCOUNT_STATUSES)[number];
+
+export const STORAGE_JURISDICTIONS = ['default', 'eu', 'fedramp'] as const;
+export type StorageJurisdiction = (typeof STORAGE_JURISDICTIONS)[number];
+
+/** Sealed by the API; the runtime role holds nothing on this table. */
+export interface TenantStorageAccountsTable {
+  tenant_id: string;
+  account_id: string;
+  bucket: string;
+  jurisdiction: Generated<StorageJurisdiction>;
+  access_key_id_sealed: string;
+  secret_access_key_sealed: string;
+  analytics_token_sealed: string | null;
+  key_hint: string;
+  status: Generated<StorageAccountStatus>;
+  checked_at: Generated<Date>;
+  problem: string | null;
+  problem_since: Date | null;
+  created_at: CreatedAt;
+  created_by: string | null;
+  updated_at: Generated<Date>;
+}
+
+export const STORAGE_MOVE_STATUSES = ['running', 'done', 'abandoned'] as const;
+export type StorageMoveStatus = (typeof STORAGE_MOVE_STATUSES)[number];
+
+export interface StorageMovesTable {
+  id: Generated<string>;
+  tenant_id: string;
+  from_bucket: string;
+  from_owner: StorageOwner;
+  to_bucket: string;
+  to_owner: StorageOwner;
+  status: Generated<StorageMoveStatus>;
+  files_total: Generated<number>;
+  files_moved: Generated<number>;
+  bytes_moved: GeneratedBigInt;
+  last_error: string | null;
+  reason: string;
+  started_by: string | null;
+  started_at: CreatedAt;
+  finished_at: Date | null;
 }
 
 export interface StorageReconciliationsTable {
@@ -3730,6 +3836,11 @@ export interface Database {
   ai_help_articles: AiHelpArticlesTable;
   tenant_storage_samples: TenantStorageSamplesTable;
   storage_reconciliations: StorageReconciliationsTable;
+  storage_rates: StorageRatesTable;
+  storage_exchange_rates: StorageExchangeRatesTable;
+  storage_statements: StorageStatementsTable;
+  tenant_storage_accounts: TenantStorageAccountsTable;
+  storage_moves: StorageMovesTable;
   scheduled_task_runs: ScheduledTaskRunsTable;
   subscriptions: SubscriptionsTable;
   customers: CustomersTable;
@@ -3952,6 +4063,16 @@ export const PLATFORM_TABLES = [
   // company is known, and never reached by the runtime role. It names its
   // company with a foreign key, so the purge removes it with the company.
   'website_keys',
+  // What a company's storage costs and where it lives (0028, P48). The rates
+  // belong to Cloudflare's price list, not to a company. A company's own
+  // Cloudflare key, sealed, and the record of moving its files between accounts
+  // are staff matters: the runtime role reaches neither, and the export leaves
+  // both out. Both name their company with a foreign key, so the purge removes
+  // them with it.
+  'storage_rates',
+  'storage_exchange_rates',
+  'tenant_storage_accounts',
+  'storage_moves',
 ] as const;
 
 /**
@@ -4080,6 +4201,7 @@ const TENANT_SCOPED: Readonly<Record<TenantScopedTable, true>> = {
   tenant_feature_flags: true,
   tenant_storage_samples: true,
   storage_reconciliations: true,
+  storage_statements: true,
   subscriptions: true,
   tenant_settings: true,
   ai_tenant_policies: true,

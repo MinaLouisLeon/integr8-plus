@@ -79,7 +79,8 @@ their owner (SEC-002); 0023 says how each company's phone app is published and
 adds the app stores' reviewer account (P45); 0024 gives each company a setup
 phase (P46); 0025 adds the daily expense form's lines and closed months; 0026
 lets staff create, rename and delete plans; 0027 keeps the company's rate per
-kilometre; a new feature adds the next number after `0027`.
+kilometre; 0028 charges each company its own storage and lets one use its own
+Cloudflare account; a new feature adds the next number after `0028`.
 
 | Migration | Module                                                                               |
 | --------- | ------------------------------------------------------------------------------------ |
@@ -110,6 +111,7 @@ kilometre; a new feature adds the next number after `0027`.
 | 0025      | Expense lines from a form, changed claims, closed expense months and their files     |
 | 0026      | Plans staff create, rename and delete (unused only), named in English and Arabic     |
 | 0027      | The company's rate per kilometre, which forms read for mileage                       |
+| 0028      | Monthly storage statements per company, and a company's own Cloudflare account       |
 
 See [`docs/database/`](./docs/database/README.md).
 
