@@ -49,7 +49,8 @@ as an installable program (`integr8-dev-mcp`, unsigned). Left:
 ### P47 The onboarding tool
 
 [P47](./2.4.0/P47-onboarding-tool.md): **approved** 2026-12-15 (D1–D5 as
-recommended), not built yet. One command in Claude Code, `/onboard-company`, walks through
+recommended), **built** the same day; waiting for a real run with Claude Code against a
+running API. One command in Claude Code, `/onboard-company`, walks through
 onboarding a company stage by stage with the developer MCP server, asking before
 each step; a window in the browser shows the stages, takes the answers and
 previews the company. It ends with the hand-over (apps, then Publish in the staff

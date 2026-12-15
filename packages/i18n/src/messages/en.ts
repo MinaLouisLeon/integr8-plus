@@ -20,6 +20,7 @@
 import { apiErrorsEn } from './api-errors.en.js';
 import { legalEn } from './legal.en.js';
 import { formsAiWindowEn } from './forms-ai-window.en.js';
+import { onboardingWindowEn } from './onboarding-window.en.js';
 import { siteEn } from './site.en.js';
 
 export const en = {
@@ -908,6 +909,10 @@ export const en = {
   // Integr8 Forms for AI's preview window (P37), served on the staff member's
   // own computer while an AI tool builds a form. In its own file.
   formsAiWindow: formsAiWindowEn,
+
+  // The onboarding window (P47), served by the developer MCP server on a staff
+  // member's own computer while an AI tool sets a company up. In its own file.
+  onboardingWindow: onboardingWindowEn,
 
   states: {
     emptyTitle: 'Nothing here yet',

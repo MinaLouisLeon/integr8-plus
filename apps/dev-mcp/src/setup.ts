@@ -159,7 +159,7 @@ export function registerSetupTools(server: McpServer, deps: SetupToolDeps): void
     {
       title: 'Set a company’s modules, tabs, website and assistant',
       description:
-        'For the chosen company (a test company, or a real one in setup): the menu tabs it shows (which also switch their modules), single modules by flag key (e.g. "crm": true), its website address and whether its desktop and phone apps show the assistant. Whether its apps are built and how its phone app is published stay the staff app’s. Branding (logo, colours, theme, name) is set as the company: call_api PATCH /v1/settings as "company".',
+        'For the chosen company (a test company, or a real one in setup): the menu tabs it shows (which also switch their modules), single modules by flag key (e.g. "crm": true), its website address and whether its desktop and phone apps show the assistant. Its apps are switched on and built with start_app_build (after the person agrees); how its phone app is published stays the staff app’s. Branding (logo, colours, theme, name) is set as the company: call_api PATCH /v1/settings as "company".',
       inputSchema: {
         tabs: z.array(z.string().max(64)).max(200).optional(),
         modules: z.record(z.string().max(64), z.boolean()).optional(),
@@ -415,7 +415,9 @@ ${describeAnswer(saved)}`);
           ...(jobTypeCount === 0 ? ['job types'] : []),
           ...(company.isTest || company.settings.appsEnabled
             ? []
-            : ['its own apps switched on and built (staff app, Apps): publishing needs them']),
+            : [
+                'its own apps switched on and built (start_app_build, after the person agrees): publishing needs them',
+              ]),
         ];
         return text(
           [

@@ -84,13 +84,32 @@ describe('a real company in setup', () => {
       payload: { aiDesktopEnabled: true },
     });
     expect(settings.statusCode, settings.body).toBe(200);
-    // Building its apps stays the staff app's.
+    // P47: while it is in setup, the onboarding tool switches its apps on,
+    // starts their build and watches for the release. How its phone app is
+    // published stays the staff app's.
     const apps = await api.call(limited.accessToken, {
       method: 'PATCH',
       url: `/v1/platform/companies/${tenantId}/settings`,
       payload: { appsEnabled: true },
     });
-    expect(apps.statusCode).toBe(403);
+    expect(apps.statusCode, apps.body).toBe(200);
+    const stores = await api.call(limited.accessToken, {
+      method: 'PATCH',
+      url: `/v1/platform/companies/${tenantId}/settings`,
+      payload: { phoneDistribution: 'stores' },
+    });
+    expect(stores.statusCode).toBe(403);
+    const build = await api.call(limited.accessToken, {
+      method: 'POST',
+      url: `/v1/platform/companies/${tenantId}/app-builds`,
+      payload: {},
+    });
+    expect(build.statusCode, build.body).toBe(200);
+    const release = await api.call(limited.accessToken, {
+      method: 'GET',
+      url: `/v1/platform/companies/${tenantId}/apps`,
+    });
+    expect(release.statusCode, release.body).toBe(200);
 
     seat = await actAsCompany(tenantId);
     const before = (api.services.email as RecordingEmailSender).sent.length;
@@ -137,6 +156,18 @@ describe('a real company in setup', () => {
     const companyRead = await api.call(seat, { method: 'GET', url: '/v1/forms' });
     expect(companyRead.statusCode).toBe(403);
     expect(errorCode(companyRead)).toBe('session_scope');
+    // Nor may it build a published company's apps or read its installers.
+    for (const [method, path] of [
+      ['POST', 'app-builds'],
+      ['GET', 'apps'],
+    ] as const) {
+      const refused = await api.call(limited.accessToken, {
+        method,
+        url: `/v1/platform/companies/${tenantId}/${path}`,
+        ...(method === 'POST' ? { payload: {} } : {}),
+      });
+      expect(refused.statusCode, path).toBe(403);
+    }
   });
 
   it('is reachable again when reopened, for its setup routes only, until closed', async () => {
@@ -169,6 +200,19 @@ describe('a real company in setup', () => {
       url: `/v1/platform/companies/${tenantId}/website-keys`,
     });
     expect(keys.statusCode).toBe(403);
+    // Its apps are not a setup route once it is published, reopened or not.
+    const apps = await api.call(limited.accessToken, {
+      method: 'PATCH',
+      url: `/v1/platform/companies/${tenantId}/settings`,
+      payload: { appsEnabled: false },
+    });
+    expect(apps.statusCode).toBe(403);
+    const build = await api.call(limited.accessToken, {
+      method: 'POST',
+      url: `/v1/platform/companies/${tenantId}/app-builds`,
+      payload: {},
+    });
+    expect(build.statusCode).toBe(403);
     // People are not a setup route during a reopen.
     const invite = await api.call(seat, {
       method: 'POST',

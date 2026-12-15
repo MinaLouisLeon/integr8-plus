@@ -42,7 +42,7 @@ checks them with `--check-assets`); it needs `form-renderer-dom`, `i18n` and
 `tokens` built first. Its strings are `formsAiWindow.*`. Release builds come from
 `build-release-artifacts.yml`.
 
-## The developer MCP server (50 tools)
+## The developer MCP server (58 tools)
 
 Lets an AI tool in this repository try a feature on a running API as the people
 of a **test company**: find a route, call it as an engineer or the owner, read
@@ -76,17 +76,19 @@ database (`APP_ENV` development or test) and signs in a tool account with a
 limited session. Use a separate staff account for it on real servers; test
 companies there are made by the seeder on the machine.
 
-| Tools                                                                                      | Do                                                                                                                                                           |
-| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `status`, `list_test_companies`, `create_test_company`, `use_company`                      | Which API and session; pick or make a test company (local mode)                                                                                              |
-| `find_route`, `get_route`, `call_api`, `get_trace`                                         | Search the OpenAPI document (with who may call each route); call as a member, or as a visitor for the test company's public route; read the trace            |
-| `get_audit`, `read_outbox`                                                                 | What a call changed; the mail and push the company would have sent                                                                                           |
-| `import_form_package`, `submit_form`                                                       | Put a `.integr8form` into the company (publish optional; refuses anything but a `.integr8form` ZIP); fill and submit as a member                             |
-| `list_change_requests`, `get_change_request`, `hand_over_change_request`                   | Read `plan/requests/`; copy a recorded request there and add its row                                                                                         |
-| `create_website_key`, `write_website_env`, `list_website_keys`, `revoke_website_key`       | A test company's website key (P43): made, kept here, written into the website's `.env.local`, never shown                                                    |
-| `set_website_access`, `call_website_api`, `seed_shared_documents`                          | Switch website access on and point links at `http://localhost:<port>`; call `/v1/website` with the key; make shared documents to find                        |
-| `create_company`, `set_company_setup`, `set_branding`, `add_member`, `get_setup_checklist` | Make a REAL company in setup (P46); its tabs, modules, website and assistant; logo, app icon and colours; its people (held until published); what is missing |
-| the 23 Forms for AI tools                                                                  | As above; `list_draft_change_requests` and `get_draft_change_request` are Forms for AI's own two renamed                                                     |
+| Tools                                                                                                         | Do                                                                                                                                                           |
+| ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `status`, `list_test_companies`, `create_test_company`, `use_company`                                         | Which API and session; pick or make a test company (local mode)                                                                                              |
+| `find_route`, `get_route`, `call_api`, `get_trace`                                                            | Search the OpenAPI document (with who may call each route); call as a member, or as a visitor for the test company's public route; read the trace            |
+| `get_audit`, `read_outbox`                                                                                    | What a call changed; the mail and push the company would have sent                                                                                           |
+| `import_form_package`, `submit_form`                                                                          | Put a `.integr8form` into the company (publish optional; refuses anything but a `.integr8form` ZIP); fill and submit as a member                             |
+| `list_change_requests`, `get_change_request`, `hand_over_change_request`                                      | Read `plan/requests/`; copy a recorded request there and add its row                                                                                         |
+| `create_website_key`, `write_website_env`, `list_website_keys`, `revoke_website_key`                          | A test company's website key (P43): made, kept here, written into the website's `.env.local`, never shown                                                    |
+| `set_website_access`, `call_website_api`, `seed_shared_documents`                                             | Switch website access on and point links at `http://localhost:<port>`; call `/v1/website` with the key; make shared documents to find                        |
+| `create_company`, `set_company_setup`, `set_branding`, `add_member`, `get_setup_checklist`                    | Make a REAL company in setup (P46); its tabs, modules, website and assistant; logo, app icon and colours; its people (held until published); what is missing |
+| `get_onboarding`, `update_onboarding`, `start_app_build`, `get_app_release`                                   | Where an onboarding stands on this computer (P47); switch a company in setup's apps on and start a build (after the person agrees); its newest installers    |
+| `open_onboarding_window`, `update_onboarding_window`, `wait_for_onboarding_answer`, `close_onboarding_window` | The onboarding window: stages, the question (answered there or in the terminal) and a preview of the desktop app, forms, people and checklist                |
+| the 23 Forms for AI tools                                                                                     | As above; `list_draft_change_requests` and `get_draft_change_request` are Forms for AI's own two renamed                                                     |
 
 **Setting up a new real company (P46).** The whole procedure, step by step with
 prompts to give the AI, is [`docs/mcp/company-setup.html`](../mcp/company-setup.html). A company the server creates with
@@ -99,6 +101,36 @@ server's access, even mid-session. Staff may reopen a published company for 1 to
 24 hours with a reason; the server then reaches only its settings, roles, job
 types, qualification types, deadline rules, forms and PDF templates. The server
 never publishes, and the listing marks every real company `REAL`.
+
+**Onboarding a company step by step (P47).** In Claude Code, run
+`/onboard-company [short name]` (`.claude/commands/onboard-company.md`), or the
+server's own prompt `/mcp__integr8-dev__onboard_company`. The AI walks you through
+ten stages, one at a time: company, modules and tabs, look, settings (the rate per
+kilometre included), roles, job types and forms, expenses, people, check, and
+hand-over. It says what it will do and waits for your yes before every change,
+never invents the company's data and never publishes. Where it stands is kept on
+this computer, one file per company (`<data folder>/onboarding/<slug>.json`,
+`0600`, no password, code or key: a note that reads like one is refused, tokens
+are hidden), so `/onboard-company <slug>` carries on where you stopped.
+
+At the start it offers the **onboarding window**, a page in your browser served
+by the program on `127.0.0.1` with a secret token, the same rules as the form
+preview (exact `Host`, no other site's `Origin`, a strict CSP, no CORS): the
+stages on one side, the question in the middle (answer there or in the terminal,
+whichever you like), and a preview on the other side of the company's desktop app
+(its logo, colours and the menu its owner will see, from `@integr8/core`'s
+navigation and `@integr8/tokens`), its forms (with a link to the Forms for AI
+preview), its roles and people, and the checklist. English or Arabic
+(`onboardingWindow.*` in `@integr8/i18n`). The page is plain script in
+`apps/dev-mcp/src/onboarding/page.ts`, so the installed program needs no build
+for it.
+
+At hand-over the AI may switch the company's apps on and start their first
+build (`start_app_build`, only after you agree), and read the installers later
+(`get_app_release`). Both work only while the company is in setup: the API opens
+`appsEnabled`, `POST …/app-builds` and `GET …/apps` to the limited session for a
+real company in setup only (pinned in `session-scope.test.ts`). Publishing stays
+the staff app's.
 
 **Building for a published real company: use its test twin (P44).** The server
 never reaches a published company outside a reopen. Instead a super admin makes the company's twin in the

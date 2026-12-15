@@ -1,6 +1,6 @@
 # P47 — The onboarding tool: onboard a company step by step with an AI tool and a window
 
-**Status:** IN PROGRESS — approved by the owner 2026-12-15 (D1–D5 as recommended); building not started
+**Status:** IN PROGRESS — approved by the owner 2026-12-15 (D1–D5 as recommended); built 2026-12-15, waiting for a real run with Claude Code against a running API (exit criteria 1, 2 and the last part of 8)
 
 ## Goal
 
@@ -237,18 +237,45 @@ menu.
       company in setup and goes through stages 1–9, asking before every write.
 - [ ] Stopping after any stage and running `/onboard-company <short name>`
       continues at the next stage, with the earlier answers read back from the API.
-- [ ] The window opens with the command, shows the stages and the current
+- [x] The window opens with the command, shows the stages and the current
       questions, and an answer given in the window reaches Claude without typing
       in the terminal.
-- [ ] The preview shows the company's logo, colours and exactly its menu tabs,
+- [x] The preview shows the company's logo, colours and exactly its menu tabs,
       and each of its forms and PDFs, and refreshes after each change.
-- [ ] The window refuses a request without its token or from another origin
+- [x] The window refuses a request without its token or from another origin
       (tests, as for Forms for AI's window).
-- [ ] No progress file contains a password, token or key (a test checks it).
-- [ ] The tool cannot publish a company (no tool for it; `POST …/publish` with the
+- [x] No progress file contains a password, token or key (a test checks it).
+- [x] The tool cannot publish a company (no tool for it; `POST …/publish` with the
       limited session answers 403).
 - [ ] With D2 (b): the tool starts a build only after the person agrees, is
       refused for a published company, and ticks the hand-over step when the
       release appears.
-- [ ] The docs and the setup guide describe the guided way, and `pnpm guide:check`
+- [x] The docs and the setup guide describe the guided way, and `pnpm guide:check`
       passes.
+
+## Implementation notes (2026-12-15)
+
+- **API** (`feat(api)`): the limited session may set `appsEnabled` (only that, beside the
+  setup settings) and use `POST …/app-builds` and `GET …/apps` for a real company in setup;
+  published (even reopened) and test companies are refused. Pinned in
+  `session-scope.test.ts`; `setup-phase.integration.test.ts` covers in setup, published and
+  reopened (run on a local Postgres 16 with the app-builds and phone-apps suites: 23 passed).
+- **Developer server** (`apps/dev-mcp/src/onboarding/`): `stages.ts` (the ten keys),
+  `progress.ts` (one `0600` file per company under the data folder's `onboarding/`, every
+  note and decision through `redact`, a note that reads like a password refused),
+  `prompt.ts` (the `onboard_company` MCP prompt), `session.ts` and `window.ts` (the window:
+  token, exact `Host`, no foreign `Origin`, CSP, no CORS, an event stream, answers waiting
+  for `wait_for_onboarding_answer`, default 120 s, at most 240 s), `page.ts` (plain script,
+  `textContent` only, `dir="auto"` on what the AI sends, so no build step), `tools.ts`
+  (eight tools, 58 in all). The desktop frame is the owner's menu from
+  `visibleNavigation`/`tabChoice` (staff-only screens left out) in the company's shell and
+  accent colours (`brandShell`, `brandAccent`). `fromCompany: true` reads the company, its
+  settings, forms and roles back from the API; the logo comes from the file the person
+  gave. Forms and PDFs are a link to the Forms for AI preview window (`formsPreviewUrl`),
+  not drawn in this window.
+- **Not automatic:** the hand-over stage is ticked by the AI (`update_onboarding`) when
+  `get_app_release` shows the installers; the window does not watch for the release.
+- **Run here:** dev-mcp unit tests (71, 10 new), the window driven in Chromium in English
+  and Arabic (an answer clicked on the page reached `waitForAnswer`), API unit and the three
+  integration suites, i18n parity, `guide:check`. **Not run:** a real Claude Code session
+  through the ten stages against a running API, and the installed program's build.

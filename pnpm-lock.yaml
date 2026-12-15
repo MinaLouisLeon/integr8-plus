@@ -256,9 +256,18 @@ importers:
       '@integr8/api-client':
         specifier: workspace:*
         version: link:../../packages/api-client
+      '@integr8/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@integr8/forms-ai':
         specifier: workspace:*
         version: link:../forms-ai
+      '@integr8/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@integr8/tokens':
+        specifier: workspace:*
+        version: link:../../packages/tokens
       '@modelcontextprotocol/sdk':
         specifier: 1.32.2
         version: 1.32.2(zod@4.6.1)
