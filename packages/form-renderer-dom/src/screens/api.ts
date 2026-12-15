@@ -29,6 +29,8 @@ export interface ScreensConfig {
     workOrder?: (id: string) => string;
     /** A PDF document. When set, a document made from a submission links to it (docs/documents). */
     document?: (id: string) => string;
+    /** An expense claim. When set, a claim a form's actions made links to it (P40). */
+    expenseClaim?: (id: string) => string;
   };
   /** Saves a file the person asked for, such as a CSV export. */
   download: (blob: Blob, filename: string) => void;

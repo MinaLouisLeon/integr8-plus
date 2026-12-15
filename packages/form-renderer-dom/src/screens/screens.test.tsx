@@ -140,6 +140,8 @@ describe('the submission screen', () => {
           can: { edit: false, reopen: false },
           asset: null,
           carriedOver: null,
+          formActions: { results: [], openedFrom: null, canRetry: false },
+          nextForms: [],
         },
       }),
     });
@@ -192,6 +194,8 @@ describe('the submission screen', () => {
           can: { edit: true, submit: true, reopen: false },
           asset: { id: JOB, reference: 'AS-000012', name: 'Chiller' },
           carriedOver: { fromSubmissionId: SUBMISSION, fields: ['refrigerant'] },
+          formActions: { results: [], openedFrom: null, canRetry: false },
+          nextForms: [],
         },
       }),
     });

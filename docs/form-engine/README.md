@@ -274,9 +274,18 @@ fill. With no signal it says the next form will appear after a sync.
 
 **Help:** the expense reviewers' article `expense_review` (HR → Claims → Months).
 
-**Not built yet:** the desktop screens that show a submission's actions and next
-forms, editing conditions in the builder, and the demo seeder's trip form
-([plan](../../plan/README.md)).
+**On the desktop:** a sent submission's page has **What this form did**
+(`packages/form-renderer-dom/src/screens/submission-actions.tsx`), read from the
+detail's `formActions` and `nextForms`: the claims each action made (reference,
+date, amount, the approved amount where an approver changed it, status; each links
+to the claim), the next forms it opened (required or optional, their status), the
+actions that failed with the server's reason, the form that opened this one, and
+the next forms waiting for the person who sent it. **Make it now** calls
+`POST /v1/submissions/{id}/actions/retry` and shows only when `canRetry` and
+something failed; skipped actions (their condition was not met) are not listed.
+
+**Not built yet:** editing conditions in the builder, and the demo seeder's trip
+form ([plan](../../plan/README.md)).
 
 ## Adding a field type
 

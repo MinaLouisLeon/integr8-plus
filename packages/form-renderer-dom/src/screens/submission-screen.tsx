@@ -19,6 +19,7 @@ import {
 } from './api.js';
 import { say } from '../text.js';
 import { MakeDocumentButton } from './make-document.js';
+import { SubmissionActions } from './submission-actions.js';
 import { BackLink, Dialog, Failure, Loading } from './parts.js';
 
 /**
@@ -194,6 +195,10 @@ export function SubmissionScreen({ submissionId }: { submissionId: string }) {
           locale={locale}
           media={media}
         />
+      )}
+
+      {submission.status === 'draft' ? null : (
+        <SubmissionActions detail={detail.data} onChanged={refresh} />
       )}
 
       {events.length === 0 ? null : <History events={events} form={compiled.form} media={media} />}
