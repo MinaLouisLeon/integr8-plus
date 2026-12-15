@@ -757,8 +757,9 @@ the end of any piece of work that changes one of them, and date each section.
   once; empty required answers counted in `missingAtClose`); `open_form` to a monthly form
   links to the person's sheet; never a job form. Phone schema version 13 and a Monthly forms
   screen; `.integr8form` and Forms for AI carry `period` (`monthly_expenses` example); help
-  article `monthly_forms`. Run: db, API monthly-forms integration suites on a throwaway
-  Postgres 16, unit tests; not run: a Tauri or phone click-through across a month's end.
+  article `monthly_forms`. Run: the db (521) and whole API (773) integration suites on a
+  throwaway Postgres 16 (the worker closes nothing a minute before Cairo midnight and
+  everything at it), unit tests; not run: a Tauri or phone click-through across a month's end.
 - **The demo seeder goes through the API**, in-process with Fastify's `inject`, as the
   company's own people (plus a staff impersonation for staff-only setup). Direct inserts
   were rejected: they skip numbering, stock, ledger postings and audit, and produce data
