@@ -1574,6 +1574,72 @@ Expense categories, kept by the same people, say what expenses may be claimed fo
     },
   },
   {
+    key: 'expense_review',
+    module: 'hr',
+    feature: 'hr',
+    minPermission: 'expense.approve',
+    appRoute: 'expenseClaims',
+    public: {
+      category: 'people-hr',
+      question: {
+        en: 'How do I review a month of expenses and close it?',
+        ar: 'كيف أراجع مصروفات شهر وأغلقه؟',
+      },
+    },
+    en: {
+      title: 'Reviewing expenses by month',
+      summary:
+        'For those who approve expenses: deciding a month’s waiting lines together, approving a different amount, closing the month with its Excel file, and reopening it.',
+      body: `Claims to approve, under HR, has Months: Expense months lists each month of the year with its lines, what was claimed, what waits, and what was approved, paid back or rejected, and whether the month is open or closed. Open a month to see its totals by person and by type, and the lines waiting for a decision.
+
+Tick lines, or all of one person’s lines at once, then Approve selected or Reject selected. Approving several approves each at the amount claimed and shows the total first; rejecting several asks for one reason, which each person sees with their line. Either all the ticked lines are decided or none are, so a line somebody else decided a moment ago leaves the rest waiting for you to try again. Your own lines cannot be ticked: somebody else decides them.
+
+To pay back less (or more) than a line claimed, open it and use Approve a different amount: the approved amount is what is paid back, and Why it differs is shown to the claimant. While a line waits, the person who claimed it can Change it; the change replaces it with a new line, and both stay in the history.
+
+Download draft gives the month’s Excel file at any time. Close the month when nothing waits (it refuses while a line does): no claim can then be made, changed or decided in that month, and the Excel file is kept with the month under Kept files. A late receipt or a mistake is handled with Reopen, which asks for a reason and records it with the month; closing again keeps a new file beside the earlier ones.`,
+      keywords: [
+        'expense months',
+        'close the month',
+        'month end',
+        'review expenses',
+        'approve several',
+        'approve selected',
+        'reject selected',
+        'approved amount',
+        'different amount',
+        'reopen month',
+        'excel',
+        'daily expenses',
+      ],
+    },
+    ar: {
+      title: 'مراجعة المصروفات حسب الشهر',
+      summary:
+        'لمن يعتمد المصروفات: البتّ في بنود الشهر المنتظرة معًا، واعتماد مبلغ مختلف، وإغلاق الشهر مع ملف Excel الخاص به، وإعادة فتحه.',
+      body: `في «مطالبات للموافقة»، تحت الموارد البشرية، يوجد «الأشهر»: تعرض «أشهر المصروفات» كل شهر من السنة مع بنوده، والمطالَب به، وما ينتظر، وما اعتُمد أو سُدِّد أو رُفض، وهل الشهر مفتوح أو مُغلق. افتح شهرًا لترى إجمالياته حسب الشخص والنوع، والبنود التي تنتظر قرارًا.
+
+حدِّد البنود، أو كل بنود شخص واحد دفعة واحدة، ثم «اعتماد المحدَّد» أو «رفض المحدَّد». يعتمد اعتماد عدة بنود كلًّا منها بالمبلغ المطالَب به ويعرض الإجمالي أولًا؛ ويطلب رفض عدة بنود سببًا واحدًا يراه كل شخص مع بنده. ويُبتّ في كل البنود المحدَّدة أو لا يُبتّ في أي منها، فإن بتّ شخص آخر في بند قبل لحظة بقيت البقية منتظرة لتحاول مرة أخرى. ولا يمكن تحديد بنودك أنت: يبتّ فيها شخص آخر.
+
+لتسديد أقل (أو أكثر) مما طالب به البند، افتحه واستخدم «اعتماد مبلغ مختلف»: المبلغ المعتمَد هو ما يُسدَّد، ويرى مقدّم المطالبة «سبب الاختلاف». وما دام البند منتظرًا يستطيع من قدّمه «تغييره»؛ فيحلّ محلّه بند جديد، ويبقى الاثنان في السجل.
+
+يعطي «تنزيل مسودة» ملف Excel للشهر في أي وقت. أغلق الشهر حين لا ينتظر شيء (يُرفض الإغلاق ما دام بند ينتظر): لا يمكن بعدها تقديم مطالبة أو تغييرها أو البتّ فيها في ذلك الشهر، ويُحفَظ ملف Excel مع الشهر تحت «الملفات المحفوظة». ويُعالَج الإيصال المتأخر أو الخطأ بـ«إعادة الفتح»، التي تطلب سببًا يُسجَّل مع الشهر؛ ويحفظ الإغلاق مرة أخرى ملفًا جديدًا بجانب الملفات السابقة.`,
+      keywords: [
+        'أشهر المصروفات',
+        'إغلاق الشهر',
+        'نهاية الشهر',
+        'مراجعة المصروفات',
+        'اعتماد عدة بنود',
+        'اعتماد المحدَّد',
+        'رفض المحدَّد',
+        'المبلغ المعتمَد',
+        'مبلغ مختلف',
+        'إعادة فتح الشهر',
+        'اكسل',
+        'المصروفات اليومية',
+      ],
+    },
+  },
+  {
     key: 'payroll_rules_pay_runs',
     module: 'payroll',
     feature: 'payroll',

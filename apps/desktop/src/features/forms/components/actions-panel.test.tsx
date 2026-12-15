@@ -12,13 +12,38 @@ import { ActionsPanel } from './actions-panel';
  * revision, and every other action kept as it was.
  */
 
-const api = vi.hoisted(() => ({ PUT: vi.fn() }));
+const api = vi.hoisted(() => ({ PUT: vi.fn(), GET: vi.fn() }));
 vi.mock('~/lib/session', () => ({ session: () => ({ client: api }) }));
 
 afterEach(() => {
   cleanup();
   api.PUT.mockReset();
+  api.GET.mockReset();
 });
+
+const NEXT_FORM_ID = '0b8f8f7e-3c1a-4d2b-9e6f-1a2b3c4d5e6f';
+
+/** What the panel reads: the company's forms and expense categories. */
+function answerReads() {
+  api.GET.mockImplementation((path: string) =>
+    Promise.resolve({
+      data:
+        path === '/v1/forms'
+          ? {
+              items: [
+                { id: FORM_ID, title: 'Daily expenses', latestVersionNumber: 1 },
+                { id: NEXT_FORM_ID, title: 'Site survey', latestVersionNumber: 2 },
+                {
+                  id: 'c1d2e3f4-0000-4000-8000-000000000001',
+                  title: 'Draft only',
+                  latestVersionNumber: null,
+                },
+              ],
+            }
+          : { items: [{ id: 'cat-1', name: 'Travel' }] },
+    }),
+  );
+}
 
 const FORM_ID = '0b5f3c2e-8f4d-4a1b-9c3e-2d7f6a5b4c3d';
 
@@ -65,11 +90,12 @@ const form = compiled.form;
 const other = {
   id: 'follow',
   kind: 'open_form',
-  form: '0b8f8f7e-3c1a-4d2b-9e6f-1a2b3c4d5e6f',
+  form: NEXT_FORM_ID,
   required: false,
 };
 
 function panel(props: Partial<Parameters<typeof ActionsPanel>[0]> = {}) {
+  answerReads();
   const onSaved = vi.fn();
   const flush = vi.fn(() => Promise.resolve<number | null>(7));
   render(
@@ -95,7 +121,9 @@ function panel(props: Partial<Parameters<typeof ActionsPanel>[0]> = {}) {
 describe('ActionsPanel', () => {
   it('adds expense lines from the repeating section and saves them on the draft revision', async () => {
     const { onSaved, flush } = panel({ actions: [other] });
-    expect(screen.getByText(/1 other action/i)).toBeTruthy();
+    // The follow-up is shown in its own editor, not counted as an "other" action.
+    expect(screen.queryByText(/other action/i)).toBeNull();
+    expect(await screen.findByRole('option', { name: 'Site survey' })).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Add expense lines' }));
     // The first guess: the dropdown as the type, the one amount, the date, receipt and note.
@@ -152,5 +180,75 @@ describe('ActionsPanel', () => {
     panel({ readOnly: true });
     expect(screen.queryByRole('button', { name: 'Add expense lines' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Save actions' })).toBeNull();
+  });
+
+  it('adds a single expense claim from an amount outside the repeating section', async () => {
+    const withTotal: FormDefinition = {
+      ...definition,
+      pages: [
+        {
+          ...definition.pages[0]!,
+          sections: [
+            ...definition.pages[0]!.sections,
+            {
+              id: 'trip',
+              title: { en: 'Trip' },
+              fields: [
+                { id: 'total', type: 'decimal', label: { en: 'Trip total' }, decimalPlaces: 2 },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    const compiledTotal = compileDefinition(withTotal);
+    if (!compiledTotal.ok) {
+      throw new Error(JSON.stringify(compiledTotal.issues));
+    }
+    const { onSaved } = panel({ definition: withTotal, form: compiledTotal.form });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add an expense claim' }));
+    // A claim needs a category before it can be saved.
+    expect(screen.getByRole('button', { name: 'Save actions' })).toHaveProperty('disabled', true);
+    fireEvent.change(screen.getByLabelText('Expense category'), { target: { value: 'Travel' } });
+    expect(screen.queryByRole('alert')).toBeNull();
+
+    api.PUT.mockResolvedValueOnce({ data: { revision: 8 } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save actions' }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    const [, request] = api.PUT.mock.calls[0] as [string, { body: { actions: unknown[] } }];
+    expect(request.body.actions).toEqual([
+      {
+        id: 'claim',
+        kind: 'expense_claim',
+        category: 'Travel',
+        amount: { field: 'total' },
+        description: { en: '{{form.title}} {{job.reference}}' },
+      },
+    ]);
+  });
+
+  it('adds a next form, never this one, and keeps a condition made with the AI tools', async () => {
+    const when = { kind: 'boolean', value: true };
+    const { onSaved } = panel({ actions: [{ ...other, when }] });
+    expect(screen.getByText(/condition holds/)).toBeTruthy();
+    await screen.findByRole('option', { name: 'Site survey' });
+    // The form being built is not offered, and a draft-only form says so.
+    expect(screen.queryByRole('option', { name: 'Daily expenses' })).toBeNull();
+    expect(screen.getAllByRole('option', { name: 'Draft only (not published yet)' }).length).toBe(
+      1,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add a next form' }));
+    fireEvent.click(screen.getAllByRole('checkbox', { name: /Remind them to fill it/ })[1]!);
+
+    api.PUT.mockResolvedValueOnce({ data: { revision: 8 } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save actions' }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    const [, request] = api.PUT.mock.calls[0] as [string, { body: { actions: unknown[] } }];
+    expect(request.body.actions).toEqual([
+      { ...other, when },
+      { id: 'next_form', kind: 'open_form', form: NEXT_FORM_ID, required: true },
+    ]);
   });
 });

@@ -1,9 +1,11 @@
 import {
   checkFormActions,
   type CompiledForm,
+  type ExpenseClaimAction,
   type ExpenseLinesAction,
   expenseTypesOf,
   type FormDefinition,
+  type OpenFormAction,
 } from '@integr8/form-engine';
 import { apiErrorMessage, useTranslation } from '@integr8/i18n';
 import { useMutation } from '@tanstack/react-query';
@@ -11,13 +13,15 @@ import { useId, useMemo, useState } from 'react';
 import { Button } from '~/components/ui';
 import { saveDraft, saveDraftActions } from '../api';
 import { nameOf } from './canvas';
+import { ClaimActions, FollowUpActions, freshActionId } from './claim-actions';
 
 /**
  * The form's actions (P40 and the daily expense form): what happens when it is
- * sent. This screen edits one kind, expense lines — each entry of a repeating
- * section becomes an expense claim — and keeps every other action as it is
- * (the AI tools make those). It checks with the engine's own rules before
- * saving, so what it saves is what publishing accepts.
+ * sent. This screen edits the three kinds: expense lines (each entry of a
+ * repeating section becomes an expense claim), single expense claims, and
+ * follow-up forms. Anything else, and conditions made with the AI tools, is
+ * kept as it is. It checks with the engine's own rules before saving, so what
+ * it saves is what publishing accepts.
  */
 
 /** The parts of an expense line, and the kinds of question each may name. */
@@ -83,12 +87,40 @@ function starter(section: SectionChoice): ExpenseLinesAction {
   };
 }
 
+function kindOf(action: unknown): unknown {
+  return typeof action === 'object' && action !== null
+    ? (action as { kind?: unknown }).kind
+    : undefined;
+}
+
 function isLines(action: unknown): action is ExpenseLinesAction {
-  return (
-    typeof action === 'object' &&
-    action !== null &&
-    (action as { kind?: unknown }).kind === 'expense_lines'
-  );
+  return kindOf(action) === 'expense_lines';
+}
+
+function isClaim(action: unknown): action is ExpenseClaimAction {
+  return kindOf(action) === 'expense_claim';
+}
+
+function isFollowUp(action: unknown): action is OpenFormAction {
+  return kindOf(action) === 'open_form';
+}
+
+function isOther(action: unknown): boolean {
+  return !isLines(action) && !isClaim(action) && !isFollowUp(action);
+}
+
+/**
+ * The actions in the order this screen keeps them: claims, follow-ups, any
+ * other kind, then the expense lines. Saved actions are compared in this order
+ * too, so opening the tab never reads as a change.
+ */
+function grouped(actions: readonly unknown[]): unknown[] {
+  return [
+    ...actions.filter(isClaim),
+    ...actions.filter(isFollowUp),
+    ...actions.filter(isOther),
+    ...actions.filter(isLines).slice(0, 1),
+  ];
 }
 
 export function ActionsPanel({
@@ -115,15 +147,24 @@ export function ActionsPanel({
 }) {
   const { t } = useTranslation();
   const idPrefix = useId();
-  const others = useMemo(() => actions.filter((action) => !isLines(action)), [actions]);
+  const others = useMemo(() => actions.filter(isOther), [actions]);
+  const [claims, setClaims] = useState<ExpenseClaimAction[]>(() => actions.filter(isClaim));
+  const [follows, setFollows] = useState<OpenFormAction[]>(() => actions.filter(isFollowUp));
   const [lines, setLines] = useState<ExpenseLinesAction | null>(
     () => actions.find(isLines) ?? null,
   );
   const [savedNote, setSavedNote] = useState(false);
   const sections = useMemo(() => repeatingSections(definition), [definition]);
   const section = sections.find((choice) => choice.id === lines?.section);
-  const next = useMemo(() => [...others, ...(lines === null ? [] : [lines])], [others, lines]);
-  const changed = JSON.stringify(next) !== JSON.stringify(actions);
+  const next = useMemo(
+    () => [...claims, ...follows, ...others, ...(lines === null ? [] : [lines])],
+    [claims, follows, others, lines],
+  );
+  const changed = JSON.stringify(next) !== JSON.stringify(grouped(actions));
+  const takenIds = next.flatMap((action) => {
+    const id = (action as { id?: unknown }).id;
+    return typeof id === 'string' ? [id] : [];
+  });
   const check = useMemo(
     () => (form === null ? null : checkFormActions(next, form, { formId })),
     [form, next, formId],
@@ -262,6 +303,30 @@ export function ActionsPanel({
         ) : null}
       </div>
 
+      <ClaimActions
+        claims={claims}
+        onChange={(change) => {
+          setSavedNote(false);
+          setClaims(change);
+        }}
+        takenIds={takenIds}
+        definition={definition}
+        form={form}
+        locale={locale}
+        readOnly={readOnly}
+      />
+
+      <FollowUpActions
+        follows={follows}
+        onChange={(change) => {
+          setSavedNote(false);
+          setFollows(change);
+        }}
+        takenIds={takenIds}
+        formId={formId}
+        readOnly={readOnly}
+      />
+
       <section className="flex flex-col gap-4 rounded-lg border border-border-subtle bg-surface p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-base font-semibold text-content">{t('forms.actions.linesTitle')}</h2>
@@ -271,7 +336,8 @@ export function ActionsPanel({
               disabled={sections.length === 0}
               onClick={() => {
                 setSavedNote(false);
-                setLines(starter(sections[0]!));
+                const first = starter(sections[0]!);
+                setLines({ ...first, id: freshActionId(first.id, takenIds) });
               }}
             >
               {t('forms.actions.add')}
@@ -392,7 +458,14 @@ export function ActionsPanel({
           <p className="font-medium text-content">{t('forms.actions.issuesTitle')}</p>
           <ul className="list-disc ps-5">
             {check.issues.map((issue) => (
-              <li key={`${issue.path}-${issue.code}`}>{t(`forms.actions.issues.${issue.code}`)}</li>
+              <li key={`${issue.path}-${issue.code}`}>
+                {issue.action === undefined
+                  ? t(`forms.actions.issues.${issue.code}`)
+                  : t('forms.actions.issueOf', {
+                      action: issue.action,
+                      issue: t(`forms.actions.issues.${issue.code}`),
+                    })}
+              </li>
             ))}
           </ul>
         </div>

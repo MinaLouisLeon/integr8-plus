@@ -680,6 +680,19 @@ the end of any piece of work that changes one of them, and date each section.
   instead of i18next's `{{name}}` and showed the placeholders. Run: unit tests, the ledger,
   form-actions and test-twin integration suites on a local Postgres 16; not run: a Tauri
   click-through.
+- **The last pieces of the daily expense form and P40 (2026-12-14, branch
+  `claude/busy-pascal-zwjt7k`, uncommitted when written; no migration), as the owner
+  asked ("start them but don't create any demo company for now"):** a help article
+  for expense reviewers (`expense_review`, HR → Claims → Months; the plan's "short page
+  for reviewers" means them, not store reviewers). The builder's Actions tab edits
+  single expense claims and next forms too (`claim-actions.tsx`); conditions stay
+  AI-written and are kept. The phone's next forms: the pull's submissions carry
+  `openedFrom` (additive), phone schema **version 12** keeps `next_form_ids` and
+  `opened_from` and pulls everything once; a sent form that opens next forms stays
+  open and lists them. No "Update the app" gate: older phones see the draft on the
+  job. Not built: the demo trip form (no demo company for now), the desktop screens for
+  a submission's actions. Run: unit tests, the form-actions and sync integration
+  suites on a local Postgres 16; not run: a real phone or Tauri.
 - **The demo seeder goes through the API**, in-process with Fastify's `inject`, as the
   company's own people (plus a staff impersonation for staff-only setup). Direct inserts
   were rejected: they skip numbering, stock, ledger postings and audit, and produce data

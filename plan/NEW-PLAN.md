@@ -154,6 +154,7 @@ of the month**. At the end of the month a reviewer **closes the month** and gets
 
 - The demo company gets an expense form and a month of lines.
 - Docs: forms, expenses, and a short page for reviewers.
+  (The reviewers' page is the help article `expense_review`, 2026-12-14.)
 
 ### Progress
 

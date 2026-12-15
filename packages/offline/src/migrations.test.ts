@@ -83,6 +83,8 @@ const UNSENT_WORK_AT: Record<number, (driver: SqlDriver) => Promise<void>> = {
   9: (driver) => UNSENT_WORK_AT[8]!(driver),
   // Version 10 added the van's serial numbers and batches: downloaded data.
   10: (driver) => UNSENT_WORK_AT[9]!(driver),
+  // Version 11 only made the phone pull everything again.
+  11: (driver) => UNSENT_WORK_AT[10]!(driver),
   4: async (driver) => {
     await UNSENT_WORK_AT[3]!(driver);
     await driver.run(

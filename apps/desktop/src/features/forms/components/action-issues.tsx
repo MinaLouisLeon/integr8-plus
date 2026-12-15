@@ -18,9 +18,9 @@ import { type DraftCheck, saveDraftActions } from '../api';
  * as its owner, so both go through the company's own routes.
  */
 
-const categoriesKey = ['expenses', 'categories'] as const;
+export const categoriesKey = ['expenses', 'categories'] as const;
 
-interface Category {
+export interface Category {
   id: string;
   name: string;
 }

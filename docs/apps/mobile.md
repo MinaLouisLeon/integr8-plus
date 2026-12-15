@@ -52,6 +52,11 @@ person's own shifts, van stock, expense categories and qualifications).
   newer than the app is not opened. Every migration is tested against unsent
   work written at each earlier version (`UNSENT_WORK_AT`): unsent work is only
   ever added to or moved, never dropped.
+- **Next forms** (version 12, P40). `form_versions.next_form_ids` holds the forms
+  a version's actions open and `submissions.opened_from` the submission that
+  opened a follow-up draft (from the pull's `openedFrom`). A sent form that opens
+  next forms stays on screen and lists them (`nextFormsOf`) once a sync brings
+  the drafts the server made.
 - **Encryption.** SQLCipher (needs a development or release build; Expo Go has
   plain SQLite). The key is 32 random bytes kept in SecureStore with
   `AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY`: never in a backup or on another phone.

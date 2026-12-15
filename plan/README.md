@@ -108,17 +108,20 @@ claim's submission for deciders.
 
 **Not built:**
 
-- [ ] The builder's Actions tab for a single expense claim and for a follow-up
-      form (expense lines is built, 2026-12-14), and the screens that show a
-      submission's actions and next forms (desktop).
-- [ ] The phone's next-form button, and its "Update the app" gate (left out until
-      a phone release reads follow-ups).
+- [x] The builder's Actions tab for a single expense claim and for a follow-up
+      form (2026-12-14; expense lines earlier the same day). Conditions (`when`)
+      are still written with the AI tools and kept by the tab.
+- [ ] The screens that show a submission's actions and next forms (desktop).
+- [x] The phone's next forms (2026-12-14): a sent form that opens next forms
+      stays open and lists them once a sync brings them. No "Update the app" gate
+      is needed: an older phone still sees the next form on the job's list.
 - [x] Forms for AI: the format guide, checks and examples for actions
       (2026-12-14, commit d7b9f75).
 - [x] Actions in `.integr8form` files, export and import (2026-12-14), and the
       category choice when a form names one the company lacks (decision 4,
       built 2026-12-14 in the builder's Changes tab and publish dialog).
-- [ ] The demo seeder's trip form.
+- [ ] The demo seeder's trip form (left for later: no demo company for now, the owner's
+      choice of 2026-12-14).
 - [ ] The test-company evidence run with the developer MCP server.
 
 **The owner's decisions (answered 2026-12-14).**

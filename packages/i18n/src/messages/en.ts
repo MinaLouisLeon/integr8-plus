@@ -1192,13 +1192,45 @@ export const en = {
 
     actions: {
       intro:
-        'What the form does when it is sent. Expense lines turn each entry of a repeating section into an expense claim for the person who sent it.',
+        'What the form does when it is sent: expense claims for the person who sent it, and forms to fill next for the same job.',
       draftNote: 'Saved with the draft: they take effect when the form is published.',
       readOnly: 'Only staff who manage forms change actions.',
       others_one:
         'This form has {{count}} other action, made with the AI tools. It is kept as it is.',
       others_other:
         'This form has {{count}} other actions, made with the AI tools. They are kept as they are.',
+      claimsTitle: 'Expense claims',
+      claimsIntro:
+        'One claim from one amount of the form, such as a trip’s total, for the person who sent it.',
+      addClaim: 'Add an expense claim',
+      claimLabel: 'Claim {{number}}',
+      removeClaim: 'Remove claim {{number}}',
+      claimNeedsNumber:
+        'Add a number question or calculation outside any repeating section first: it is the claim’s amount.',
+      category: 'Expense category',
+      categoryHint:
+        'By name. If the company has no category by this name, publishing offers to create it.',
+      claimAmount: 'Amount',
+      claimAmountHint: 'A number question or calculation outside repeating sections.',
+      claimDescriptionHint:
+        'The claim’s description. It may name {{job}}, {{title}}, {{form}} and {{date}}.',
+      conditionKept: 'Made only when a condition holds, set with the AI tools. It is kept.',
+      followTitle: 'Next forms',
+      followIntro: 'A form to fill next for the same job, offered once this one is sent.',
+      addFollow: 'Add a next form',
+      followLabel: 'Next form {{number}}',
+      removeFollow: 'Remove next form {{number}}',
+      followForm: 'Form',
+      followFormHint: 'It must be published when this form is.',
+      followUnpublishedHint:
+        'Not published yet: publish it before this form, or publishing this one is refused.',
+      followMissing: 'A form this company no longer has',
+      notPublished: '{{title}} (not published yet)',
+      noForms: 'The company has no other form yet.',
+      followRequired: 'Remind them to fill it',
+      followRequiredHint:
+        'It is listed on the job as a form to fill. It never stops the job from being completed.',
+      issueOf: '{{action}}: {{issue}}',
       linesTitle: 'Expense lines',
       add: 'Add expense lines',
       remove: 'Remove expense lines',
@@ -6803,6 +6835,12 @@ export const en = {
       submittedTitle: 'Submitted',
       submittedBody: 'This form is submitted. It reaches the office with the next sync.',
       correcting: 'You are correcting a submitted form.',
+      next: {
+        title: 'Next forms',
+        waiting: 'The next form appears here once the phone has synced.',
+        fill: 'Tap to fill it now',
+        sent: 'Sent',
+      },
       dictation: 'To speak your answer, tap the microphone on the keyboard.',
       start: {
         title: 'Start from earlier answers?',

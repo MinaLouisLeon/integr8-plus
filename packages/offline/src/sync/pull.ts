@@ -108,12 +108,14 @@ async function writeSubmission(sql: SqlConnection, submission: SyncSubmission, a
   }
   await sql.run(
     `insert into submissions (id, form_id, form_version_id, work_order_id, status, answers,
-                              server_revision, server_answers, submitted_by, submitted_at, updated_at)
-     values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                              server_revision, server_answers, submitted_by, submitted_at, updated_at,
+                              opened_from)
+     values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      on conflict (id) do update set
        status = excluded.status, answers = excluded.answers, server_revision = excluded.server_revision,
        server_answers = excluded.server_answers, submitted_by = excluded.submitted_by,
-       submitted_at = excluded.submitted_at, updated_at = excluded.updated_at`,
+       submitted_at = excluded.submitted_at, updated_at = excluded.updated_at,
+       opened_from = excluded.opened_from`,
     [
       submission.id,
       submission.formId,
@@ -126,6 +128,8 @@ async function writeSubmission(sql: SqlConnection, submission: SyncSubmission, a
       submission.submittedBy.id,
       submission.submittedAt,
       at,
+      // An older server does not say; the phone then offers no next form.
+      (submission as Partial<SyncSubmission>).openedFrom ?? null,
     ],
   );
 }

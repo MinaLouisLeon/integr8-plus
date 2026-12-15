@@ -133,6 +133,24 @@ export class FormActionsRepository extends TenantScopedRepository {
     };
   }
 
+  /**
+   * For each of these submissions that a form action opened, the submission
+   * whose action opened it: to -> from. The phone shows a follow-up under the
+   * form it came from.
+   */
+  async openersOf(submissionIds: readonly string[]): Promise<Map<string, string>> {
+    if (submissionIds.length === 0) {
+      return new Map();
+    }
+    const rows = await this.db
+      .selectFrom('submission_links')
+      .select(['from_submission_id', 'to_submission_id'])
+      .where('tenant_id', '=', this.tenantId)
+      .where('to_submission_id', 'in', [...submissionIds])
+      .execute();
+    return new Map(rows.map((row) => [row.to_submission_id, row.from_submission_id]));
+  }
+
   async results(submissionId: string): Promise<SubmissionActionResult[]> {
     const rows = await this.db
       .selectFrom('submission_action_results')

@@ -105,6 +105,8 @@ export interface FillSession {
   job: { id: string; referenceLabel: string; title: string; siteId: string } | null;
   /** What the form's calculations read from the company: its rate per kilometre, as last pulled. */
   companyValues: { km_rate?: string };
+  /** Whether sending this version opens next forms (P40 form actions). */
+  opensNext: boolean;
 }
 
 /** Everything a fill screen needs, from the phone alone. */
@@ -122,12 +124,13 @@ export async function fillSession(
     updated_at: string;
     title: string | null;
     definition: string | null;
+    next_form_ids: string | null;
     reference_label: string | null;
     job_title: string | null;
     site_id: string | null;
   }>(
     `select s.id, s.form_id, s.form_version_id, s.work_order_id, s.status, s.answers, s.updated_at,
-            f.title, v.definition, w.reference_label, w.title as job_title, w.site_id
+            f.title, v.definition, v.next_form_ids, w.reference_label, w.title as job_title, w.site_id
        from submissions s
        left join forms f on f.id = s.form_id
        left join form_versions v on v.id = s.form_version_id
@@ -160,7 +163,38 @@ export async function fillSession(
             siteId: row.site_id ?? '',
           },
     companyValues: await companyValues(sql),
+    opensNext: (JSON.parse(row.next_form_ids ?? '[]') as unknown[]).length > 0,
   };
+}
+
+/** A form opened by another form's action (P40), as the phone holds it. */
+export interface NextFormEntry {
+  submissionId: string;
+  formTitle: string;
+  status: LocalSubmissionStatus;
+}
+
+/**
+ * The next forms the server opened from this submission, once a sync has
+ * brought them: drafts to fill first, then those already sent.
+ */
+export async function nextFormsOf(
+  sql: SqlConnection,
+  submissionId: string,
+): Promise<NextFormEntry[]> {
+  const rows = await sql.all<{ id: string; title: string | null; status: LocalSubmissionStatus }>(
+    `select s.id, f.title, s.status
+       from submissions s
+       left join forms f on f.id = s.form_id
+      where s.opened_from = ?
+      order by case when s.status = 'submitted' then 1 else 0 end, f.title, s.id`,
+    [submissionId],
+  );
+  return rows.map((row) => ({
+    submissionId: row.id,
+    formTitle: row.title ?? '',
+    status: row.status,
+  }));
 }
 
 export interface EarlierAnswers {

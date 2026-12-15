@@ -36,6 +36,8 @@ const submissionSyncSchema = z.object({
   submittedBy: z.object({ id: z.uuid(), name: z.string() }),
   submittedAt: z.string().nullable(),
   updatedAt: z.string(),
+  /** The submission whose form action opened this one as a next form (P40); null otherwise. */
+  openedFrom: z.uuid().nullable(),
 });
 
 export const pullRoute = defineRoute({

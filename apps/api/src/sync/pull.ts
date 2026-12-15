@@ -75,7 +75,11 @@ function decodePage(page: string): PageToken {
   ]);
 }
 
-export function submissionSyncBody(submission: Submission, people: Map<string, string>) {
+export function submissionSyncBody(
+  submission: Submission,
+  people: Map<string, string>,
+  openers = new Map<string, string>(),
+) {
   return {
     id: submission.id,
     formId: submission.formId,
@@ -87,6 +91,8 @@ export function submissionSyncBody(submission: Submission, people: Map<string, s
     submittedBy: { id: submission.submittedBy, name: people.get(submission.submittedBy) ?? '' },
     submittedAt: submission.submittedAt?.toISOString() ?? null,
     updatedAt: submission.updatedAt.toISOString(),
+    /** The submission whose form action opened this one as a next form (P40), if one did. */
+    openedFrom: openers.get(submission.id) ?? null,
   };
 }
 
@@ -184,7 +190,7 @@ export async function pullPage(
   }
 
   const people = await peopleOf(tx);
-  const submissions = (
+  const readable = (
     await Promise.all(
       changed.ids.map(
         async (workOrderId) =>
@@ -193,8 +199,9 @@ export async function pullPage(
     )
   )
     .flat()
-    .filter((submission) => mayRead(principal, submission))
-    .map((submission) => submissionSyncBody(submission, people));
+    .filter((submission) => mayRead(principal, submission));
+  const openers = await tx.formActions.openersOf(readable.map((submission) => submission.id));
+  const submissions = readable.map((submission) => submissionSyncBody(submission, people, openers));
 
   // The caller's recent shifts, with the first page: small, and the phone keeps
   // whether it is clocked in even if it was reinstalled or clocked in elsewhere.

@@ -627,6 +627,19 @@ describe('follow-up forms', () => {
       submissionId: submitted.submission.id,
       formTitle: 'Trip and allowance',
     });
+
+    // The phone learns the same from a pull: the draft names the submission
+    // that opened it, so the phone offers it under that form.
+    const phone = await api.signIn(engineer, 'mobile');
+    const pulled = await api.call(phone, { method: 'GET', url: '/v1/sync/pull' });
+    expect(pulled.statusCode, pulled.body).toBe(200);
+    const { submissions } = json<{ submissions: { id: string; openedFrom: string | null }[] }>(
+      pulled,
+    );
+    expect(submissions.find((item) => item.id === next!.submissionId)?.openedFrom).toBe(
+      submitted.submission.id,
+    );
+    expect(submissions.find((item) => item.id === submitted.submission.id)?.openedFrom).toBeNull();
   });
 
   it('reminds of a required follow-up without holding the job open', async () => {

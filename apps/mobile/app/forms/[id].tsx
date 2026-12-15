@@ -21,6 +21,7 @@ import { submitLocation } from '~/forms/capture';
 import { FillModel } from '~/forms/fill-model';
 import { FormFiller } from '~/forms/form-filler';
 import { FormMediaProvider } from '~/forms/media';
+import { NextForms } from '~/forms/next-forms';
 import { compiledVersion, localToday, submitForm } from '~/forms/session';
 import { ActionButton } from '~/forms/widgets/kit';
 import { localData } from '~/local/local-data';
@@ -215,6 +216,7 @@ function Session({
             today={today}
           />
         </FormMediaProvider>
+        <NextForms submissionId={submission.id} opensNext={session.opensNext} />
       </ScrollScreen>
     );
   }
@@ -250,7 +252,11 @@ function Session({
               location,
             });
             void localData.sync('change');
-            router.back();
+            // A form that opens next forms stays open, sent, to offer them as
+            // soon as the sync brings them; any other goes back.
+            if (!session.opensNext) {
+              router.back();
+            }
           }}
         />
       )}

@@ -251,9 +251,12 @@ The form decides the types of expense; nothing about them is built in.
   time) and `GET …/exports/{id}` (a kept file). The workbook has a Summary sheet
   (by person and by type) and a Lines sheet, in the company's language.
 
-**On the desktop:** the form builder's **Actions** tab (staff) edits the
-`expense_lines` action, checked with `checkFormActions` before it is saved
-(`PUT /v1/forms/{id}/draft/actions`) and keeping every other action as it is;
+**On the desktop:** the form builder's **Actions** tab (staff) edits all three
+kinds — single expense claims (category by name, an amount outside repeating
+sections, a description), next forms (another form of the company, and whether to
+remind) and expense lines — checked with `checkFormActions` before it is saved
+(`PUT /v1/forms/{id}/draft/actions`). A condition (`when`) is written with the AI
+tools and kept as it is;
 reviewers work month by month (HR → Claims → Months), and a claim's page offers
 Change while it waits and Approve a different amount.
 
@@ -263,11 +266,17 @@ Change while it waits and Approve a different amount.
 (`actions` on `check_form`, `check_package`, `save_package`), explains them in
 its guide's `actions` section and has the `daily_expenses` example.
 
-**Not built yet:** editing the other kinds of action in the builder, the
-phone's next-form button and its My expenses for lines, and the demo seeder's
-trip form
-([plan](../../plan/NEW-PLAN.md)). The owner's decisions on how actions behave are
-still open ([plan](../../plan/README.md)).
+**On the phone:** a form whose version opens next forms stays open once sent
+and lists them under **Next forms** as soon as a sync brings them (the server
+makes the drafts; the pull's submissions carry `openedFrom`, and the phone keeps
+each version's next form ids, phone schema version 12). Tapping one opens it to
+fill. With no signal it says the next form will appear after a sync.
+
+**Help:** the expense reviewers' article `expense_review` (HR → Claims → Months).
+
+**Not built yet:** the desktop screens that show a submission's actions and next
+forms, editing conditions in the builder, and the demo seeder's trip form
+([plan](../../plan/README.md)).
 
 ## Adding a field type
 

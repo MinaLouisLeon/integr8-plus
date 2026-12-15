@@ -82172,6 +82172,8 @@ export interface operations {
                             };
                             submittedAt: string | null;
                             updatedAt: string;
+                            /** Format: uuid */
+                            openedFrom: string | null;
                         }[];
                         shifts: {
                             /** Format: uuid */

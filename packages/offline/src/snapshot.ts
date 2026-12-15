@@ -202,11 +202,29 @@ export async function upsertForm(sql: SqlConnection, detail: FormDetail, at: str
     [form.id, form.title, live?.id ?? null, at],
   );
   if (live !== null) {
-    // A published version never changes, so one already here is left as it is.
+    // A published version never changes, so its definition already here is
+    // left as it is; the forms it opens next are filled in for a version
+    // downloaded before the phone kept them.
     await sql.run(
-      `insert into form_versions (id, form_id, version_number, definition, downloaded_at)
-       values (?, ?, ?, ?, ?) on conflict (id) do nothing`,
-      [live.id, form.id, live.versionNumber, JSON.stringify(live.definition), at],
+      `insert into form_versions (id, form_id, version_number, definition, next_form_ids, downloaded_at)
+       values (?, ?, ?, ?, ?, ?)
+       on conflict (id) do update set next_form_ids = excluded.next_form_ids`,
+      [
+        live.id,
+        form.id,
+        live.versionNumber,
+        JSON.stringify(live.definition),
+        JSON.stringify(nextFormIdsOf(live.actions)),
+        at,
+      ],
     );
   }
+}
+
+/** The forms a version's actions open next (P40), by id. Anything else in the actions is not the phone's. */
+export function nextFormIdsOf(actions: readonly unknown[] | undefined): string[] {
+  return (actions ?? []).flatMap((action) => {
+    const { kind, form } = action as { kind?: unknown; form?: unknown };
+    return kind === 'open_form' && typeof form === 'string' ? [form] : [];
+  });
 }
