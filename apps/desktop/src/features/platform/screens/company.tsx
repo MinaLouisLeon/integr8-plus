@@ -39,6 +39,7 @@ import { openCompany, platformClient } from '~/features/platform/session';
 import { PlanSelect, usePlanNameOf } from '~/features/platform/plan-list';
 import { CompanyInstallersPanel, PhoneDistributionPanel } from './company-phone-apps';
 import { WebsiteKeysPanel } from './website-keys';
+import { CompanyStoragePanel } from './company-storage';
 import { SendBackPanel } from './company-send-back';
 import { SetupPanel } from './company-setup';
 
@@ -140,6 +141,7 @@ export function CompanyRoute() {
         />
       )}
       <PlanPanel tenantId={tenantId} plan={detail.plan} seats={detail.seats} />
+      {detail.isTest ? null : <CompanyStoragePanel tenantId={tenantId} />}
       <InvitationsPanel
         tenantId={tenantId}
         invitations={detail.invitations}

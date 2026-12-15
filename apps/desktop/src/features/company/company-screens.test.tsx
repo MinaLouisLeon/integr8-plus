@@ -43,6 +43,11 @@ const SUBSCRIPTION = {
   readOnlyReason: null,
   entitlements: { seats: 50, storageBytes: 536_870_912_000, submissionsPerMonth: 20_000 },
   usage: { seatsUsed: 7, submissionsThisMonth: 120 },
+  storage: {
+    owner: 'integr8',
+    lastClosed: { month: '2026-11', gbMonths: 3, totalUsd: 4.9995 },
+    thisMonth: { month: '2026-12', gbMonths: 1.5, totalUsd: 2.25 },
+  },
 };
 
 describe('billing', () => {
@@ -51,6 +56,10 @@ describe('billing', () => {
     expect(html).toContain('Standard');
     expect(html).toMatch(/7\D+50/u);
     expect(html).not.toMatch(/checkout|card/iu);
+    // P48: the file storage line, at cost in dollars.
+    expect(html).toContain('Last statement (2026-11)');
+    expect(html).toContain('$5.00');
+    expect(html).toContain('$2.25');
     expect(html).not.toContain('<button');
   });
 

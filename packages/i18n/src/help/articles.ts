@@ -1859,6 +1859,67 @@ Modules such as CRM, inventory or finance, and the AI assistant, are enabled by 
     },
   },
   {
+    key: 'storage_own_account',
+    module: 'subscription',
+    feature: null,
+    minPermission: 'billing.read',
+    appRoute: 'billing',
+    public: {
+      category: 'account-billing',
+      question: {
+        en: 'What does our file storage cost, and can we use our own Cloudflare account?',
+        ar: 'كم يكلّف تخزين ملفاتنا، وهل يمكننا استخدام حساب Cloudflare الخاص بنا؟',
+      },
+    },
+    en: {
+      title: 'File storage: its monthly cost, or your own Cloudflare account',
+      summary:
+        'How the photos, receipts and PDFs your company keeps are charged each month, and what changes when they are kept in your own Cloudflare account instead.',
+      body: `Every file your people upload is kept in a storage space of your company’s own, at Cloudflare. Integr8 invoices what that space costs each month: the space your files take, averaged over the days of the month, and the number of reads and writes, at Cloudflare’s own rates plus your plan’s margin. Billing shows this month so far and your last statement. A month’s statement is written on the 2nd of the next month and never changes.
+
+If you prefer to pay Cloudflare yourself, Integr8 can keep your files in your own Cloudflare account instead. Ask Integr8 for the instruction sheet. You create a storage bucket, add the CORS policy from the sheet so the apps can upload, and create an R2 API token with Object Read & Write for that bucket only, then send its access key ID and secret to Integr8. Keep a payment method on the account: Cloudflare bills you directly, and Integr8 adds nothing for storage or limits how much you keep.
+
+Integr8 checks the key before anything changes. New uploads then go to your bucket at once, and the files you already have are copied there in the background; they keep opening while they move. Your key is kept sealed on Integr8’s server and is never shown to anyone again.
+
+While your files are in your account, what happens there is in your hands. If your payment fails, or the token or the bucket is deleted, uploads stop and files may not open until it is fixed; your owners and admins are emailed when Integr8’s nightly check notices. Integr8 cannot recover files deleted in your account. You can go back to Integr8’s storage at any time: your files are copied back, your bucket is emptied, and your key is deleted from the server.`,
+      keywords: [
+        'storage',
+        'file storage',
+        'storage cost',
+        'storage statement',
+        'cloudflare',
+        'r2',
+        'own account',
+        'bucket',
+        'gb-months',
+        'uploads refused',
+      ],
+    },
+    ar: {
+      title: 'تخزين الملفات: تكلفته الشهرية، أو حساب Cloudflare الخاص بكم',
+      summary:
+        'كيف تُحاسَب شركتكم كل شهر على الصور والإيصالات وملفات PDF التي تحفظها، وما الذي يتغير حين تُحفظ في حساب Cloudflare الخاص بكم بدلًا من ذلك.',
+      body: `كل ملف يرفعه موظفوكم يُحفظ في مساحة تخزين خاصة بشركتكم لدى Cloudflare. تُصدر Integr8 فاتورة بتكلفة هذه المساحة كل شهر: المساحة التي تشغلها ملفاتكم في المتوسط على أيام الشهر، وعدد عمليات القراءة والكتابة، بأسعار Cloudflare نفسها مضافًا إليها هامش خطتكم. تعرض شاشة «الفوترة» هذا الشهر حتى الآن وآخر كشف لكم. يُكتب كشف الشهر في اليوم الثاني من الشهر التالي ولا يتغير بعد ذلك.
+
+إن فضّلتم الدفع لـ Cloudflare بأنفسكم، يمكن لـ Integr8 أن تحفظ ملفاتكم في حساب Cloudflare الخاص بكم. اطلبوا ورقة التعليمات من Integr8. تُنشئون حاوية تخزين، وتضيفون سياسة CORS الموجودة في الورقة ليتمكن التطبيقان من الرفع، وتُنشئون رمز R2 API بصلاحية Object Read & Write لتلك الحاوية وحدها، ثم ترسلون معرّف مفتاح الوصول والمفتاح السري إلى Integr8. أبقوا وسيلة دفع على الحساب: تُصدر Cloudflare فاتورتها لكم مباشرةً، ولا تضيف Integr8 شيئًا مقابل التخزين ولا تحدّ مقدار ما تحفظونه.
+
+تفحص Integr8 المفتاح قبل أن يتغير أي شيء. بعد ذلك تذهب عمليات الرفع الجديدة إلى حاويتكم فورًا، وتُنسخ ملفاتكم الحالية إليها في الخلفية، وتبقى تُفتح أثناء نقلها. يُحفظ مفتاحكم مختومًا على خادم Integr8 ولا يُعرض على أحد مرة أخرى.
+
+ما دامت ملفاتكم في حسابكم فما يحدث هناك بين أيديكم. إن فشل الدفع، أو حُذف الرمز أو الحاوية، تتوقف عمليات الرفع وقد لا تُفتح الملفات حتى يُصلَح ذلك؛ ويُرسَل بريد إلى المالكين والمسؤولين لديكم حين يلاحظ ذلك الفحص الليلي لدى Integr8. لا تستطيع Integr8 استعادة ملفات حُذفت في حسابكم. ويمكنكم العودة إلى تخزين Integr8 في أي وقت: تُنسخ ملفاتكم إليه، وتُفرَّغ حاويتكم، ويُحذف مفتاحكم من الخادم.`,
+      keywords: [
+        'التخزين',
+        'تخزين الملفات',
+        'تكلفة التخزين',
+        'كشف التخزين',
+        'كلاودفلير',
+        'حساب خاص',
+        'حاوية',
+        'غيغابايت-شهر',
+        'رفض الرفع',
+      ],
+    },
+  },
+  {
     key: 'account_sign_in_troubleshooting',
     module: 'troubleshooting',
     feature: null,

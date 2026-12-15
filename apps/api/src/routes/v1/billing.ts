@@ -2,6 +2,12 @@ import { getPlatformDataSource, withTenant } from '@integr8/db';
 import { z } from 'zod';
 import { entitlementsFor, usageFor } from '../../billing/entitlements.js';
 import { defineRoute, noSchema } from '../../http/routes.js';
+import {
+  closedStatementSchema,
+  statementBody,
+  statementFiguresSchema,
+} from './platform/storage-statements.js';
+import { thisMonthFor } from './platform/storage.js';
 import { isoOrNull } from './schemas.js';
 
 /**
@@ -29,6 +35,16 @@ const subscriptionSchema = z.object({
   usage: z.object({
     seatsUsed: z.number().int(),
     submissionsThisMonth: z.number().int(),
+  }),
+  /**
+   * What the company's file storage costs (P48), in US dollars at Cloudflare's
+   * rates plus the plan's margin. A company on its own Cloudflare account pays
+   * Cloudflare itself and has no figures here.
+   */
+  storage: z.object({
+    owner: z.enum(['integr8', 'company']),
+    lastClosed: closedStatementSchema.nullable(),
+    thisMonth: statementFiguresSchema.nullable(),
   }),
 });
 
@@ -58,11 +74,17 @@ export const getSubscriptionRoute = defineRoute({
     ]);
 
     const plan = subscription?.plan ?? 'trial';
-    const [entitlements, usage, allowance] = await Promise.all([
+    const [entitlements, usage, allowance, storage] = await Promise.all([
       entitlementsFor(plan, tenant?.seats ?? null),
       usageFor(tenantId),
       platform.metering.allowanceFor(plan),
+      withTenant(tenantId, async (tx) => ({
+        location: await tx.files.storageLocation(),
+        statements: await tx.storageHistory.statements(1),
+      })),
     ]);
+    const owner = storage.location?.owner ?? 'integr8';
+    const lastClosed = storage.statements[0];
 
     return {
       status: 200,
@@ -79,6 +101,11 @@ export const getSubscriptionRoute = defineRoute({
           submissionsPerMonth: entitlements.submissionsPerMonth,
         },
         usage,
+        storage: {
+          owner,
+          lastClosed: lastClosed === undefined ? null : statementBody(lastClosed),
+          thisMonth: owner === 'company' ? null : await thisMonthFor(tenantId),
+        },
       },
     };
   },

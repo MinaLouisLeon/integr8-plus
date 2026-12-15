@@ -20,6 +20,7 @@ import {
   r2Settings,
   supabaseAuthSettings,
 } from './config.js';
+import { storageCredentialsKey, useStorageCredentialsKey } from './media/company-accounts.js';
 import { LocalDiskStorage } from './media/local-disk.js';
 import { FakeGeocoder, type Geocoder, MapboxGeocoder } from './geo/geocoder.js';
 import { assertSeatAvailable } from './billing/entitlements.js';
@@ -235,6 +236,9 @@ export function buildGeocoder(config: ApiConfig): Geocoder {
 }
 
 export function buildMediaStorage(config: ApiConfig): MediaStorage {
+  // What opens a company's own Cloudflare key (P48), for every process that
+  // reaches files: the API, the worker and the storage and transfer commands.
+  useStorageCredentialsKey(storageCredentialsKey(config.STORAGE_CREDENTIALS_KEY));
   if (config.MEDIA_STORAGE === 'r2') {
     const r2 = r2Settings(config);
     if (!('settings' in r2)) {

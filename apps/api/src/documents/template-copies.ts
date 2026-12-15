@@ -187,6 +187,7 @@ export async function assertPicturesFit(
     return;
   }
   await assertUploadFits({
+    tenantId: tenantId,
     plan: await planFor(tenantId),
     usage: await withTenant(tenantId, (tx) => tx.files.usage()),
     incomingBytes: bytes,

@@ -257,6 +257,7 @@ describe('the Cloudflare analytics token', () => {
           ...PRODUCTION_BASE,
           API_CORS_ORIGINS: 'https://app.example.com',
           CLOUDFLARE_API_TOKEN: 'cf-token',
+          STORAGE_CREDENTIALS_KEY: Buffer.alloc(32, 7).toString('base64'),
         }),
       ),
     ).toEqual([]);
@@ -264,6 +265,23 @@ describe('the Cloudflare analytics token', () => {
       [],
     );
     expect(loadApiConfig({ CLOUDFLARE_API_TOKEN: '' }).CLOUDFLARE_API_TOKEN).toBeUndefined();
+  });
+});
+
+describe('the storage credentials key (P48)', () => {
+  it('is warned about in production on R2 while unset', () => {
+    const warnings = startupWarnings(
+      loadApiConfig({
+        ...PRODUCTION_BASE,
+        API_CORS_ORIGINS: 'https://app.example.com',
+        CLOUDFLARE_API_TOKEN: 'cf-token',
+      }),
+    );
+    expect(warnings.some((line) => line.startsWith('STORAGE_CREDENTIALS_KEY'))).toBe(true);
+  });
+
+  it('must be 32 bytes', () => {
+    expect(() => loadApiConfig({ STORAGE_CREDENTIALS_KEY: 'c2hvcnQ=' })).toThrow();
   });
 });
 

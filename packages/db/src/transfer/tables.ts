@@ -35,6 +35,9 @@ export const NOT_TRANSFERRED: Readonly<Record<string, string>> = {
   tenant_storage_usage: 'Recounted by the new server from the files it receives.',
   tenant_storage_samples: "The old server's daily storage readings.",
   storage_reconciliations: "The old server's comparisons with Cloudflare's bill.",
+  tenant_storage_accounts:
+    "The company's own Cloudflare key is a credential: staff enter it again on the new server (P48).",
+  storage_moves: "Moving files between buckets on the old server's storage.",
   ai_provider_calls: "The old server's calls to the model provider, kept for its cost reports.",
 };
 

@@ -1,6 +1,6 @@
 # P48 — Each company pays for its own storage: charged at cost by default, its own Cloudflare account on request
 
-**Status:** PROPOSED — waiting for the owner
+**Status:** BUILT — 2026-12-15 (approved the same day, D1–D6 as recommended; migration 0028). Not yet run against real Cloudflare R2: only the local store in the suites.
 
 ## Goal
 
@@ -163,6 +163,11 @@ until fixed, and that Integr8 cannot recover files they delete themselves.
 
 ## Decisions for the owner
 
+**Answered 2026-12-15: all six as recommended.** D1 (a) every GB and operation at
+cost; D2 (b) a margin per plan, 0 % to start; D3 (a) no allowance on the company's own
+account; D4 (a) the company creates the bucket and a token for it only; D5 (a) copy the
+existing files across; D6 (a) refuse uploads and tell staff and owners when the key fails.
+
 - **D1: What does part A charge for?**
   - (a) Every GB and operation, at cost (plus the margin): the plan's storage
     allowance is no longer free storage, only a limit.
@@ -238,21 +243,27 @@ until fixed, and that Integr8 cannot recover files they delete themselves.
 
 ## Exit criteria
 
-- [ ] A month's statement for a company equals its GB-months and operations at
+- [x] A month's statement for a company equals its GB-months and operations at
       the rates of that month, plus the margin, and never changes once closed.
-- [ ] Staff can download every company's statements for a month as CSV.
-- [ ] A company's own Billing screen shows its storage line.
-- [ ] Saving a company's own account with a wrong key, a wrong bucket or missing
+- [x] Staff can download every company's statements for a month as CSV.
+- [x] A company's own Billing screen shows its storage line.
+- [x] Saving a company's own account with a wrong key, a wrong bucket or missing
       CORS changes nothing and says why.
-- [ ] After saving, new uploads land in the company's bucket, old files are
+- [x] After saving, new uploads land in the company's bucket, old files are
       copied across while still opening, and Integr8's bucket for the company is
       deleted when the copy is done.
-- [ ] Going back moves every file to a new Integr8 bucket and deletes the key
+- [x] Going back moves every file to a new Integr8 bucket and deletes the key
       from the server.
-- [ ] The key is never in an API answer, a log, an export, a transfer archive or
+- [x] The key is never in an API answer, a log, an export, a transfer archive or
       anything the developer MCP server can read (tests).
-- [ ] A key that stops working refuses uploads with 503 `storage_unavailable`,
+- [x] A key that stops working refuses uploads with 503 `storage_unavailable`,
       alerts staff and emails the company's owners.
-- [ ] Closing a company on its own account deletes its files there, not its
+- [x] Closing a company on its own account deletes its files there, not its
       bucket.
-- [ ] Docs, the setup guide and `pnpm guide:check` pass.
+- [x] Docs, the setup guide and `pnpm guide:check` pass.
+
+Proven by `apps/api/src/media/company-storage.integration.test.ts` and
+`statements.test.ts` on the local store, and by the staff app's
+`company-storage.test.tsx`. Still to check on a real server: an R2 account of a
+company's own (the endpoint per jurisdiction, the CORS preflight, the analytics
+token) and a move of real files.

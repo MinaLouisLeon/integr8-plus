@@ -227,6 +227,17 @@ in migration 0020). Staff set the plan on the company page; the company's
 Billing screen in its desktop app shows the plan, its limits and usage, and how
 to reach Integr8. A Paymob adapter, if it comes, would be new work.
 
+**File storage (P48).** Each company is charged its own bucket's cost: the
+staff app's Storage page has the month's statements for every company (with the
+exchange rate per currency and a CSV download), Cloudflare's rates from a month
+on, and any company whose own storage account stopped working. Each plan has a
+**storage margin** (percent on top of the cost, 0 by default, from the next
+statement on). The company page's **File storage** panel shows the company's
+month so far and its statements, and moves it to its own Cloudflare account when
+it asks (instruction sheet with the bucket name and CORS policy, the key checked
+first, progress while files move), replaces its key, checks it, or moves it back.
+Details: `docs/media/README.md`.
+
 ## Support
 
 Impersonation (full access as a chosen person, a reason of at least ten

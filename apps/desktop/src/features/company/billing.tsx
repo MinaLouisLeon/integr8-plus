@@ -1,5 +1,5 @@
 import { ApiRequestError } from '@integr8/api-client';
-import { formatDate, useTranslation } from '@integr8/i18n';
+import { formatCurrency, formatDate, formatNumber, useTranslation } from '@integr8/i18n';
 import { useQuery } from '@tanstack/react-query';
 import { ErrorState, LoadingState } from '~/components/ui';
 import { formatBytes } from '~/lib/platform-format';
@@ -114,6 +114,47 @@ export function BillingRoute() {
             }
           />
         </dl>
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-base font-semibold text-content">
+          {t('workspace.billing.fileStorage.title')}
+        </h2>
+        {data.storage.owner === 'company' ? (
+          <p className="text-sm text-content-muted">{t('workspace.billing.fileStorage.own')}</p>
+        ) : (
+          <>
+            <p className="text-sm text-content-muted">{t('workspace.billing.fileStorage.body')}</p>
+            <dl className="grid gap-4 sm:grid-cols-2">
+              {data.storage.thisMonth === null ? null : (
+                <Limit
+                  label={t('workspace.billing.fileStorage.thisMonth')}
+                  value={t('workspace.billing.fileStorage.amount', {
+                    amount: formatCurrency(data.storage.thisMonth.totalUsd, 'USD', { locale }),
+                    gbMonths: formatNumber(data.storage.thisMonth.gbMonths, {
+                      locale,
+                      maximumFractionDigits: 3,
+                    }),
+                  })}
+                />
+              )}
+              {data.storage.lastClosed === null ? null : (
+                <Limit
+                  label={t('workspace.billing.fileStorage.lastMonth', {
+                    month: data.storage.lastClosed.month,
+                  })}
+                  value={t('workspace.billing.fileStorage.amount', {
+                    amount: formatCurrency(data.storage.lastClosed.totalUsd, 'USD', { locale }),
+                    gbMonths: formatNumber(data.storage.lastClosed.gbMonths, {
+                      locale,
+                      maximumFractionDigits: 3,
+                    }),
+                  })}
+                />
+              )}
+            </dl>
+          </>
+        )}
       </section>
     </main>
   );

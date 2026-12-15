@@ -9,7 +9,7 @@ import { buildMediaStorage } from '../composition.js';
 import { loadApiConfig } from '../config.js';
 import { fetchBucketAnalytics } from './cloudflare-usage.js';
 import { runMediaMaintenance } from './maintenance.js';
-import { provisionTenantStorage, purgeTenantStorage } from './tenant-storage.js';
+import { getStorage, provisionTenantStorage, purgeTenantStorage } from './tenant-storage.js';
 
 /**
  * Operating company storage by hand.
@@ -78,7 +78,7 @@ async function main(argv: readonly string[]): Promise<number> {
       let bucketBytes = 0;
       let bucketObjects = 0;
       if (location.purgedAt === null) {
-        for await (const object of media.open(location.bucket).list()) {
+        for await (const object of (await getStorage(media, target)).list()) {
           bucketBytes += object.byteSize;
           bucketObjects += 1;
         }

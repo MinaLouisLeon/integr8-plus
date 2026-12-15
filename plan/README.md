@@ -58,8 +58,9 @@ app, which the tool never does).
 
 ### P48 Each company pays for its own storage
 
-[P48](./2.4.0/P48-company-storage-costs.md): **proposed** 2026-12-15, waiting for the
-owner's six decisions. By default a company's files stay in Integr8's Cloudflare
+[P48](./2.4.0/P48-company-storage-costs.md): **approved and built** 2026-12-15 (D1–D6
+as recommended; migration 0028; branch `claude/busy-pascal-zwjt7k`). Not yet tried on
+real R2. By default a company's files stay in Integr8's Cloudflare
 account (its own bucket, as today) and Integr8 charges each company what its bucket
 costs, from a monthly statement. On request, staff switch one company to its own
 Cloudflare account: its key sealed on the server, files copied across in the

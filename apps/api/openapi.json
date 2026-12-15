@@ -3957,6 +3957,182 @@
                         "submissionsThisMonth"
                       ],
                       "additionalProperties": false
+                    },
+                    "storage": {
+                      "type": "object",
+                      "properties": {
+                        "owner": {
+                          "type": "string",
+                          "enum": [
+                            "integr8",
+                            "company"
+                          ]
+                        },
+                        "lastClosed": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "month": {
+                              "type": "string"
+                            },
+                            "plan": {
+                              "type": "string"
+                            },
+                            "daysSampled": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "gbMonths": {
+                              "type": "number"
+                            },
+                            "classAOperations": {
+                              "nullable": true,
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "classBOperations": {
+                              "nullable": true,
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "storageUsdPerGbMonth": {
+                              "type": "number"
+                            },
+                            "classAUsdPerMillion": {
+                              "type": "number"
+                            },
+                            "classBUsdPerMillion": {
+                              "type": "number"
+                            },
+                            "marginPct": {
+                              "type": "number"
+                            },
+                            "storageUsd": {
+                              "type": "number"
+                            },
+                            "operationsUsd": {
+                              "type": "number"
+                            },
+                            "marginUsd": {
+                              "type": "number"
+                            },
+                            "totalUsd": {
+                              "type": "number"
+                            },
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "closedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            }
+                          },
+                          "required": [
+                            "month",
+                            "plan",
+                            "daysSampled",
+                            "gbMonths",
+                            "classAOperations",
+                            "classBOperations",
+                            "storageUsdPerGbMonth",
+                            "classAUsdPerMillion",
+                            "classBUsdPerMillion",
+                            "marginPct",
+                            "storageUsd",
+                            "operationsUsd",
+                            "marginUsd",
+                            "totalUsd",
+                            "id",
+                            "closedAt"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "thisMonth": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "month": {
+                              "type": "string"
+                            },
+                            "plan": {
+                              "type": "string"
+                            },
+                            "daysSampled": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "gbMonths": {
+                              "type": "number"
+                            },
+                            "classAOperations": {
+                              "nullable": true,
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "classBOperations": {
+                              "nullable": true,
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "storageUsdPerGbMonth": {
+                              "type": "number"
+                            },
+                            "classAUsdPerMillion": {
+                              "type": "number"
+                            },
+                            "classBUsdPerMillion": {
+                              "type": "number"
+                            },
+                            "marginPct": {
+                              "type": "number"
+                            },
+                            "storageUsd": {
+                              "type": "number"
+                            },
+                            "operationsUsd": {
+                              "type": "number"
+                            },
+                            "marginUsd": {
+                              "type": "number"
+                            },
+                            "totalUsd": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "month",
+                            "plan",
+                            "daysSampled",
+                            "gbMonths",
+                            "classAOperations",
+                            "classBOperations",
+                            "storageUsdPerGbMonth",
+                            "classAUsdPerMillion",
+                            "classBUsdPerMillion",
+                            "marginPct",
+                            "storageUsd",
+                            "operationsUsd",
+                            "marginUsd",
+                            "totalUsd"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "owner",
+                        "lastClosed",
+                        "thisMonth"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
@@ -3967,7 +4143,8 @@
                     "readOnly",
                     "readOnlyReason",
                     "entitlements",
-                    "usage"
+                    "usage",
+                    "storage"
                   ],
                   "additionalProperties": false
                 }
@@ -213364,6 +213541,42 @@
                         "additionalProperties": false
                       }
                     },
+                    "failingAccounts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "tenantId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "slug": {
+                            "type": "string"
+                          },
+                          "problem": {
+                            "type": "string"
+                          },
+                          "problemSince": {
+                            "nullable": true,
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          }
+                        },
+                        "required": [
+                          "tenantId",
+                          "name",
+                          "slug",
+                          "problem",
+                          "problemSince"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "overAllowance": {
                       "type": "object",
                       "properties": {
@@ -213490,6 +213703,7 @@
                     "companies",
                     "projectedMonthlyCost",
                     "drifted",
+                    "failingAccounts",
                     "overAllowance",
                     "tasks"
                   ],
@@ -213793,13 +214007,175 @@
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "thisMonth": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "month": {
+                          "type": "string"
+                        },
+                        "plan": {
+                          "type": "string"
+                        },
+                        "daysSampled": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "gbMonths": {
+                          "type": "number"
+                        },
+                        "classAOperations": {
+                          "nullable": true,
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "classBOperations": {
+                          "nullable": true,
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "storageUsdPerGbMonth": {
+                          "type": "number"
+                        },
+                        "classAUsdPerMillion": {
+                          "type": "number"
+                        },
+                        "classBUsdPerMillion": {
+                          "type": "number"
+                        },
+                        "marginPct": {
+                          "type": "number"
+                        },
+                        "storageUsd": {
+                          "type": "number"
+                        },
+                        "operationsUsd": {
+                          "type": "number"
+                        },
+                        "marginUsd": {
+                          "type": "number"
+                        },
+                        "totalUsd": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "month",
+                        "plan",
+                        "daysSampled",
+                        "gbMonths",
+                        "classAOperations",
+                        "classBOperations",
+                        "storageUsdPerGbMonth",
+                        "classAUsdPerMillion",
+                        "classBUsdPerMillion",
+                        "marginPct",
+                        "storageUsd",
+                        "operationsUsd",
+                        "marginUsd",
+                        "totalUsd"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "statements": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "month": {
+                            "type": "string"
+                          },
+                          "plan": {
+                            "type": "string"
+                          },
+                          "daysSampled": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "gbMonths": {
+                            "type": "number"
+                          },
+                          "classAOperations": {
+                            "nullable": true,
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "classBOperations": {
+                            "nullable": true,
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "storageUsdPerGbMonth": {
+                            "type": "number"
+                          },
+                          "classAUsdPerMillion": {
+                            "type": "number"
+                          },
+                          "classBUsdPerMillion": {
+                            "type": "number"
+                          },
+                          "marginPct": {
+                            "type": "number"
+                          },
+                          "storageUsd": {
+                            "type": "number"
+                          },
+                          "operationsUsd": {
+                            "type": "number"
+                          },
+                          "marginUsd": {
+                            "type": "number"
+                          },
+                          "totalUsd": {
+                            "type": "number"
+                          },
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "closedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          }
+                        },
+                        "required": [
+                          "month",
+                          "plan",
+                          "daysSampled",
+                          "gbMonths",
+                          "classAOperations",
+                          "classBOperations",
+                          "storageUsdPerGbMonth",
+                          "classAUsdPerMillion",
+                          "classBUsdPerMillion",
+                          "marginPct",
+                          "storageUsd",
+                          "operationsUsd",
+                          "marginUsd",
+                          "totalUsd",
+                          "id",
+                          "closedAt"
+                        ],
+                        "additionalProperties": false
+                      }
                     }
                   },
                   "required": [
                     "usage",
                     "allowanceBytes",
                     "trend",
-                    "reconciliations"
+                    "reconciliations",
+                    "thisMonth",
+                    "statements"
                   ],
                   "additionalProperties": false
                 }
@@ -213971,6 +214347,9 @@
                             "nullable": true,
                             "type": "string"
                           },
+                          "storageMarginPct": {
+                            "type": "number"
+                          },
                           "updatedAt": {
                             "type": "string",
                             "format": "date-time",
@@ -213992,6 +214371,7 @@
                           "submissionsPerMonth",
                           "priceCents",
                           "currency",
+                          "storageMarginPct",
                           "updatedAt"
                         ],
                         "additionalProperties": false
@@ -214158,6 +214538,12 @@
                     "type": "string",
                     "minLength": 3,
                     "maxLength": 3
+                  },
+                  "storageMarginPct": {
+                    "default": 0,
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1000
                   }
                 },
                 "required": [
@@ -214259,6 +214645,9 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "storageMarginPct": {
+                      "type": "number"
+                    },
                     "updatedAt": {
                       "type": "string",
                       "format": "date-time",
@@ -214280,6 +214669,7 @@
                     "submissionsPerMonth",
                     "priceCents",
                     "currency",
+                    "storageMarginPct",
                     "updatedAt"
                   ],
                   "additionalProperties": false
@@ -214436,6 +214826,11 @@
                     "type": "string",
                     "minLength": 3,
                     "maxLength": 3
+                  },
+                  "storageMarginPct": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1000
                   }
                 }
               }
@@ -214534,6 +214929,9 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "storageMarginPct": {
+                      "type": "number"
+                    },
                     "updatedAt": {
                       "type": "string",
                       "format": "date-time",
@@ -214555,6 +214953,7 @@
                     "submissionsPerMonth",
                     "priceCents",
                     "currency",
+                    "storageMarginPct",
                     "updatedAt"
                   ],
                   "additionalProperties": false
@@ -214662,6 +215061,1772 @@
           },
           "409": {
             "description": "Built in (`plan_built_in`) or used by a company (`plan_used`)."
+          },
+          "422": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something went wrong on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "This client build is older than the minimum supported.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/platform/storage/statements": {
+      "get": {
+        "operationId": "listStorageStatements",
+        "summary": "Every company's storage statement for a month",
+        "description": "What each company's bucket cost in the month: GB-months and operations at the month's rates, plus its plan's margin. A closed month (from the 2nd of the next) gives the statements as written, which never change; this month gives the figures so far. Test companies and companies on their own Cloudflare account have none.",
+        "tags": [
+          "platform"
+        ],
+        "parameters": [
+          {
+            "name": "month",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The statements.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "month": {
+                      "type": "string"
+                    },
+                    "closed": {
+                      "type": "boolean"
+                    },
+                    "rate": {
+                      "type": "object",
+                      "properties": {
+                        "validFrom": {
+                          "type": "string"
+                        },
+                        "storageUsdPerGbMonth": {
+                          "type": "number"
+                        },
+                        "classAUsdPerMillion": {
+                          "type": "number"
+                        },
+                        "classBUsdPerMillion": {
+                          "type": "number"
+                        },
+                        "note": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        }
+                      },
+                      "required": [
+                        "validFrom",
+                        "storageUsdPerGbMonth",
+                        "classAUsdPerMillion",
+                        "classBUsdPerMillion",
+                        "note",
+                        "createdAt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "exchangeRates": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "currency": {
+                            "type": "string"
+                          },
+                          "perUsd": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "currency",
+                          "perUsd"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "tenantId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "slug": {
+                            "type": "string"
+                          },
+                          "currency": {
+                            "type": "string"
+                          },
+                          "perUsd": {
+                            "nullable": true,
+                            "type": "number"
+                          },
+                          "totalLocal": {
+                            "nullable": true,
+                            "type": "number"
+                          },
+                          "statement": {
+                            "type": "object",
+                            "properties": {
+                              "month": {
+                                "type": "string"
+                              },
+                              "plan": {
+                                "type": "string"
+                              },
+                              "daysSampled": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "gbMonths": {
+                                "type": "number"
+                              },
+                              "classAOperations": {
+                                "nullable": true,
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "classBOperations": {
+                                "nullable": true,
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "storageUsdPerGbMonth": {
+                                "type": "number"
+                              },
+                              "classAUsdPerMillion": {
+                                "type": "number"
+                              },
+                              "classBUsdPerMillion": {
+                                "type": "number"
+                              },
+                              "marginPct": {
+                                "type": "number"
+                              },
+                              "storageUsd": {
+                                "type": "number"
+                              },
+                              "operationsUsd": {
+                                "type": "number"
+                              },
+                              "marginUsd": {
+                                "type": "number"
+                              },
+                              "totalUsd": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "month",
+                              "plan",
+                              "daysSampled",
+                              "gbMonths",
+                              "classAOperations",
+                              "classBOperations",
+                              "storageUsdPerGbMonth",
+                              "classAUsdPerMillion",
+                              "classBUsdPerMillion",
+                              "marginPct",
+                              "storageUsd",
+                              "operationsUsd",
+                              "marginUsd",
+                              "totalUsd"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "tenantId",
+                          "name",
+                          "slug",
+                          "currency",
+                          "perUsd",
+                          "totalLocal",
+                          "statement"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "totalUsd": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "month",
+                    "closed",
+                    "rate",
+                    "exchangeRates",
+                    "items",
+                    "totalUsd"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A platform session is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something went wrong on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "This client build is older than the minimum supported.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/platform/storage/exchange-rates": {
+      "put": {
+        "operationId": "setStorageExchangeRate",
+        "summary": "Set how many units of a currency make a dollar for a month",
+        "description": "Shows the month's storage statements in each company's own currency. Changing it changes no statement, which stays in dollars. Recorded in the platform audit log.",
+        "tags": [
+          "platform"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "month": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+                  },
+                  "currency": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$"
+                  },
+                  "perUsd": {
+                    "type": "number",
+                    "minimum": 0,
+                    "exclusiveMinimum": true,
+                    "maximum": 1000000
+                  }
+                },
+                "required": [
+                  "month",
+                  "currency",
+                  "perUsd"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Set."
+          },
+          "401": {
+            "description": "A platform session is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something went wrong on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "This client build is older than the minimum supported.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/platform/storage/rates": {
+      "get": {
+        "operationId": "listStorageRates",
+        "summary": "Cloudflare's rates the statements are worked out at",
+        "tags": [
+          "platform"
+        ],
+        "responses": {
+          "200": {
+            "description": "Every rate, newest first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "validFrom": {
+                            "type": "string"
+                          },
+                          "storageUsdPerGbMonth": {
+                            "type": "number"
+                          },
+                          "classAUsdPerMillion": {
+                            "type": "number"
+                          },
+                          "classBUsdPerMillion": {
+                            "type": "number"
+                          },
+                          "note": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          }
+                        },
+                        "required": [
+                          "validFrom",
+                          "storageUsdPerGbMonth",
+                          "classAUsdPerMillion",
+                          "classBUsdPerMillion",
+                          "note",
+                          "createdAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A platform session is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something went wrong on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "This client build is older than the minimum supported.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/platform/storage/rates/{month}": {
+      "put": {
+        "operationId": "setStorageRate",
+        "summary": "Set Cloudflare's rates from a month on",
+        "description": "For when Cloudflare changes its prices. Applies from the month given until a later row; refused for a month already closed (`storage_month_closed`), so a written statement keeps the rates it was worked out at. Recorded in the platform audit log.",
+        "tags": [
+          "platform"
+        ],
+        "parameters": [
+          {
+            "name": "month",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "storageUsdPerGbMonth": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "classAUsdPerMillion": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1000
+                  },
+                  "classBUsdPerMillion": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1000
+                  },
+                  "note": {
+                    "default": null,
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "storageUsdPerGbMonth",
+                  "classAUsdPerMillion",
+                  "classBUsdPerMillion"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "validFrom": {
+                      "type": "string"
+                    },
+                    "storageUsdPerGbMonth": {
+                      "type": "number"
+                    },
+                    "classAUsdPerMillion": {
+                      "type": "number"
+                    },
+                    "classBUsdPerMillion": {
+                      "type": "number"
+                    },
+                    "note": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    }
+                  },
+                  "required": [
+                    "validFrom",
+                    "storageUsdPerGbMonth",
+                    "classAUsdPerMillion",
+                    "classBUsdPerMillion",
+                    "note",
+                    "createdAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A platform session is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The month is already closed (`storage_month_closed`)."
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something went wrong on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "This client build is older than the minimum supported.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/platform/companies/{tenantId}/storage/account": {
+      "get": {
+        "operationId": "getCompanyStorageAccount",
+        "summary": "Where a company's files are kept, and its own Cloudflare account if it has one",
+        "description": "Whose Cloudflare account the company's bucket is in, the company account (never its key: the id's last four characters only), the latest move between accounts, and what the company is asked to set up.",
+        "tags": [
+          "platform"
+        ],
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Where the files are.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "owner": {
+                      "type": "string",
+                      "enum": [
+                        "integr8",
+                        "company"
+                      ]
+                    },
+                    "keyConfigured": {
+                      "type": "boolean"
+                    },
+                    "account": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "accountId": {
+                          "type": "string"
+                        },
+                        "bucket": {
+                          "type": "string"
+                        },
+                        "jurisdiction": {
+                          "type": "string",
+                          "enum": [
+                            "default",
+                            "eu",
+                            "fedramp"
+                          ]
+                        },
+                        "keyHint": {
+                          "type": "string"
+                        },
+                        "hasAnalyticsToken": {
+                          "type": "boolean"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "active",
+                            "failing",
+                            "leaving"
+                          ]
+                        },
+                        "checkedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "problem": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "problemSince": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        }
+                      },
+                      "required": [
+                        "accountId",
+                        "bucket",
+                        "jurisdiction",
+                        "keyHint",
+                        "hasAnalyticsToken",
+                        "status",
+                        "checkedAt",
+                        "problem",
+                        "problemSince"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "move": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "running",
+                            "done",
+                            "abandoned"
+                          ]
+                        },
+                        "fromOwner": {
+                          "type": "string",
+                          "enum": [
+                            "integr8",
+                            "company"
+                          ]
+                        },
+                        "toOwner": {
+                          "type": "string",
+                          "enum": [
+                            "integr8",
+                            "company"
+                          ]
+                        },
+                        "filesTotal": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "filesMoved": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "bytesMoved": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "lastError": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        },
+                        "startedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "finishedAt": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "fromOwner",
+                        "toOwner",
+                        "filesTotal",
+                        "filesMoved",
+                        "bytesMoved",
+                        "lastError",
+                        "reason",
+                        "startedAt",
+                        "finishedAt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "instructions": {
+                      "type": "object",
+                      "properties": {
+                        "bucket": {
+                          "type": "string"
+                        },
+                        "corsRules": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "bucket",
+                        "corsRules"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "owner",
+                    "keyConfigured",
+                    "account",
+                    "move",
+                    "instructions"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A platform session is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such company."
+          },
+          "422": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something went wrong on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "This client build is older than the minimum supported.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "put": {
+        "operationId": "setCompanyStorageAccount",
+        "summary": "Use the company's own Cloudflare account, or replace its key",
+        "description": "Checks the key first: it must write, read, list and delete a test file in the bucket, and the bucket's CORS rules must answer the apps' origins. On any problem nothing changes (422 `storage_account_check_failed`, each problem in words). For a company on Integr8's account, new uploads go to its own bucket at once and the worker copies the existing files across. For a company already on this account and bucket, the key is replaced. The key and secret are sealed and never returned. Full staff sessions only; a reason is required; recorded in the platform audit log.",
+        "tags": [
+          "platform"
+        ],
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "accountId": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{32}$"
+                  },
+                  "bucket": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$"
+                  },
+                  "jurisdiction": {
+                    "default": "default",
+                    "type": "string",
+                    "enum": [
+                      "default",
+                      "eu",
+                      "fedramp"
+                    ]
+                  },
+                  "accessKeyId": {
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 200
+                  },
+                  "secretAccessKey": {
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 500
+                  },
+                  "analyticsToken": {
+                    "default": null,
+                    "nullable": true,
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 500
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 5,
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "accountId",
+                  "bucket",
+                  "accessKeyId",
+                  "secretAccessKey",
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "owner": {
+                      "type": "string",
+                      "enum": [
+                        "integr8",
+                        "company"
+                      ]
+                    },
+                    "keyConfigured": {
+                      "type": "boolean"
+                    },
+                    "account": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "accountId": {
+                          "type": "string"
+                        },
+                        "bucket": {
+                          "type": "string"
+                        },
+                        "jurisdiction": {
+                          "type": "string",
+                          "enum": [
+                            "default",
+                            "eu",
+                            "fedramp"
+                          ]
+                        },
+                        "keyHint": {
+                          "type": "string"
+                        },
+                        "hasAnalyticsToken": {
+                          "type": "boolean"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "active",
+                            "failing",
+                            "leaving"
+                          ]
+                        },
+                        "checkedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "problem": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "problemSince": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        }
+                      },
+                      "required": [
+                        "accountId",
+                        "bucket",
+                        "jurisdiction",
+                        "keyHint",
+                        "hasAnalyticsToken",
+                        "status",
+                        "checkedAt",
+                        "problem",
+                        "problemSince"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "move": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "running",
+                            "done",
+                            "abandoned"
+                          ]
+                        },
+                        "fromOwner": {
+                          "type": "string",
+                          "enum": [
+                            "integr8",
+                            "company"
+                          ]
+                        },
+                        "toOwner": {
+                          "type": "string",
+                          "enum": [
+                            "integr8",
+                            "company"
+                          ]
+                        },
+                        "filesTotal": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "filesMoved": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "bytesMoved": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "lastError": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        },
+                        "startedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "finishedAt": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "fromOwner",
+                        "toOwner",
+                        "filesTotal",
+                        "filesMoved",
+                        "bytesMoved",
+                        "lastError",
+                        "reason",
+                        "startedAt",
+                        "finishedAt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "instructions": {
+                      "type": "object",
+                      "properties": {
+                        "bucket": {
+                          "type": "string"
+                        },
+                        "corsRules": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "bucket",
+                        "corsRules"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "owner",
+                    "keyConfigured",
+                    "account",
+                    "move",
+                    "instructions"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A platform session is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such company."
+          },
+          "409": {
+            "description": "Files are moving already (`storage_move_in_progress`), the company is on another account or bucket of its own (`storage_account_differs`: go back to Integr8 first), or it has no storage yet (`storage_not_ready`)."
+          },
+          "422": {
+            "description": "The check failed (`storage_account_check_failed`); nothing changed."
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something went wrong on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "This server has no `STORAGE_CREDENTIALS_KEY` (`storage_key_missing`)."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/platform/companies/{tenantId}/storage/account/check": {
+      "post": {
+        "operationId": "checkCompanyStorageAccount",
+        "summary": "Check the company's own Cloudflare key now",
+        "description": "Runs the nightly check at once (a test file written, read, listed and deleted) and records the answer: a key that works again lets uploads through, one that fails refuses them. Full staff sessions only.",
+        "tags": [
+          "platform"
+        ],
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Checked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "owner": {
+                      "type": "string",
+                      "enum": [
+                        "integr8",
+                        "company"
+                      ]
+                    },
+                    "keyConfigured": {
+                      "type": "boolean"
+                    },
+                    "account": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "accountId": {
+                          "type": "string"
+                        },
+                        "bucket": {
+                          "type": "string"
+                        },
+                        "jurisdiction": {
+                          "type": "string",
+                          "enum": [
+                            "default",
+                            "eu",
+                            "fedramp"
+                          ]
+                        },
+                        "keyHint": {
+                          "type": "string"
+                        },
+                        "hasAnalyticsToken": {
+                          "type": "boolean"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "active",
+                            "failing",
+                            "leaving"
+                          ]
+                        },
+                        "checkedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "problem": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "problemSince": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        }
+                      },
+                      "required": [
+                        "accountId",
+                        "bucket",
+                        "jurisdiction",
+                        "keyHint",
+                        "hasAnalyticsToken",
+                        "status",
+                        "checkedAt",
+                        "problem",
+                        "problemSince"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "move": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "running",
+                            "done",
+                            "abandoned"
+                          ]
+                        },
+                        "fromOwner": {
+                          "type": "string",
+                          "enum": [
+                            "integr8",
+                            "company"
+                          ]
+                        },
+                        "toOwner": {
+                          "type": "string",
+                          "enum": [
+                            "integr8",
+                            "company"
+                          ]
+                        },
+                        "filesTotal": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "filesMoved": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "bytesMoved": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "lastError": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        },
+                        "startedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "finishedAt": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "fromOwner",
+                        "toOwner",
+                        "filesTotal",
+                        "filesMoved",
+                        "bytesMoved",
+                        "lastError",
+                        "reason",
+                        "startedAt",
+                        "finishedAt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "instructions": {
+                      "type": "object",
+                      "properties": {
+                        "bucket": {
+                          "type": "string"
+                        },
+                        "corsRules": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "bucket",
+                        "corsRules"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "owner",
+                    "keyConfigured",
+                    "account",
+                    "move",
+                    "instructions"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A platform session is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such company, or it has no account of its own."
+          },
+          "422": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something went wrong on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "This client build is older than the minimum supported.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/platform/companies/{tenantId}/storage/account/return": {
+      "post": {
+        "operationId": "returnCompanyStorageToIntegr8",
+        "summary": "Move a company's files back to Integr8's account",
+        "description": "A new bucket in Integr8's account takes new uploads at once; the worker copies the files back, empties the company's bucket (which stays the company's) and then deletes the company's key from this server. Full staff sessions only; a reason is required; recorded in the platform audit log.",
+        "tags": [
+          "platform"
+        ],
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 5,
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Moving back.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "owner": {
+                      "type": "string",
+                      "enum": [
+                        "integr8",
+                        "company"
+                      ]
+                    },
+                    "keyConfigured": {
+                      "type": "boolean"
+                    },
+                    "account": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "accountId": {
+                          "type": "string"
+                        },
+                        "bucket": {
+                          "type": "string"
+                        },
+                        "jurisdiction": {
+                          "type": "string",
+                          "enum": [
+                            "default",
+                            "eu",
+                            "fedramp"
+                          ]
+                        },
+                        "keyHint": {
+                          "type": "string"
+                        },
+                        "hasAnalyticsToken": {
+                          "type": "boolean"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "active",
+                            "failing",
+                            "leaving"
+                          ]
+                        },
+                        "checkedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "problem": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "problemSince": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        }
+                      },
+                      "required": [
+                        "accountId",
+                        "bucket",
+                        "jurisdiction",
+                        "keyHint",
+                        "hasAnalyticsToken",
+                        "status",
+                        "checkedAt",
+                        "problem",
+                        "problemSince"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "move": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "running",
+                            "done",
+                            "abandoned"
+                          ]
+                        },
+                        "fromOwner": {
+                          "type": "string",
+                          "enum": [
+                            "integr8",
+                            "company"
+                          ]
+                        },
+                        "toOwner": {
+                          "type": "string",
+                          "enum": [
+                            "integr8",
+                            "company"
+                          ]
+                        },
+                        "filesTotal": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "filesMoved": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "bytesMoved": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "lastError": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        },
+                        "startedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "finishedAt": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "fromOwner",
+                        "toOwner",
+                        "filesTotal",
+                        "filesMoved",
+                        "bytesMoved",
+                        "lastError",
+                        "reason",
+                        "startedAt",
+                        "finishedAt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "instructions": {
+                      "type": "object",
+                      "properties": {
+                        "bucket": {
+                          "type": "string"
+                        },
+                        "corsRules": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "bucket",
+                        "corsRules"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "owner",
+                    "keyConfigured",
+                    "account",
+                    "move",
+                    "instructions"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A platform session is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such company."
+          },
+          "409": {
+            "description": "The company is on Integr8’s account already (`storage_on_integr8`) or files are moving (`storage_move_in_progress`)."
           },
           "422": {
             "description": "The request failed validation.",

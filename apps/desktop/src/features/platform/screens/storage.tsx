@@ -9,6 +9,11 @@ import { Badge, Panel } from '~/features/platform/components/platform-bits';
 import { EmptyState, ErrorState, LoadingState } from '~/components/ui';
 import { formatBytes, formatGbMonths, formatWhen } from '~/lib/platform-format';
 import { platformClient } from '~/features/platform/session';
+import {
+  FailingAccountsPanel,
+  StorageRatesPanel,
+  StorageStatementsPanel,
+} from './storage-statements';
 
 /**
  * Storage across the whole platform (P16).
@@ -64,6 +69,8 @@ export function StorageRoute() {
         <p className="text-sm text-content-muted">{t('platform.storage.subtitle')}</p>
       </header>
 
+      <FailingAccountsPanel items={data.failingAccounts} />
+
       <Panel title={t('platform.storage.title')}>
         <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-3">
           <Fact label={t('platform.storage.total')} value={formatBytes(data.totalBytes)} />
@@ -83,6 +90,10 @@ export function StorageRoute() {
           <Fact label={t('platform.storage.totalCost')} value={money(cost.total)} />
         </dl>
       </Panel>
+
+      <StorageStatementsPanel />
+
+      <StorageRatesPanel />
 
       <Panel
         title={t('platform.storage.overAllowance.title')}

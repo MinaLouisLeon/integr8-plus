@@ -26,7 +26,7 @@ the end of any piece of work that changes one of them, and date each section.
   `apps/api/src/app-info.ts` has a copy a test keeps equal. A version bump must also change
   every place listed under "Places that state the version".
 - **Migrations (2.0.0):** a new baseline, **0001_foundation … 0019_assistant**, one per module (P41),
-  then **0020_desktop_only** (P42, unreleased, branch `ccr-982c2137-h4as2m`), **0021_test_company_localhost** (P43, unreleased, branch `ccr-3cd2290c-d9znqu`), **0022_definer_functions_closed** (SEC-002, branch `ccr-87dc93be-pye3tx`), **0023_phone_stores** (P45, unreleased, branch `feat/remove-marketing-pages`), **0024_setup_phase** (P46, branch `feat/setup-phase`), **0025_expense_lines** (the daily expense form) and **0026_plans** (plans staff make) and **0027_km_rate** (the company's rate per kilometre), all unreleased on branch `claude/busy-pascal-zwjt7k`; the next one is **0028**. A 1.x database is refused (`before-baseline`) and is created again (setup guide
+  then **0020_desktop_only** (P42, unreleased, branch `ccr-982c2137-h4as2m`), **0021_test_company_localhost** (P43, unreleased, branch `ccr-3cd2290c-d9znqu`), **0022_definer_functions_closed** (SEC-002, branch `ccr-87dc93be-pye3tx`), **0023_phone_stores** (P45, unreleased, branch `feat/remove-marketing-pages`), **0024_setup_phase** (P46, branch `feat/setup-phase`), **0025_expense_lines** (the daily expense form) and **0026_plans** (plans staff make), **0027_km_rate** (the company's rate per kilometre) and **0028_storage_costs** (P48), all unreleased on branch `claude/busy-pascal-zwjt7k`; the next one is **0029**. A 1.x database is refused (`before-baseline`) and is created again (setup guide
   Stage 11 part AJ). **Before 2.0.0** (history): `packages/db/migrations` reached **0079** (0079 `form_actions`, P40, unreleased,
   branch `ccr-916cc1b1-6sp5my`; 0078 `accountant_role`, unreleased, merged into `dev` in PR #188; 0077 `test_companies`, P38, unreleased, branch
   `ccr-56fb45d1-5mq6bt`). Before that it reached **0076** (0075 merged into `dev`, released
@@ -709,6 +709,25 @@ the end of any piece of work that changes one of them, and date each section.
   `i18n` and `tokens`. Run: dev-mcp tests, the window in Chromium, API setup-phase,
   app-builds and phone-apps integration suites on a local Postgres 16, `guide:check`; not
   run: a real Claude Code session through the stages.
+- **Each company pays for its own storage, P48 (2026-12-15, branch `claude/busy-pascal-zwjt7k`,
+  uncommitted when written; migration 0028), as the owner chose it (D1–D6 as recommended):**
+  by default a company's files stay in its own bucket in Integr8's Cloudflare account and it
+  is charged that bucket's cost: on the 2nd the worker writes last month's
+  `storage_statements` (GB-months and operations at the month's `storage_rates`, plus the
+  plan's `storage_margin_pct`, 0 to start; never updated). Staff app Storage page:
+  statements per month with exchange rates per currency and a CSV, the rates, failing
+  accounts; Plans: the margin; the company's Billing screen: this month and the last
+  statement. **On request** a company keeps its files in its own Cloudflare account
+  (company page → File storage, full staff session only): the key is checked (write, read,
+  list, delete, CORS) before anything changes, sealed with the new server setting
+  `STORAGE_CREDENTIALS_KEY` (setup guide Stage 1 and 4), never returned, exported or
+  transferred; new uploads go there at once and the worker copies the old files
+  (`storage_moves`, reads fall back while moving), then deletes Integr8's bucket. No
+  allowance on its own account (D3). A key that fails nightly → uploads 503
+  `storage_unavailable`, owners and admins emailed. Going back empties the company's bucket
+  and forgets the key. Help article `storage_own_account`. Run: db and API integration
+  suites (761 + the storage suite) on a local Postgres 16, unit tests, desktop tests; not
+  run: a real R2 account of a company's own.
 - **The demo seeder goes through the API**, in-process with Fastify's `inject`, as the
   company's own people (plus a staff impersonation for staff-only setup). Direct inserts
   were rejected: they skip numbering, stock, ledger postings and audit, and produce data

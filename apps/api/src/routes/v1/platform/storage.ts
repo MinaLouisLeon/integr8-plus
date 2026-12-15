@@ -12,6 +12,7 @@ import {
   type OverageSample,
   type PlanAllowance,
   type Reconciliation,
+  type StorageRate,
   type StorageSample,
   PLAN_KEY_PATTERN,
   withTenant,
@@ -20,9 +21,42 @@ import { z } from 'zod';
 import { conflict, notFound, unprocessable } from '../../../http/errors.js';
 import { defineRoute, noSchema } from '../../../http/routes.js';
 import { forgetAllowances } from '../../../media/quota.js';
+import { monthFigures } from '../../../media/statements.js';
 import { iso, isoOrNull } from '../schemas.js';
 import { recordPlatformAction } from './audit.js';
 import { platformListSchema } from './schemas.js';
+import {
+  closedStatementSchema,
+  figuresBody,
+  statementBody,
+  statementFiguresSchema,
+} from './storage-statements.js';
+
+/** Company accounts whose key failed its last check, with who the company is. */
+async function failingAccounts() {
+  const platform = getPlatformDataSource();
+  const failing = (await platform.storage.accounts()).filter(
+    (account) => account.status === 'failing',
+  );
+  const rows = [];
+  for (const account of failing) {
+    const tenant = await platform.tenants.findById(account.tenantId);
+    rows.push({
+      tenantId: account.tenantId,
+      name: tenant?.name ?? account.tenantId,
+      slug: tenant?.slug ?? '',
+      problem: account.problem ?? '',
+      problemSince: isoOrNull(account.problemSince),
+    });
+  }
+  return rows;
+}
+
+/** This month's statement figures so far for one company, or null when it gets none. */
+export async function thisMonthFor(tenantId: string) {
+  const [line] = await monthFigures(utcMonthOf(new Date()), tenantId);
+  return line === undefined ? null : figuresBody(line.figures);
+}
 
 /**
  * Storage, seen from the platform (P16).
@@ -114,6 +148,8 @@ const allowanceSchema = z.object({
   submissionsPerMonth: z.number().int().nullable(),
   priceCents: z.number().int().nullable(),
   currency: z.string().nullable(),
+  /** Percent added on top of Cloudflare's cost in the storage statements (P48 D2). */
+  storageMarginPct: z.number(),
   updatedAt: z.iso.datetime(),
 });
 
@@ -147,6 +183,10 @@ export const companyStorageRoute = defineRoute({
         allowanceBytes: z.number().int().nullable(),
         trend: z.array(sampleSchema),
         reconciliations: z.array(reconciliationSchema),
+        /** This month's storage figures so far (P48); null when the company gets no statement. */
+        thisMonth: statementFiguresSchema.nullable(),
+        /** Closed months' statements, newest first. */
+        statements: z.array(closedStatementSchema),
       }),
     },
     404: { description: 'No such company.' },
@@ -174,6 +214,8 @@ export const companyStorageRoute = defineRoute({
         reconciliations: (await platform.metering.reconciliationsFor(tenant.id)).map(
           toReconciliationBody,
         ),
+        thisMonth: await thisMonthFor(tenant.id),
+        statements: (await platform.metering.companyStatements(tenant.id)).map(statementBody),
       },
     };
   },
@@ -209,6 +251,16 @@ export const storageOverviewRoute = defineRoute({
           total: z.number(),
         }),
         drifted: z.array(reconciliationSchema),
+        /** Companies whose own Cloudflare key stopped working (P48): their uploads are refused. */
+        failingAccounts: z.array(
+          z.object({
+            tenantId: z.uuid(),
+            name: z.string(),
+            slug: z.string(),
+            problem: z.string(),
+            problemSince: z.iso.datetime().nullable(),
+          }),
+        ),
         /**
          * Companies over their allowance in the month asked for (this month by
          * default): every company with a day over in it, and, for this month,
@@ -251,8 +303,12 @@ export const storageOverviewRoute = defineRoute({
         totalBytes,
         totalObjects,
         companies: samples.length,
-        projectedMonthlyCost: projectCost({ bytes: totalBytes, classA, classB }),
+        projectedMonthlyCost: projectCost(
+          { bytes: totalBytes, classA, classB },
+          await metering.storageRateOn(monthBounds(utcMonthOf(new Date())).first),
+        ),
         drifted: drifted.map(toReconciliationBody),
+        failingAccounts: await failingAccounts(),
         overAllowance: await overAllowance(query.month, samples),
         tasks: (await metering.taskRuns()).map((run) => ({
           task: run.task,
@@ -338,6 +394,8 @@ export const createPlanRoute = defineRoute({
     submissionsPerMonth: planLimitsSchema.submissionsPerMonth.default(null),
     priceCents: planLimitsSchema.priceCents.default(null),
     currency: planLimitsSchema.currency.default(null),
+    /** Percent on top of Cloudflare's cost in storage statements (P48). */
+    storageMarginPct: z.number().min(0).max(1000).default(0),
   }),
   responses: {
     201: { description: 'Added.', schema: allowanceSchema },
@@ -380,6 +438,7 @@ export const createPlanRoute = defineRoute({
         submissionsPerMonth: body.submissionsPerMonth,
         priceCents: body.priceCents,
         currency: body.currency,
+        storageMarginPct: body.storageMarginPct,
         createdBy: toPlatformUserId(context.platform.platformUserId),
       });
     } catch (error) {
@@ -474,6 +533,8 @@ export const setAllowanceRoute = defineRoute({
      */
     priceCents: z.number().int().min(0).nullable().optional(),
     currency: z.string().length(3).nullable().optional(),
+    /** Percent on top of Cloudflare's cost in storage statements, from the next statement on (P48). */
+    storageMarginPct: z.number().min(0).max(1000).optional(),
   }),
   responses: {
     200: { description: 'Changed.', schema: allowanceSchema },
@@ -543,26 +604,22 @@ export const setAllowanceRoute = defineRoute({
 // Helpers
 // ---------------------------------------------------------------------------
 
-/**
- * Cloudflare's published R2 rates, in US dollars.
- *
- * Here rather than in configuration because a wrong number here produces a
- * wrong estimate on a screen, not a wrong bill — and a rate that changes should
- * be changed in a diff somebody reviews. The estimate is deliberately labelled
- * projected: it ignores the free tier, egress (R2 has none) and any negotiated
- * rate.
- */
-const RATE_STORAGE_PER_GB_MONTH = 0.015;
-const RATE_CLASS_A_PER_MILLION = 4.5;
-const RATE_CLASS_B_PER_MILLION = 0.36;
+/** The operation counts on a sample are one day's; a month is thirty of them. */
 const DAYS_PER_MONTH = 30;
 
-export function projectCost(input: { bytes: number; classA: number; classB: number }) {
+/**
+ * What a month at this size and rate would cost, at the rates in force
+ * (`storage_rates`, P48). Labelled projected: it ignores the free tier and any
+ * negotiated rate; the statements are what is invoiced.
+ */
+export function projectCost(
+  input: { bytes: number; classA: number; classB: number },
+  rate: Pick<StorageRate, 'storageUsdPerGbMonth' | 'classAUsdPerMillion' | 'classBUsdPerMillion'>,
+) {
   const gigabytes = input.bytes / 1_000_000_000;
-  const storage = gigabytes * RATE_STORAGE_PER_GB_MONTH;
-  // The operation counts are one day's, so a month is thirty of them.
-  const classA = (input.classA / 1_000_000) * RATE_CLASS_A_PER_MILLION * DAYS_PER_MONTH;
-  const classB = (input.classB / 1_000_000) * RATE_CLASS_B_PER_MILLION * DAYS_PER_MONTH;
+  const storage = gigabytes * rate.storageUsdPerGbMonth;
+  const classA = (input.classA / 1_000_000) * rate.classAUsdPerMillion * DAYS_PER_MONTH;
+  const classB = (input.classB / 1_000_000) * rate.classBUsdPerMillion * DAYS_PER_MONTH;
 
   const round = (value: number) => Math.round(value * 100) / 100;
   return {

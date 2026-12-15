@@ -77,7 +77,7 @@ notepad $env:TEMP\integr8-keys.txt
 Remove-Item $env:TEMP\integr8-keys.txt
 ```
 
-- [ ] `laptop` **Generate the HR and e-invoicing keys**: run the line twice, for `HR_DATA_KEY` and `ETA_CREDENTIALS_KEY`. Keep both for ever and keep `HR_DATA_KEY` apart from the backups: data sealed with them cannot be read without them.
+- [ ] `laptop` **Generate the HR, e-invoicing and storage keys**: run the line three times, for `HR_DATA_KEY`, `ETA_CREDENTIALS_KEY` and `STORAGE_CREDENTIALS_KEY`. Keep all three for ever and apart from the backups: data sealed with them cannot be read without them.
 
 ```powershell
 # laptop (PowerShell)
@@ -216,7 +216,7 @@ INTEGR8_PLATFORM_PASSWORD=dddd…
 DATABASE_URL_PLATFORM=postgres://integr8_platform:dddd…@postgres:5432/integr8
 ```
 
-- [ ] `machine` **Keys and secrets**: paste the seven generated lines over the empty lines of the same names, then `HR_DATA_KEY` and `ETA_CREDENTIALS_KEY`. Each value stays on one line. Leave `ETA_ALLOW_PRODUCTION=false`.
+- [ ] `machine` **Keys and secrets**: paste the seven generated lines over the empty lines of the same names, then `HR_DATA_KEY`, `ETA_CREDENTIALS_KEY` and `STORAGE_CREDENTIALS_KEY`. Each value stays on one line. Leave `ETA_ALLOW_PRODUCTION=false`.
 - [ ] `machine` **Sentry and the version**: `SENTRY_DSN` is the Node.js DSN; `WEB_SENTRY_DSN` and `WEB_PUBLIC_SENTRY_DSN` are both the Next.js DSN. `APP_VERSION` and `API_RELEASE` say `2.3.0`.
 - [ ] `machine` **The real services**: switch each one from its stand-in and fill its lines. Leave `PDF_RENDERER=chromium` as it is.
 

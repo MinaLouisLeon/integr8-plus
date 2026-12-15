@@ -215,7 +215,10 @@ export const WITHHELD_COLUMNS: Readonly<Partial<Record<ExportedTable, readonly s
  * Platform tables that carry a company's id, and so are a company's rows as
  * far as the catalogue is concerned, though the company never reads them.
  */
-type PlatformTableWithCompany = Extract<PlatformTable, 'announcements' | 'website_keys'>;
+type PlatformTableWithCompany = Extract<
+  PlatformTable,
+  'announcements' | 'website_keys' | 'tenant_storage_accounts' | 'storage_moves'
+>;
 
 /**
  * Every company table that is not in {@link EXPORTED_TABLES}, and why.
@@ -276,6 +279,10 @@ export const NOT_EXPORTED_TABLES: Readonly<
   tenant_storage_usage: 'Storage metering, kept by trigger from files.',
   tenant_storage_samples: 'Daily storage metering for billing.',
   storage_reconciliations: "Comparisons of our ledger with Cloudflare's bill.",
+  storage_statements: "What the company's bucket cost each month: Integr8's invoicing record.",
+  tenant_storage_accounts:
+    "The company's own Cloudflare key, sealed: a credential, never exported.",
+  storage_moves: 'Moving files between buckets: our infrastructure.',
   announcements: 'Banners Integr8 wrote; the runtime role cannot read them.',
   eta_schemas:
     "A cached copy of the Tax Authority's published JSON Schema, fetched again when needed.",

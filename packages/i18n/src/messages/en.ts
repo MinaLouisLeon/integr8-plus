@@ -338,6 +338,15 @@ export const en = {
       submissionsUsed: '{{used}} of {{allowance}}',
       submissionsUncapped: '{{used}} — no limit',
       storage: 'Storage',
+      // P48: what the company's file storage costs, in dollars at Cloudflare's rates.
+      fileStorage: {
+        title: 'File storage',
+        body: 'Your files are kept in a storage space of your own. Integr8 invoices what it costs each month: the space your files take, averaged over the month, and the reads and writes, at Cloudflare’s rates plus your plan’s margin.',
+        own: 'Your files are kept in your company’s own Cloudflare account, so Cloudflare bills you for them directly. Integr8 adds nothing for storage.',
+        thisMonth: 'This month so far',
+        lastMonth: 'Last statement ({{month}})',
+        amount: '{{amount}} · {{gbMonths}} GB-months',
+      },
       uncapped: 'No limit',
       manage: 'Manage billing',
       manageHint: 'Update your card or cancel, on our payment provider’s own page.',
@@ -9498,6 +9507,52 @@ export const en = {
       lastFinished: 'Last finished',
       neverFinished: 'Did not finish',
       // Low 2: companies past their allowance on a plan that allows it, for invoicing.
+      // P48: each company's own bucket cost, month by month.
+      statements: {
+        title: 'Monthly statements',
+        description:
+          'What each company’s files cost in the month: its own bucket’s GB-months and operations at Cloudflare’s rates, plus its plan’s margin. A month closes on the 2nd of the next and its statements never change. Test companies and companies on their own Cloudflare account have none.',
+        month: 'Month',
+        download: 'Download CSV',
+        closed: 'Closed',
+        soFar: 'So far',
+        rateLine:
+          'At ${{storage}} per GB-month, ${{classA}} per million Class A and ${{classB}} per million Class B operations.',
+        none: 'No company has a statement for this month.',
+        company: 'Company',
+        gbMonths: 'GB-months',
+        storageUsd: 'Storage',
+        operationsUsd: 'Operations',
+        margin: 'Margin',
+        totalUsd: 'Total (USD)',
+        totalLocal: 'In its currency',
+        noRate: 'No {{currency}} rate',
+        total: 'Total',
+        exchangeTitle: 'Exchange rates for {{month}}',
+        exchangeHint:
+          'How many of each currency one US dollar bought in the month, for invoicing in the company’s own currency. Kept per month.',
+        perUsd: '{{currency}} per US dollar',
+        saveRate: 'Save rate',
+      },
+      rates: {
+        title: 'Cloudflare’s rates',
+        description:
+          'What Cloudflare charges, in US dollars. A change applies from a month on, this month or later: a closed month keeps the rates it was written with.',
+        change: 'Change the rates',
+        from: 'From',
+        always: 'From the start',
+        storage: 'Per GB-month',
+        classA: 'Per million Class A',
+        classB: 'Per million Class B',
+        note: 'Note',
+        save: 'Save rates',
+      },
+      failing: {
+        title: 'Company storage accounts not working',
+        description:
+          'These companies keep their files in their own Cloudflare account, and its key stopped working. Their uploads are refused until it works again; their owners and admins were emailed.',
+        badge: 'Not working',
+      },
       overAllowance: {
         title: 'Over allowance',
         description:
@@ -9735,6 +9790,10 @@ export const en = {
       overageAllow: 'Keep accepting, and bill',
       warnAt: 'Warn at',
       storageGb: 'Storage (GB)',
+      storageMargin: 'Storage margin',
+      storageMarginPct: 'Storage margin (%)',
+      storageMarginHint:
+        'Added on top of what the company’s files cost at Cloudflare’s rates, from the next statement on. 0 charges the cost alone.',
       warnAtPercent: 'Warn at (%)',
       edit: 'Change',
       save: 'Save',
@@ -9777,6 +9836,79 @@ export const en = {
       resetSyncBody: 'Every device downloads everything again. Nothing waiting to be sent is lost.',
       resetSyncDone: 'Done. Their phones will download everything again on the next sync.',
       reason: 'Reason',
+    },
+    // P48: a company's file storage on its page, and its own Cloudflare account.
+    companyStorage: {
+      title: 'File storage',
+      description:
+        'Where the company’s files are kept and what they cost. By default a bucket of its own in Integr8’s Cloudflare account, charged at cost plus its plan’s margin; a company that asks can use its own Cloudflare account instead.',
+      where: 'Kept in',
+      integr8Account: 'Integr8’s account',
+      ownAccount: 'Its own Cloudflare account',
+      stored: 'Stored',
+      thisMonth: 'This month so far',
+      gbMonths: 'GB-months so far',
+      ownNoCharge:
+        'Cloudflare bills the company directly, so it gets no storage statement and no storage limit.',
+      statements: 'Statements',
+      account: {
+        title: 'Its own Cloudflare account',
+        none: 'Not in use. The company’s files are in Integr8’s account.',
+        accountId: 'Cloudflare account ID',
+        bucket: 'Bucket',
+        jurisdiction: 'Jurisdiction',
+        key: 'Key',
+        keyEnding: 'Ending {{hint}}',
+        status: 'Status',
+        checked: 'Last checked',
+        problem: 'Cloudflare answered: {{problem}}',
+        keyMissing:
+          'This server has no STORAGE_CREDENTIALS_KEY, so it cannot keep a company’s key. Add it to the server’s settings first.',
+        useOwn: 'Use the company’s own account',
+        checkNow: 'Check now',
+        replaceKey: 'Replace the key',
+        goBack: 'Go back to Integr8’s account',
+        goBackHint:
+          'New uploads go to a new bucket in Integr8’s account at once, and the files are copied back. The company’s own bucket is emptied, not deleted, and its key is forgotten.',
+        accessKeyId: 'Access key ID',
+        secretAccessKey: 'Secret access key',
+        analyticsToken: 'Analytics token',
+        analyticsHint:
+          'Optional: a token with Account Analytics Read, to check the company’s numbers against Cloudflare.',
+        reason: 'Reason',
+        moveHint:
+          'The key is checked first: nothing changes if it fails. Then new uploads go to the company’s bucket at once, and the existing files are copied there in the background.',
+        replaceHint: 'The new key is checked first; the old one keeps working if it fails.',
+        checkAndMove: 'Check and move the files',
+        saveKey: 'Check and save the key',
+      },
+      jurisdiction: {
+        default: 'Automatic',
+        eu: 'European Union',
+        fedramp: 'FedRAMP',
+      },
+      status: {
+        active: 'Working',
+        failing: 'Not working',
+        leaving: 'Moving away',
+      },
+      move: {
+        running:
+          'Moving the files from {{from}} to {{to}}: {{moved}} of {{total}} so far ({{bytes}}).',
+        done: 'Files moved to {{to}}, {{when}}.',
+        lastError: 'Last problem: {{error}}',
+      },
+      instructions: {
+        title: 'What the company does in its Cloudflare account',
+        bucket: 'Create an R2 bucket named {{bucket}} (or another name, entered below).',
+        cors: 'In the bucket’s settings, add the CORS policy below, so the apps can upload.',
+        token:
+          'Create an R2 API token with Object Read & Write for this bucket only, and send its access key ID and secret to Integr8.',
+        analytics: 'Optionally, an API token with Account Analytics Read.',
+        billing: 'Keep a payment method on the Cloudflare account: Cloudflare bills it directly.',
+        copyCors: 'Copy the CORS policy',
+        copied: 'Copied',
+      },
     },
     phoneApps: {
       installers: {

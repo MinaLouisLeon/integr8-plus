@@ -73,7 +73,12 @@ assistant policy is deleted with it, and a trigger refuses to delete a built-in
 or used plan. A company transfer marks its plan used and refuses an archive whose
 plan this server lacks. `0027_km_rate` adds `tenant_settings.km_rate`, the
 company's rate per kilometre (above zero, or null), which forms read as
-`company_value` `km_rate`. The next is `0028`.
+`company_value` `km_rate`. `0028_storage_costs` (P48) adds `storage_rates`,
+`storage_exchange_rates`, the never-updated `storage_statements`,
+`plan_allowances.storage_margin_pct`, `tenant_storage.owner` and `moving_from_*`,
+`tenant_storage_accounts` (sealed keys, platform only) and `storage_moves`, and lets
+the file ledger's `bucket` change only along a running move; its down step refuses
+while any company is on its own account or moving. The next is `0029`.
 
 ### Where the old numbers went
 
