@@ -1,6 +1,6 @@
 # P47 — The onboarding tool: onboard a company step by step with an AI tool and a window
 
-**Status:** PROPOSED — waiting for the owner
+**Status:** IN PROGRESS — approved by the owner 2026-12-15 (D1–D5 as recommended); building not started
 
 ## Goal
 
@@ -167,6 +167,12 @@ The window ticks steps 3 and 6 by itself where it can see them (the release
 exists; the company is published). The others are ticked by the person.
 
 ## Decisions for the owner
+
+**Answered 2026-12-15: all five as recommended.** D1 (b) an MCP prompt from the
+developer MCP server plus a short repository command; D2 (b) the tool may start
+the app build after asking, only for a company in setup; D3 (a) no test twin
+first; D4 (b) English and Arabic; D5 (a) a frame of the desktop app's look and
+menu.
 
 - **D1: Where does the command live?**
   - (a) A Claude Code command in this repository (`.claude/commands/onboard-company.md`).
