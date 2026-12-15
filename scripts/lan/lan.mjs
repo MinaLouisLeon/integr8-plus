@@ -1,0 +1,657 @@
+#!/usr/bin/env node
+/* global Buffer, console, fetch, process, setTimeout */
+/**
+ * Integr8 Plus on your own network, in one command (docs/deployment/README.md,
+ * "Trying it on your own network").
+ *
+ *   pnpm lan:up        start everything (the first run also makes the settings,
+ *                      a staff account and a demo company with data)
+ *   pnpm lan:desktop   the desktop app (development build) against it
+ *   pnpm lan:code      the staff account's current authenticator code
+ *   pnpm lan:status    what is running, and the addresses
+ *   pnpm lan:down      stop it; the data stays
+ *   pnpm lan:reset     stop it and delete its data; the next lan:up starts clean
+ *
+ * Options: --ip <address> picks this computer's address on the network when the
+ * guess is wrong; --api <url> points lan:desktop at another computer's stack.
+ *
+ * Plain Node, no packages, so it runs the same on Windows, macOS and Linux with
+ * Docker (Docker Desktop on Windows). Everything it makes is in deploy/.lan/,
+ * which git ignores: the settings (deploy/.lan/.env, test secrets made here and
+ * nowhere else), what it has done (state.json) and the sign-ins
+ * (credentials.txt). Every outside service is a stand-in: files on disk, no
+ * email, no push, no maps, no app releases.
+ */
+import { spawn, spawnSync } from 'node:child_process';
+import { createHmac, randomBytes } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { networkInterfaces } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const LAN_DIR = join(ROOT, 'deploy', '.lan');
+const ENV_FILE = join(LAN_DIR, '.env');
+const STATE_FILE = join(LAN_DIR, 'state.json');
+const CREDENTIALS_FILE = join(LAN_DIR, 'credentials.txt');
+const PROJECT = 'integr8-lan';
+const API_PORT = 3000;
+const WEB_PORT = 3001;
+const DESKTOP_PORT = 3002;
+const FIREWALL_RULE = 'Integr8 Plus LAN test';
+const STAFF_EMAIL = 'staff@example.com';
+const OWNER_EMAIL = 'owner@example.com';
+const IS_WINDOWS = process.platform === 'win32';
+
+const COMPOSE = [
+  'compose',
+  '-p',
+  PROJECT,
+  '-f',
+  'deploy/compose.yml',
+  '-f',
+  'deploy/compose.lan.yml',
+  '--env-file',
+  'deploy/.lan/.env',
+];
+
+// ---------------------------------------------------------------------------
+// Small helpers
+// ---------------------------------------------------------------------------
+
+function say(line = '') {
+  console.log(line);
+}
+
+function step(title) {
+  say('');
+  say(`== ${title}`);
+}
+
+function fail(message) {
+  console.error('');
+  console.error(`Stopped: ${message}`);
+  process.exit(1);
+}
+
+function option(name) {
+  const index = process.argv.indexOf(`--${name}`);
+  return index === -1 ? undefined : process.argv[index + 1];
+}
+
+/** Runs a command where the person sees it; stops the script when it fails. */
+function run(command, args, { allowFailure = false, env } = {}) {
+  const result = spawnSync(command, args, {
+    cwd: ROOT,
+    stdio: 'inherit',
+    env: { ...process.env, ...env },
+  });
+  if (result.error !== undefined) {
+    fail(`could not start ${command}: ${result.error.message}`);
+  }
+  if (result.status !== 0 && !allowFailure) {
+    fail(`${command} ${args.join(' ')} failed (exit code ${String(result.status)}).`);
+  }
+  return result.status === 0;
+}
+
+/** Runs a command quietly and returns what it printed. */
+function capture(command, args, { env } = {}) {
+  const result = spawnSync(command, args, {
+    cwd: ROOT,
+    encoding: 'utf8',
+    env: { ...process.env, ...env },
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  return {
+    ok: result.error === undefined && result.status === 0,
+    out: result.stdout ?? '',
+    err: result.stderr ?? result.error?.message ?? '',
+  };
+}
+
+/**
+ * pnpm, the one that started this script when there is one: through Node and
+ * its own JavaScript file, so Windows needs no shell (pnpm.cmd).
+ */
+function pnpmCommand(args) {
+  const execPath = process.env.npm_execpath;
+  if (execPath !== undefined && /pnpm/i.test(execPath) && execPath.endsWith('js')) {
+    return { command: process.execPath, args: [execPath, ...args] };
+  }
+  return IS_WINDOWS
+    ? { command: 'cmd.exe', args: ['/d', '/s', '/c', 'pnpm', ...args] }
+    : { command: 'pnpm', args };
+}
+
+function secret(bytes = 24) {
+  return randomBytes(bytes).toString('hex');
+}
+
+function readState() {
+  return existsSync(STATE_FILE) ? JSON.parse(readFileSync(STATE_FILE, 'utf8')) : {};
+}
+
+function writeState(state) {
+  writeFileSync(STATE_FILE, `${JSON.stringify(state, null, 2)}\n`);
+}
+
+function appendCredentials(text) {
+  const before = existsSync(CREDENTIALS_FILE) ? readFileSync(CREDENTIALS_FILE, 'utf8') : '';
+  writeFileSync(CREDENTIALS_FILE, `${before}${text}\n`);
+}
+
+// ---------------------------------------------------------------------------
+// This computer's address on the network
+// ---------------------------------------------------------------------------
+
+/** Docker's, WSL's and virtual machines' own adapters, never the Wi-Fi. */
+const VIRTUAL =
+  /vEthernet|WSL|Hyper-V|docker|br-|veth|VirtualBox|VMware|vmnet|utun|tailscale|zerotier|loopback/i;
+const WIRELESS = /wi-?fi|wlan|wireless|wl/i;
+
+function isPrivate(address) {
+  return (
+    address.startsWith('10.') ||
+    address.startsWith('192.168.') ||
+    /^172\.(1[6-9]|2\d|3[01])\./.test(address)
+  );
+}
+
+function candidateAddresses() {
+  const found = [];
+  for (const [name, entries] of Object.entries(networkInterfaces())) {
+    for (const entry of entries ?? []) {
+      if (entry.family === 'IPv4' && !entry.internal && isPrivate(entry.address)) {
+        found.push({ name, address: entry.address });
+      }
+    }
+  }
+  return found;
+}
+
+function chooseAddress(remembered) {
+  const chosen = option('ip');
+  if (chosen !== undefined) {
+    return chosen;
+  }
+  const candidates = candidateAddresses();
+  if (remembered !== undefined && candidates.some((c) => c.address === remembered)) {
+    return remembered;
+  }
+  const real = candidates.filter((c) => !VIRTUAL.test(c.name));
+  const pick = real.find((c) => WIRELESS.test(c.name)) ?? real[0] ?? candidates[0];
+  if (pick === undefined) {
+    fail(
+      'this computer has no address on a home or office network. Connect to the Wi-Fi, or name the address with --ip <address> (ipconfig shows it).',
+    );
+  }
+  if (real.length > 1) {
+    say(
+      `Several network addresses: ${real.map((c) => `${c.address} (${c.name})`).join(', ')}. Using ${pick.address}; choose another with --ip <address>.`,
+    );
+  }
+  return pick.address;
+}
+
+// ---------------------------------------------------------------------------
+// The settings file
+// ---------------------------------------------------------------------------
+
+function addressLines(ip) {
+  const api = `http://${ip}:${String(API_PORT)}`;
+  const web = `http://${ip}:${String(WEB_PORT)}`;
+  return {
+    PUBLIC_API_URL: api,
+    API_PUBLIC_URL: api,
+    AUTH_ISSUER: api,
+    WEB_APP_URL: web,
+    // The desktop development build on any computer (it runs on its own
+    // localhost), and the real desktop app's window.
+    API_CORS_ORIGINS: [
+      `http://localhost:${String(DESKTOP_PORT)}`,
+      `http://127.0.0.1:${String(DESKTOP_PORT)}`,
+      'tauri://localhost',
+      'http://tauri.localhost',
+    ].join(','),
+  };
+}
+
+/** The signing keys and Auth's secrets, from the repository's own generator. */
+function keygen() {
+  const pnpm = pnpmCommand(['--silent', '--filter', '@integr8/auth', 'keygen']);
+  const result = capture(pnpm.command, pnpm.args);
+  if (!result.ok) {
+    fail(
+      `could not make the signing keys (pnpm --filter @integr8/auth keygen). Run pnpm install first.\n${result.err}`,
+    );
+  }
+  const lines = {};
+  for (const line of result.out.split(/\r?\n/)) {
+    const match = /^([A-Z0-9_]+)=(.*)$/.exec(line.trim());
+    if (match !== null) {
+      lines[match[1]] = match[2];
+    }
+  }
+  for (const name of [
+    'AUTH_SIGNING_KEY_ID',
+    'AUTH_SIGNING_KEY',
+    'AUTH_VERIFICATION_KEYS',
+    'PLATFORM_SECRET_KEY',
+    'SUPABASE_AUTH_JWT_SECRET',
+    'SUPABASE_SERVICE_ROLE_KEY',
+    'SUPABASE_AUTH_DB_PASSWORD',
+  ]) {
+    if (lines[name] === undefined) {
+      fail(`the key generator did not print ${name}.`);
+    }
+  }
+  return lines;
+}
+
+export function newSettings(ip) {
+  const version = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version;
+  const owner = secret();
+  const app = secret();
+  const auth = secret();
+  const platform = secret();
+  return {
+    APP_ENV: 'staging',
+    ...addressLines(ip),
+    CONTACT_EMAIL: 'hello@example.com',
+    APP_RELEASES: 'off',
+    APP_BUILDS: 'off',
+    POSTGRES_PASSWORD: owner,
+    INTEGR8_APP_PASSWORD: app,
+    INTEGR8_AUTH_PASSWORD: auth,
+    INTEGR8_PLATFORM_PASSWORD: platform,
+    DATABASE_URL_ADMIN: `postgres://postgres:${owner}@postgres:5432/integr8`,
+    DATABASE_URL: `postgres://integr8_app:${app}@postgres:5432/integr8`,
+    DATABASE_URL_AUTH: `postgres://integr8_auth:${auth}@postgres:5432/integr8`,
+    DATABASE_URL_PLATFORM: `postgres://integr8_platform:${platform}@postgres:5432/integr8`,
+    ...keygen(),
+    HR_DATA_KEY: randomBytes(32).toString('base64'),
+    ETA_CREDENTIALS_KEY: randomBytes(32).toString('base64'),
+    ETA_ALLOW_PRODUCTION: 'false',
+    STORAGE_CREDENTIALS_KEY: randomBytes(32).toString('base64'),
+    // Shared by the API and the worker, so a file link one makes the other accepts.
+    MEDIA_URL_SECRET: secret(32),
+    APP_VERSION: version,
+    API_RELEASE: version,
+    MEDIA_STORAGE: 'local',
+    GEOCODER: 'fake',
+    PUSH_SENDER: 'recording',
+    EMAIL_SENDER: 'recording',
+    PDF_RENDERER: 'chromium',
+    // The assistant answers from the help library: no key, no model, no cost.
+    AI_ENABLED: 'true',
+    AI_PROVIDER: 'none',
+    API_MIN_SUPPORTED_CLIENT: '0.1.0',
+  };
+}
+
+function readSettings() {
+  const settings = {};
+  for (const line of readFileSync(ENV_FILE, 'utf8').split(/\r?\n/)) {
+    const match = /^([A-Z0-9_]+)=(.*)$/.exec(line);
+    if (match !== null) {
+      settings[match[1]] = match[2];
+    }
+  }
+  return settings;
+}
+
+function writeSettings(settings) {
+  const body = Object.entries(settings)
+    .map(([name, value]) => `${name}=${value}`)
+    .join('\n');
+  writeFileSync(
+    ENV_FILE,
+    `# Made by scripts/lan/lan.mjs (pnpm lan:up) for testing on this network only.\n# Test secrets: never copy them to a server. Delete this folder to start again.\n${body}\n`,
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Docker and the firewall
+// ---------------------------------------------------------------------------
+
+function checkDocker() {
+  if (!capture('docker', ['version', '--format', '{{.Server.Version}}']).ok) {
+    fail(
+      IS_WINDOWS
+        ? 'Docker is not running. Start Docker Desktop, wait until it says it is running, and try again.'
+        : 'Docker is not running, or this user cannot use it.',
+    );
+  }
+  if (!capture('docker', ['compose', 'version']).ok) {
+    fail('this Docker has no "docker compose". Install Docker Desktop, or the Compose plugin.');
+  }
+}
+
+/** deploy/compose.yml joins the network "proxy" (a server's front proxy); it must exist. */
+function ensureProxyNetwork() {
+  if (!capture('docker', ['network', 'inspect', 'proxy']).ok) {
+    run('docker', ['network', 'create', 'proxy']);
+  }
+}
+
+/** Windows asks before letting other devices in; this adds one rule for the two ports. */
+function openFirewall() {
+  if (!IS_WINDOWS) {
+    return;
+  }
+  const exists = capture('netsh', [
+    'advfirewall',
+    'firewall',
+    'show',
+    'rule',
+    `name=${FIREWALL_RULE}`,
+  ]).ok;
+  if (exists) {
+    return;
+  }
+  const added = capture('netsh', [
+    'advfirewall',
+    'firewall',
+    'add',
+    'rule',
+    `name=${FIREWALL_RULE}`,
+    'dir=in',
+    'action=allow',
+    'protocol=TCP',
+    `localport=${String(API_PORT)},${String(WEB_PORT)}`,
+    'profile=private',
+  ]).ok;
+  if (added) {
+    say(
+      `Windows Firewall: allowed ports ${String(API_PORT)} and ${String(WEB_PORT)} on private networks.`,
+    );
+  } else {
+    say(
+      [
+        'Windows Firewall: could not add the rule (it needs an administrator). Phones and other',
+        'computers cannot reach this one until it exists. In a terminal opened "as administrator":',
+        `  netsh advfirewall firewall add rule name="${FIREWALL_RULE}" dir=in action=allow protocol=TCP localport=${String(API_PORT)},${String(WEB_PORT)} profile=private`,
+        'and make sure Windows calls this Wi-Fi a Private network (Settings > Network > Wi-Fi).',
+      ].join('\n'),
+    );
+  }
+}
+
+async function waitForApi() {
+  const deadline = Date.now() + 15 * 60 * 1000;
+  process.stdout.write('Waiting for the API');
+  while (Date.now() < deadline) {
+    try {
+      const response = await fetch(`http://127.0.0.1:${String(API_PORT)}/health`);
+      if (response.ok) {
+        say(' ready.');
+        return;
+      }
+    } catch {
+      // Not listening yet.
+    }
+    process.stdout.write('.');
+    await new Promise((done) => setTimeout(done, 5000));
+  }
+  say('');
+  fail(`the API did not answer within 15 minutes. Its log: docker ${COMPOSE.join(' ')} logs api`);
+}
+
+// ---------------------------------------------------------------------------
+// The staff account and the demo company
+// ---------------------------------------------------------------------------
+
+function createStaff(state) {
+  if (state.staff !== undefined) {
+    return;
+  }
+  step('A staff account (the Integr8 staff side of the desktop app)');
+  const result = capture('docker', [
+    ...COMPOSE,
+    'run',
+    '--rm',
+    'api',
+    'node',
+    'dist/platform/admin-cli.js',
+    'create',
+    STAFF_EMAIL,
+    'LAN',
+    'Staff',
+  ]);
+  const password = /Password:\s+(\S+)/.exec(result.out)?.[1];
+  const totp = /Secret:\s+(\S+)/.exec(result.out)?.[1];
+  if (!result.ok || password === undefined || totp === undefined) {
+    fail(`could not create the staff account.\n${result.out}\n${result.err}`);
+  }
+  state.staff = { email: STAFF_EMAIL, password, totpSecret: totp };
+  writeState(state);
+  appendCredentials(
+    [
+      'STAFF ACCOUNT (staff door of the desktop app)',
+      `  Email:     ${STAFF_EMAIL}`,
+      `  Password:  ${password}`,
+      `  Secret:    ${totp}   (authenticator app, or run: pnpm lan:code)`,
+      '',
+    ].join('\n'),
+  );
+  say(`Created ${STAFF_EMAIL}.`);
+}
+
+function seedDemo(state) {
+  if (state.demo !== undefined) {
+    return;
+  }
+  step('A demo company with data in every section (a few minutes)');
+  const password = `Lan-${randomBytes(9).toString('base64url')}`;
+  const result = capture('docker', [
+    ...COMPOSE,
+    'run',
+    '--rm',
+    'api',
+    'node',
+    'dist/demo/cli.js',
+    '--owner-email',
+    OWNER_EMAIL,
+    '--password',
+    password,
+    '--platform-user',
+    STAFF_EMAIL,
+    '--confirm-production',
+  ]);
+  process.stdout.write(result.out);
+  const slug = /slug (\S+?),/.exec(result.out)?.[1];
+  if (!result.ok || slug === undefined) {
+    fail(`the demo company was not made.\n${result.err}`);
+  }
+  const people = result.out
+    .split(/\r?\n/)
+    .filter((line) => line.includes('@') && line.includes('password'))
+    .map((line) => `  ${line.trim()}`);
+  state.demo = { slug, ownerEmail: OWNER_EMAIL, password };
+  writeState(state);
+  appendCredentials(
+    [
+      `DEMO COMPANY (company door of the desktop app), short name: ${slug}`,
+      `  Every person's password: ${password}`,
+      ...people,
+      '',
+    ].join('\n'),
+  );
+}
+
+// ---------------------------------------------------------------------------
+// The second factor, for `pnpm lan:code`
+// ---------------------------------------------------------------------------
+
+function base32Decode(text) {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  let bits = '';
+  for (const char of text.replace(/=+$/, '').toUpperCase()) {
+    const value = alphabet.indexOf(char);
+    if (value === -1) {
+      throw new Error('The saved secret is not base32.');
+    }
+    bits += value.toString(2).padStart(5, '0');
+  }
+  const bytes = [];
+  for (let i = 0; i + 8 <= bits.length; i += 8) {
+    bytes.push(Number.parseInt(bits.slice(i, i + 8), 2));
+  }
+  return Buffer.from(bytes);
+}
+
+/** RFC 6238, the same as packages/auth/src/totp.ts: SHA-1, 30 seconds, 6 digits. */
+export function totpCode(secretText, at = Date.now()) {
+  const message = Buffer.alloc(8);
+  message.writeBigUInt64BE(BigInt(Math.floor(at / 1000 / 30)));
+  const digest = createHmac('sha1', base32Decode(secretText)).update(message).digest();
+  const offset = digest[digest.length - 1] & 0x0f;
+  const binary =
+    ((digest[offset] & 0x7f) << 24) |
+    ((digest[offset + 1] & 0xff) << 16) |
+    ((digest[offset + 2] & 0xff) << 8) |
+    (digest[offset + 3] & 0xff);
+  return String(binary % 1_000_000).padStart(6, '0');
+}
+
+// ---------------------------------------------------------------------------
+// The commands
+// ---------------------------------------------------------------------------
+
+function summary(state, ip) {
+  say('');
+  say('==================================================================');
+  say(' Integr8 Plus is running on this network');
+  say('==================================================================');
+  say(
+    `  API:          http://${ip}:${String(API_PORT)}   (this computer: http://localhost:${String(API_PORT)})`,
+  );
+  say(`  Public site:  http://${ip}:${String(WEB_PORT)}`);
+  say(`  Sign-ins:     ${CREDENTIALS_FILE}`);
+  say('');
+  say('  Desktop app on this computer:   pnpm lan:desktop   (then open http://localhost:3002)');
+  say(
+    `  On another computer with the repository:  pnpm lan:desktop --api http://${ip}:${String(API_PORT)}`,
+  );
+  say('  Staff sign-in code:             pnpm lan:code');
+  if (state.demo !== undefined) {
+    say(`  Demo company short name:        ${state.demo.slug}`);
+  }
+  say('  Stop: pnpm lan:down      Start clean: pnpm lan:reset, then pnpm lan:up');
+  say('');
+  say('  Nothing is emailed: sign-in codes and invitations are kept, not sent. Give a');
+  say(
+    `  person a password with: docker ${COMPOSE.join(' ')} run --rm api node dist/platform/admin-cli.js user-password <email>`,
+  );
+}
+
+async function up() {
+  checkDocker();
+  mkdirSync(LAN_DIR, { recursive: true });
+  const state = readState();
+  const ip = chooseAddress(state.ip);
+
+  step('Settings');
+  if (existsSync(ENV_FILE)) {
+    const settings = readSettings();
+    if (state.ip !== ip) {
+      say(
+        `This computer's address is now ${ip} (was ${String(state.ip)}): updating the addresses.`,
+      );
+    }
+    writeSettings({ ...settings, ...addressLines(ip) });
+  } else {
+    writeSettings(newSettings(ip));
+    say(`Made ${ENV_FILE} with new test secrets.`);
+  }
+  state.ip = ip;
+  writeState(state);
+
+  step('Docker network and firewall');
+  ensureProxyNetwork();
+  openFirewall();
+
+  step('Building and starting (the first time takes 10-20 minutes)');
+  run('docker', [...COMPOSE, 'up', '-d', '--build']);
+  await waitForApi();
+
+  createStaff(state);
+  seedDemo(state);
+  summary(state, ip);
+}
+
+function desktop() {
+  const state = readState();
+  const api = option('api') ?? `http://localhost:${String(API_PORT)}`;
+  step('Building the shared packages the desktop app uses');
+  const build = pnpmCommand(['exec', 'turbo', 'run', 'build', '--filter=@integr8/desktop^...']);
+  run(build.command, build.args);
+  step(`The desktop app (development build) against ${api}`);
+  say(`Open http://localhost:${String(DESKTOP_PORT)} in a browser. Ctrl+C stops it.`);
+  if (state.demo !== undefined) {
+    say(`Company door: short name ${state.demo.slug}. Sign-ins: ${CREDENTIALS_FILE}`);
+  }
+  const dev = pnpmCommand(['--filter', '@integr8/desktop', 'dev']);
+  const child = spawn(dev.command, dev.args, {
+    cwd: ROOT,
+    stdio: 'inherit',
+    env: { ...process.env, VITE_API_BASE_URL: api },
+  });
+  child.on('exit', (code) => process.exit(code ?? 0));
+}
+
+function code() {
+  const state = readState();
+  if (state.staff === undefined) {
+    fail('no staff account yet: run pnpm lan:up first.');
+  }
+  const seconds = 30 - (Math.floor(Date.now() / 1000) % 30);
+  say(`${state.staff.email}  password ${state.staff.password}`);
+  say(`Code: ${totpCode(state.staff.totpSecret)}   (good for ${String(seconds)} more seconds)`);
+}
+
+function status() {
+  checkDocker();
+  const state = readState();
+  run('docker', [...COMPOSE, 'ps'], { allowFailure: true });
+  if (state.ip !== undefined) {
+    say('');
+    say(
+      `API http://${state.ip}:${String(API_PORT)} · public site http://${state.ip}:${String(WEB_PORT)}`,
+    );
+  }
+}
+
+function down() {
+  checkDocker();
+  if (!existsSync(ENV_FILE)) {
+    say('Nothing to stop: pnpm lan:up has not run here.');
+    return;
+  }
+  run('docker', [...COMPOSE, 'down']);
+  say('Stopped. The data is kept; pnpm lan:up starts it again.');
+}
+
+function reset() {
+  checkDocker();
+  if (existsSync(ENV_FILE)) {
+    run('docker', [...COMPOSE, 'down', '-v']);
+  }
+  rmSync(LAN_DIR, { recursive: true, force: true });
+  say('Deleted the database, the files and deploy/.lan. pnpm lan:up starts clean.');
+}
+
+const COMMANDS = { up, desktop, code, status, down, reset };
+
+// Only when run, not when a test imports totpCode.
+if (process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const command = COMMANDS[process.argv[2] ?? ''];
+  if (command === undefined) {
+    say(
+      'Usage: node scripts/lan/lan.mjs up|desktop|code|status|down|reset [--ip <address>] [--api <url>]',
+    );
+    process.exit(1);
+  }
+  await command();
+}

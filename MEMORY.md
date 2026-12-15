@@ -7,7 +7,7 @@ the end of any piece of work that changes one of them, and date each section.
 
 ## Snapshot (2026-11-01, after the form builder and PDF builder round)
 
-- **Version:** root `package.json` is **2.3.0** (2026-12-10, branch `feat/setup-phase` from `main`, PR #234 into `dev`: P46, the setup phase, migration 0024, the developer server's company-setup tools and `docs/mcp/company-setup.html`). Before it, **2.2.1** (2026-11-27, branch `feat/vps-edge` from `dev`: the shared front proxy `vps-edge`, an `edge` container, no published ports; no migration). Before it, **2.2.0** (2026-11-26, branch `feat/installers-and-phone-stores` from `feat/remove-marketing-pages`: no home or download page, P45 and migration 0023). Before it, **2.1.0** (2026-11-20, branch `feat/test-twin` from `dev`: carries P42–P44, the security audit fixes and migrations 0020–0022; no migration of its own). Before it, **2.0.0** (2026-11-14, branch `ccr-c6dc87d8-3hlhaw` from `dev`: P41's clean database restart, see Decisions). Before that, **1.4.0** (2026-11-10, branch `ccr-56fb45d1-5mq6bt`: carries the AI tooling stage P37–P39 and migration 0077; history below starts at 1.3.1). 1.3.0 reached `main` (PR #148) but its
+- **Version:** root `package.json` is **2.4.0** (2026-12-15, branch `claude/lan-test-stack` from `dev`: carries the daily expense form, plans, the km rate, P47, P48, the submission actions screen, migrations 0025–0028 and `pnpm lan:up`). Before it, **2.3.0** (2026-12-10, branch `feat/setup-phase` from `main`, PR #234 into `dev`: P46, the setup phase, migration 0024, the developer server's company-setup tools and `docs/mcp/company-setup.html`). Before it, **2.2.1** (2026-11-27, branch `feat/vps-edge` from `dev`: the shared front proxy `vps-edge`, an `edge` container, no published ports; no migration). Before it, **2.2.0** (2026-11-26, branch `feat/installers-and-phone-stores` from `feat/remove-marketing-pages`: no home or download page, P45 and migration 0023). Before it, **2.1.0** (2026-11-20, branch `feat/test-twin` from `dev`: carries P42–P44, the security audit fixes and migrations 0020–0022; no migration of its own). Before it, **2.0.0** (2026-11-14, branch `ccr-c6dc87d8-3hlhaw` from `dev`: P41's clean database restart, see Decisions). Before that, **1.4.0** (2026-11-10, branch `ccr-56fb45d1-5mq6bt`: carries the AI tooling stage P37–P39 and migration 0077; history below starts at 1.3.1). 1.3.0 reached `main` (PR #148) but its
   release never published: the publish job attached the secret scan's report folder
   (`dist/work`) and failed, so there is no v1.3.0 tag. The owner bumped `main` to 1.3.1 on
   GitHub (PR #151, `package.json` only, which failed `app-info.test.ts`); branch
@@ -738,6 +738,16 @@ the end of any piece of work that changes one of them, and date each section.
   form that opened it, and the next forms waiting for the sender. Skipped actions are
   not listed. Run: form-renderer-dom, desktop and i18n unit tests, typechecks, lint;
   not run: a real Tauri click-through.
+- **One command to try it on the local network (2026-12-15, branch `claude/lan-test-stack`
+  from `dev`; no migration), as the owner asked:** `pnpm lan:up` (`scripts/lan/lan.mjs`, plain
+  Node, so it runs on the owner's Windows PC with Docker Desktop) writes `deploy/.lan/.env`
+  (git-ignored: test secrets, staging, every stand-in, `APP_RELEASES=off`), makes the `proxy`
+  network and a Windows Firewall rule, starts compose project `integr8-lan` with
+  `deploy/compose.lan.yml` (API 3000 and site 3001 on every address), then a staff account and
+  a demo company (sign-ins in `deploy/.lan/credentials.txt`). Also `lan:desktop`, `lan:code`
+  (TOTP, `lan:check` tests it), `lan:status`, `lan:down`, `lan:reset`. Not run here at the
+  owner's request (only the settings and `docker compose config` were checked); the phone
+  app is not covered. Docs: `docs/deployment/README.md`.
 - **The demo seeder goes through the API**, in-process with Fastify's `inject`, as the
   company's own people (plus a staff impersonation for staff-only setup). Direct inserts
   were rejected: they skip numbering, stock, ledger postings and audit, and produce data
