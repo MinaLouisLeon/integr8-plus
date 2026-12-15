@@ -13,6 +13,8 @@ import { UpdateBanner } from '~/components/update-banner';
 import { useShellChromeOverride } from '~/components/shell-chrome';
 import { assistantShown, type Me, useAiCapabilities, useMe } from '~/features/forms/api';
 import { desktopNavigation, routeChrome, type DesktopNavGroup } from '~/lib/navigation';
+import { forgetBrand } from '~/lib/company-theme';
+import { APP_FLAVOR } from '~/lib/env';
 import { readStorage, writeStorage } from '~/lib/preferences';
 import { integr8Look } from '~/lib/look';
 import { session } from '~/lib/session';
@@ -195,6 +197,12 @@ function Sidebar({
       // The next person to sign in may be somebody else, in another company;
       // nothing of this one's may be on screen for them, even for a frame.
       queries.clear();
+      // Nor its name and colours on the sign-in screen. A company's own build
+      // keeps them: it is only ever that company's, and its sign-in should
+      // look like it.
+      if (APP_FLAVOR !== 'company') {
+        forgetBrand();
+      }
       void navigate('/sign-in', { replace: true });
     })();
   };

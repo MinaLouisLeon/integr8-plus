@@ -170,7 +170,7 @@ describe('people', () => {
         },
       ],
       [
-        ['members'],
+        ['members', 'page'],
         {
           items: [
             {

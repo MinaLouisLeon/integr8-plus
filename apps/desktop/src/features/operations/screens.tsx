@@ -533,14 +533,14 @@ export function JobTypesRoute() {
 }
 
 /**
- * The company's own roles (ADR-0013). The desktop has no People screen, so
- * the roles have their own tab here and no way back to people; they are given
- * to people on the web.
+ * The company's own roles (ADR-0013). Since P42 the desktop has the People
+ * screen where roles are given out, so the intro points there, not to a web
+ * app that no longer exists.
  */
 export function CompanyRolesRoute() {
   return (
     <OperationsScreens>
-      <CompanyRolesScreen peopleOnWeb />
+      <CompanyRolesScreen />
     </OperationsScreens>
   );
 }

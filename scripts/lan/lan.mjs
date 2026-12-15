@@ -216,9 +216,12 @@ function addressLines(ip) {
     API_PUBLIC_URL: api,
     AUTH_ISSUER: api,
     WEB_APP_URL: web,
-    // The desktop development build on any computer (it runs on its own
+    // The public site's own pages (accepting an invitation calls the API from
+    // the browser; without it every invitation link reads "no longer valid"),
+    // the desktop development build on any computer (it runs on its own
     // localhost), and the real desktop app's window.
     API_CORS_ORIGINS: [
+      web,
       `http://localhost:${String(DESKTOP_PORT)}`,
       `http://127.0.0.1:${String(DESKTOP_PORT)}`,
       'tauri://localhost',
