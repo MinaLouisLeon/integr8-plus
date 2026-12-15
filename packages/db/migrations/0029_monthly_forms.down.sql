@@ -6,6 +6,23 @@ DELETE FROM scheduled_task_runs WHERE task = 'forms.close_months';
 -- A sheet opened by several forms keeps its first opener only.
 DROP TRIGGER submission_links_one_opener ON submission_links;
 DROP FUNCTION public.submission_links_one_opener();
+-- An action's outcome that names a link about to go names the kept link to the
+-- same sheet instead: it still says the action opened that sheet.
+ALTER TABLE submission_action_results DISABLE TRIGGER submission_action_results_guard;
+UPDATE submission_action_results r
+   SET link_id = kept.id
+  FROM submission_links l
+  JOIN LATERAL (
+        SELECT k.id FROM submission_links k
+         WHERE k.tenant_id = l.tenant_id
+           AND k.to_submission_id = l.to_submission_id
+         ORDER BY k.created_at, k.id
+         LIMIT 1
+       ) kept ON true
+ WHERE r.tenant_id = l.tenant_id
+   AND r.link_id = l.id
+   AND kept.id <> l.id;
+ALTER TABLE submission_action_results ENABLE TRIGGER submission_action_results_guard;
 ALTER TABLE submission_links DISABLE TRIGGER submission_links_guard;
 DELETE FROM submission_links l
  USING submission_links earlier
