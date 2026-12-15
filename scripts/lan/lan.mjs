@@ -6,11 +6,17 @@
  *
  *   pnpm lan:up        start everything (the first run also makes the settings,
  *                      a staff account and a demo company with data)
+ *   pnpm lan:empty     the same without the demo company, to onboard one yourself
+ *                      with /onboard-company and the developer MCP server
  *   pnpm lan:desktop   the desktop app (development build) against it
  *   pnpm lan:code      the staff account's current authenticator code
  *   pnpm lan:status    what is running, and the addresses
  *   pnpm lan:down      stop it; the data stays
  *   pnpm lan:reset     stop it and delete its data; the next lan:up starts clean
+ *   pnpm lan:export <short name>
+ *                      one company as a transfer archive in deploy/transfers/,
+ *                      to import on a server (docs/deployment/README.md,
+ *                      "Moving a company to another server")
  *
  * Options: --ip <address> picks this computer's address on the network when the
  * guess is wrong; --api <url> points lan:desktop at another computer's stack.
@@ -72,6 +78,10 @@ function fail(message) {
   console.error('');
   console.error(`Stopped: ${message}`);
   process.exit(1);
+}
+
+function flag(name) {
+  return process.argv.includes(`--${name}`);
 }
 
 function option(name) {
@@ -519,7 +529,7 @@ export function totpCode(secretText, at = Date.now()) {
 // The commands
 // ---------------------------------------------------------------------------
 
-function summary(state, ip) {
+function summary(state, ip, withoutDemo = false) {
   say('');
   say('==================================================================');
   say(' Integr8 Plus is running on this network');
@@ -538,6 +548,15 @@ function summary(state, ip) {
   if (state.demo !== undefined) {
     say(`  Demo company short name:        ${state.demo.slug}`);
   }
+  if (withoutDemo) {
+    say('');
+    say('  No demo company. To onboard one with Claude Code:');
+    say(`    1. pnpm dev-mcp login --api http://localhost:${String(API_PORT)}`);
+    say('       (the staff email, password and code from pnpm lan:code)');
+    say('    2. restart Claude Code here so the integr8-dev server connects');
+    say('    3. /onboard-company');
+    say('  To move it to a server afterwards: pnpm lan:export <short name>');
+  }
   say('  Stop: pnpm lan:down      Start clean: pnpm lan:reset, then pnpm lan:up');
   say('');
   say('  Nothing is emailed: sign-in codes and invitations are kept, not sent. Give a');
@@ -546,7 +565,7 @@ function summary(state, ip) {
   );
 }
 
-async function up() {
+async function up({ withoutDemo = flag('no-demo') } = {}) {
   checkDocker();
   mkdirSync(LAN_DIR, { recursive: true });
   const state = readState();
@@ -577,8 +596,58 @@ async function up() {
   await waitForApi();
 
   createStaff(state);
-  seedDemo(state);
-  summary(state, ip);
+  if (!withoutDemo) {
+    seedDemo(state);
+  }
+  summary(state, ip, withoutDemo);
+}
+
+/** `pnpm lan:empty`: everything `up` does except the demo company. */
+async function empty() {
+  await up({ withoutDemo: true });
+}
+
+/**
+ * `pnpm lan:export <short name>`: the company as a transfer archive, written to
+ * deploy/transfers/ (compose's `transfer` service mounts it at /transfers). The
+ * archive holds the company's people's password hashes: keep it like a password.
+ */
+function exportCompany() {
+  checkDocker();
+  if (!existsSync(ENV_FILE)) {
+    fail('nothing to export: pnpm lan:up (or lan:empty) has not run here.');
+  }
+  const slug = process.argv[3];
+  if (slug === undefined || slug.startsWith('--')) {
+    fail('which company? pnpm lan:export <short name> [--without-passwords]');
+  }
+  if (!/^[a-z0-9][a-z0-9-]{1,46}[a-z0-9]$/.test(slug)) {
+    fail(`"${slug}" is not a company short name (lower-case letters, digits and hyphens).`);
+  }
+  mkdirSync(join(ROOT, 'deploy', 'transfers'), { recursive: true });
+  const extra = flag('without-passwords') ? ['--without-passwords'] : [];
+  step(`Exporting ${slug}`);
+  run('docker', [
+    ...COMPOSE,
+    '--profile',
+    'tools',
+    'run',
+    '--rm',
+    'transfer',
+    'node',
+    'dist/transfer/cli.js',
+    'export',
+    slug,
+    '--out',
+    `/transfers/${slug}.tar.gz`,
+    ...extra,
+  ]);
+  const file = join(ROOT, 'deploy', 'transfers', `${slug}.tar.gz`);
+  say('');
+  say(`Written: ${file}`);
+  say('It holds password hashes (unless --without-passwords): keep it like a password,');
+  say('and delete it once the company is imported. On the server, see');
+  say('docs/deployment/README.md, "Moving a company to another server".');
 }
 
 function desktop() {
@@ -642,14 +711,14 @@ function reset() {
   say('Deleted the database, the files and deploy/.lan. pnpm lan:up starts clean.');
 }
 
-const COMMANDS = { up, desktop, code, status, down, reset };
+const COMMANDS = { up, empty, export: exportCompany, desktop, code, status, down, reset };
 
 // Only when run, not when a test imports totpCode.
 if (process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const command = COMMANDS[process.argv[2] ?? ''];
   if (command === undefined) {
     say(
-      'Usage: node scripts/lan/lan.mjs up|desktop|code|status|down|reset [--ip <address>] [--api <url>]',
+      'Usage: node scripts/lan/lan.mjs up|empty|export <short name>|desktop|code|status|down|reset [--ip <address>] [--api <url>] [--no-demo]',
     );
     process.exit(1);
   }
