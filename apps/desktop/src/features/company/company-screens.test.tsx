@@ -127,8 +127,35 @@ describe('website access', () => {
 });
 
 describe('getting started', () => {
+  const onboarding = {
+    steps: [
+      { key: 'job_type', done: true },
+      { key: 'form', done: false },
+      { key: 'member', done: false },
+      { key: 'customer', done: false },
+      { key: 'submission', done: false },
+    ],
+    complete: false,
+    demo: { loaded: false, customers: 0, sites: 0, workOrders: 0 },
+  };
+
+  it('does not link the owner to the set-up screens only staff see', () => {
+    const html = render(<GetStartedRoute />, [
+      [['onboarding'], onboarding],
+      [['me'], { userId: 'u-owner', role: 'owner', permissions: ['member.read', 'customer.read'] }],
+    ]);
+    expect(html).not.toContain('href="/settings/job-types"');
+    expect(html).not.toContain('href="/forms"');
+    expect(html).toContain('href="/settings/people"');
+    expect(html).toContain('href="/fill"');
+  });
+
   it('ticks what is done and links each step to the screen that does it', () => {
     const html = render(<GetStartedRoute />, [
+      [
+        ['me'],
+        { userId: 'u-staff', role: 'owner', permissions: ['form.manage', 'job_type.manage'] },
+      ],
       [
         ['onboarding'],
         {

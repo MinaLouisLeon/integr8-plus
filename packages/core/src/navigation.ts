@@ -549,14 +549,25 @@ export const NAV_SECTIONS: readonly NavSection[] = [
     permission: 'import.run',
   },
 
+  // The set-up group is Integr8's work: staff build a company's forms, job
+  // types and branding while acting as the company. Each entry needs the
+  // staff-only permission that changes it, so a company's own people (its
+  // owner included) never see the group; they fill forms from "Fill" and see
+  // a job's type on the job.
   {
     key: 'forms',
     group: 'setup',
     path: 'forms',
     icon: 'clipboard',
-    permission: 'form.read',
+    permission: 'form.manage',
   },
-  { key: 'jobTypes', group: 'setup', path: 'jobTypes', icon: 'tag' },
+  {
+    key: 'jobTypes',
+    group: 'setup',
+    path: 'jobTypes',
+    icon: 'tag',
+    permission: 'job_type.manage',
+  },
   {
     key: 'branding',
     group: 'setup',

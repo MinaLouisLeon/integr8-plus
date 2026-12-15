@@ -30,10 +30,12 @@ describe('mapping the shared menu onto hash routes', () => {
 
     const bare = desktopNavigation([]);
     const bareKeys = bare.flatMap((group) => group.sections.map((section) => section.key));
-    expect(bareKeys).toEqual(['dashboard', 'workOrders', 'jobTypes', 'getStarted']);
-    expect(bare.find((group) => group.group === 'setup')?.sections.map((s) => s.to)).toEqual([
-      '/settings/job-types',
-    ]);
+    expect(bareKeys).toEqual(['dashboard', 'workOrders', 'getStarted']);
+    // The set-up group is staff's: a seat without its permissions has none of it.
+    expect(bare.find((group) => group.group === 'setup')).toBeUndefined();
+    expect(everything.find((group) => group.group === 'setup')?.sections.map((s) => s.to)).toEqual(
+      expect.arrayContaining(['/forms', '/settings/job-types']),
+    );
   });
 
   it('shows the assistant only once the server says it is on for this seat here', () => {
