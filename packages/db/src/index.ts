@@ -360,6 +360,7 @@ export type {
 export type {
   CreateSubmissionInput,
   StartDraftInput,
+  StartSheetInput,
   Submission,
   SubmissionEvent,
   SubmissionPage,
@@ -370,6 +371,7 @@ export type {
   WriteRefusal,
   WriteResult,
 } from './repositories/submissions.js';
+export { SheetIdTakenError } from './repositories/submissions.js';
 
 export type {
   ConfirmedFile,
