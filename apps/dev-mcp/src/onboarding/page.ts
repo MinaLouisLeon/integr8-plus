@@ -54,7 +54,10 @@ ol.stages li.current { background: #eef2ff; font-weight: 600; }
 ol.stages li .status { font-size: 11px; color: var(--muted); }
 ol.stages li.done .status { color: #15803d; }
 .question p.text { font-size: 16px; line-height: 1.5; white-space: pre-wrap; }
-.question label.choice { display: flex; gap: 8px; align-items: center; padding: 8px; border: 1px solid var(--line); border-radius: 8px; margin-block-end: 6px; cursor: pointer; }
+.question label.choice { display: flex; gap: 8px; align-items: flex-start; padding: 8px; border: 1px solid var(--line); border-radius: 8px; margin-block-end: 6px; cursor: pointer; }
+.question label.choice input { margin-block-start: 3px; }
+.question label.choice .label { display: block; font-weight: 600; }
+.question label.choice .description { display: block; margin-block-start: 2px; font-size: 13px; line-height: 1.45; color: var(--muted); white-space: pre-wrap; }
 .question textarea { inline-size: 100%; min-block-size: 90px; font: inherit; padding: 8px; border: 1px solid var(--line); border-radius: 8px; }
 button { font: inherit; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--paper); cursor: pointer; }
 button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
@@ -155,7 +158,10 @@ export const PAGE_SCRIPT = `'use strict';
         if (q.multiple) { picked = event.target.checked ? picked.concat([choice.value]) : picked.filter(function (v) { return v !== choice.value; }); }
         else { picked = [choice.value]; }
       } });
-      body.push(el('label', { class: 'choice' }, [input, el('span', { dir: 'auto', text: choice.label })]));
+      // The description says what the choice does, so it is not picked on its title alone.
+      var words = [el('span', { class: 'label', dir: 'auto', text: choice.label })];
+      if (choice.description) words.push(el('span', { class: 'description', dir: 'auto', text: choice.description }));
+      body.push(el('label', { class: 'choice' }, [input, el('span', {}, words)]));
     });
     if (q.allowText) {
       var area = el('textarea', { dir: 'auto', 'aria-label': s('question.answerLabel'), oninput: function (event) { draft = event.target.value; } });
