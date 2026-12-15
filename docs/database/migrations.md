@@ -78,7 +78,14 @@ company's rate per kilometre (above zero, or null), which forms read as
 `plan_allowances.storage_margin_pct`, `tenant_storage.owner` and `moving_from_*`,
 `tenant_storage_accounts` (sealed keys, platform only) and `storage_moves`, and lets
 the file ledger's `bucket` change only along a running move; its down step refuses
-while any company is on its own account or moving. The next is `0029`.
+while any company is on its own account or moving. `0029_monthly_forms` (P49) adds
+`forms.period` (`month` or null; fixed once a submission exists, and never on a
+job type or a work order), and on `submissions` the sheet's `period_start` (the
+first day of its month, company time) and `missing_at_close` (how many required
+answers were empty when the month closed it); a unique index allows one sheet
+per form, person and month, and a trigger lets several forms' `open_form`
+actions link to the same sheet. It seeds the worker's hourly `forms.close_months`
+task. The next is `0030`.
 
 ### Where the old numbers went
 

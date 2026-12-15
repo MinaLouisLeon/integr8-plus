@@ -21,8 +21,10 @@ created again rather than upgraded.
 
 ### P49 Monthly forms: one per person per month
 
-[P49](./2.5.0/P49-monthly-forms.md): **proposed** 2026-12-16; the owner answered
-D1–D7 the same day (D6 not needed: no phone released yet). Waiting for approval to build. A form setting, "filled once per person per month": each
+[P49](./2.5.0/P49-monthly-forms.md): **built** 2026-12-16 on branch
+`feat/p49-monthly-forms` with the owner's answers to D1–D8 (the phone included,
+offline too). Left: the owner clicks through a monthly form in the desktop app and
+on a phone, across a month's end. A form setting, "filled once per person per month": each
 person has one sheet a month that they add to from the phone or the desktop, the
 office reads it while the month runs, and it closes at the month's end through the
 submit path, so form actions run once and `open_form` can point at it. Migration 0029. First use: a daily expense sheet for companies without HR or accounting.

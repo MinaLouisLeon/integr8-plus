@@ -1,6 +1,6 @@
 # P49 — Monthly forms: one per person per month
 
-**Status:** APPROVED — 2026-12-16 (D1 (b), D2–D5 and D7 (a), D6 not needed); building
+**Status:** BUILT — 2026-12-16 (D1 (b), D2–D5 and D7 (a), D6 not needed, D8 phone in P49), branch `feat/p49-monthly-forms`; waiting for a desktop and phone click-through
 
 ## Goal
 

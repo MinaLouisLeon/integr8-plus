@@ -80,7 +80,8 @@ adds the app stores' reviewer account (P45); 0024 gives each company a setup
 phase (P46); 0025 adds the daily expense form's lines and closed months; 0026
 lets staff create, rename and delete plans; 0027 keeps the company's rate per
 kilometre; 0028 charges each company its own storage and lets one use its own
-Cloudflare account; a new feature adds the next number after `0028`.
+Cloudflare account; 0029 adds monthly forms, one sheet per person per month
+(P49); a new feature adds the next number after `0029`.
 
 | Migration | Module                                                                               |
 | --------- | ------------------------------------------------------------------------------------ |
@@ -112,6 +113,7 @@ Cloudflare account; a new feature adds the next number after `0028`.
 | 0026      | Plans staff create, rename and delete (unused only), named in English and Arabic     |
 | 0027      | The company's rate per kilometre, which forms read for mileage                       |
 | 0028      | Monthly storage statements per company, and a company's own Cloudflare account       |
+| 0029      | Monthly forms: one sheet per person per month, closed at the month's end (P49)       |
 
 See [`docs/database/`](./docs/database/README.md).
 

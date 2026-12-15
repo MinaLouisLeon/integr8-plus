@@ -663,6 +663,68 @@ Engineers see their own submissions; dispatchers, viewers, admins and owners see
     },
   },
   {
+    key: 'monthly_forms',
+    module: 'forms',
+    feature: null,
+    minPermission: null,
+    appRoute: 'submissions',
+    public: {
+      category: 'forms-documents',
+      question: {
+        en: 'How does a monthly form work?',
+        ar: 'كيف يعمل النموذج الشهري؟',
+      },
+    },
+    en: {
+      title: 'Monthly forms: one sheet a month',
+      summary:
+        'Forms filled once per person per month: opening this month’s sheet, adding to it from the phone or the desktop, sending it early, and what happens at the month’s end.',
+      body: `Some forms are filled once a month rather than each time, a monthly expense sheet or a vehicle log for example. Integr8 sets this up for your company. Each person has one sheet for the month, and every time they open the form they land on that same sheet and add to it: a line a day, a receipt, a note.
+
+On the desktop, Fill in a form shows such a form as Once a month, with Open this month’s sheet. On the phone, Monthly forms on the home screen lists them, each saying how many entries this month’s sheet has; it opens with no signal too. Entries added on the desktop and on the phone, or on two phones, end up on the same sheet.
+
+While the month runs, owners, admins, dispatchers and viewers can read everybody’s sheets under Submissions, with the status filter Open months; only the person whose sheet it is can change it. Send it now closes your sheet before the month ends; the form then starts nothing more until next month.
+
+At midnight at the end of the month, company time, every sheet still open closes by itself as if its person had sent it. A sheet with required answers missing still closes, and says how many were missing. Anything the form does when it is sent (expense claims, the next form) happens then. Entries made on a phone before midnight that reach the server later are still added to that month’s sheet, and its history says so. A closed sheet is corrected like any submission: an owner or admin reopens it with a reason.
+
+A monthly form is never one of a job’s forms. Another form can still lead to it: when a form opens a monthly form next, it opens the person’s sheet for the month.`,
+      keywords: [
+        'monthly form',
+        'monthly sheet',
+        'once a month',
+        'open months',
+        'send it now',
+        'month end',
+        'vehicle log',
+        'monthly expenses',
+      ],
+    },
+    ar: {
+      title: 'النماذج الشهرية: كشف واحد في الشهر',
+      summary:
+        'نماذج تُعبّأ مرة لكل شخص في الشهر: فتح كشف هذا الشهر، والإضافة إليه من الهاتف أو الكمبيوتر، وإرساله مبكرًا، وما يحدث في نهاية الشهر.',
+      body: `بعض النماذج تُعبّأ مرة في الشهر لا في كل مرة، مثل كشف المصروفات الشهري أو سجل السيارة. تُعِدّ Integr8 ذلك لشركتك. لكل شخص كشف واحد للشهر، وكلما فتح النموذج وصل إلى الكشف نفسه وأضاف إليه: سطرًا كل يوم، أو إيصالًا، أو ملاحظة.
+
+على الكمبيوتر تعرض «تعبئة نموذج» هذا النموذج بعبارة «مرة في الشهر» مع «افتح كشف هذا الشهر». وعلى الهاتف تعرض «النماذج الشهرية» في الشاشة الرئيسية هذه النماذج، وكل منها يذكر عدد إدخالات كشف هذا الشهر؛ ويُفتح دون إشارة أيضًا. وما يُضاف على الكمبيوتر والهاتف، أو على هاتفين، ينتهي في الكشف نفسه.
+
+خلال الشهر يستطيع المالكون والمسؤولون والمنسّقون والمشاهدون قراءة كشوف الجميع تحت «الإرسالات» بعامل تصفية الحالة «الأشهر المفتوحة»؛ ولا يغيّر الكشف إلا صاحبه. ويُغلق «أرسله الآن» كشفك قبل نهاية الشهر؛ ثم لا يبدأ النموذج شيئًا حتى الشهر القادم.
+
+عند منتصف الليل في آخر الشهر، بتوقيت الشركة، يُغلق كل كشف ما زال مفتوحًا تلقائيًا كأن صاحبه أرسله. ويُغلق الكشف حتى لو نقصته إجابات مطلوبة، ويذكر عددها. وما يفعله النموذج عند إرساله (مطالبات المصروفات، النموذج التالي) يحدث عندها. وما أُدخل على هاتف قبل منتصف الليل ووصل إلى الخادم بعدها يُضاف إلى كشف ذلك الشهر، ويذكر سجله ذلك. ويُصحَّح الكشف المغلق كأي إرسال: يعيد المالك أو المسؤول فتحه مع ذكر السبب.
+
+النموذج الشهري لا يكون أبدًا من نماذج المهام. ويمكن لنموذج آخر أن يقود إليه: حين يفتح نموذج نموذجًا شهريًا بعده، يُفتح كشف الشخص لذلك الشهر.`,
+      keywords: [
+        'نموذج شهري',
+        'كشف شهري',
+        'مرة في الشهر',
+        'الأشهر المفتوحة',
+        'أرسله الآن',
+        'نهاية الشهر',
+        'سجل السيارة',
+        'المصروفات الشهرية',
+      ],
+    },
+  },
+  {
     key: 'crm_leads_conversion',
     module: 'crm',
     feature: 'crm',
