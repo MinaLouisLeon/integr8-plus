@@ -150,8 +150,21 @@ function thisMonth(): string {
   return periodStartOf(new Date(), 'Africa/Cairo');
 }
 
+/** The instant next month starts in Cairo: midnight there, whatever its offset that day. */
+function cairoMidnightOfNextMonth(): Date {
+  const next = nextPeriodStart(thisMonth());
+  const minute = 60_000;
+  let at = new Date(`${next}T00:00:00Z`).getTime() - 14 * 60 * minute;
+  while (periodStartOf(new Date(at), 'Africa/Cairo') !== next) {
+    at += minute;
+  }
+  return new Date(at);
+}
+
 beforeAll(async () => {
   api = await startApi();
+  // The harness puts companies on UTC; months here end at midnight Cairo time (D2).
+  await withTenant(api.tenantId, (tx) => tx.settings.update({ timezone: 'Africa/Cairo' }));
   owner = await api.member('owner', 'mf-owner');
   admin = await api.member('admin', 'mf-admin');
   engineer = await api.member('engineer', 'mf-engineer');
@@ -367,8 +380,23 @@ describe('a phone', () => {
 });
 
 describe('the month’s end', () => {
-  it('closes every open sheet as its person, counting what is missing (D2, D3)', async () => {
-    const after = new Date(`${nextPeriodStart(thisMonth())}T12:00:00Z`);
+  it('closes nothing a minute before midnight, company time (D2)', async () => {
+    const report = await runCloseMonths({
+      logger: createLogger({ level: 'error', write: () => undefined }),
+      workerId: 'test',
+      now: new Date(cairoMidnightOfNextMonth().getTime() - 60_000),
+      force: true,
+    });
+    expect(report.failures).toEqual([]);
+    expect(report.closed).toBe(0);
+    const open = await withTenant(api.tenantId, (tx) =>
+      tx.submissions.findSheet(monthlyFormId, engineer.userId, thisMonth()),
+    );
+    expect(open?.status).toBe('draft');
+  });
+
+  it('closes every open sheet as its person at midnight, counting what is missing (D2, D3)', async () => {
+    const after = cairoMidnightOfNextMonth();
     const report = await runCloseMonths({
       logger: createLogger({ level: 'error', write: () => undefined }),
       workerId: 'test',
