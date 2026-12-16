@@ -421,9 +421,25 @@ describe('the onboarding tools', () => {
     expect((await call('update_onboarding_window', { logoPath: notPicture })).error).toBe(true);
     const filled = await call('update_onboarding_window', {
       fromCompany: true,
-      question: { text: 'Which tabs?', choices: [{ value: 'crm', label: 'CRM' }] },
+      question: {
+        text: 'Which tabs?',
+        choices: [
+          {
+            value: 'crm',
+            label: 'CRM',
+            description: 'Leads and opportunities, with their own menu tab.',
+          },
+        ],
+      },
     });
     expect(filled.error).toBe(false);
+    const page = new URL(/http:\/\/\S+/u.exec(opened.text)?.[0] ?? '');
+    const state = JSON.parse(
+      (await fetchRaw(Number(page.port), `/state?k=${page.searchParams.get('k') ?? ''}`)).body,
+    ) as { question?: { choices: { description?: string }[] } };
+    expect(state.question?.choices[0]?.description).toBe(
+      'Leads and opportunities, with their own menu tab.',
+    );
     const waited = await call('wait_for_onboarding_answer', { seconds: 1 });
     expect(waited.text).toContain('No answer yet');
     expect((await call('close_onboarding_window')).text).toContain('closed');

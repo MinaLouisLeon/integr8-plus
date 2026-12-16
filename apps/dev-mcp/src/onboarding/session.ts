@@ -12,6 +12,12 @@ import { STAGE_KEYS, type StageKey, type StageStatus } from './stages.js';
 export interface QuestionChoice {
   value: string;
   label: string;
+  /**
+   * What choosing it does, in a sentence or two, shown under the label: a
+   * title alone ("Stores", "Production track") does not tell the person what
+   * they are agreeing to.
+   */
+  description?: string;
 }
 
 export interface WindowQuestion {

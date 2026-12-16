@@ -357,13 +357,25 @@ export function registerOnboardingTools(
     {
       title: 'Ask in the onboarding window, or change its preview',
       description:
-        'Puts a question in the window (short text; choices when there are some; multiple for several; allowText for a free answer) or takes it away (clearQuestion, when the person answered in the terminal), and changes the preview. fromCompany: true reads the chosen company back from the API (name, tabs, modules, colours, settings, forms, roles, people waiting); give what the API does not hold yourself (logoPath, formsPreviewUrl, checklist). Nothing secret goes here.',
+        'Puts a question in the window (short text; choices when there are some, each with a description of what choosing it does; multiple for several; allowText for a free answer) or takes it away (clearQuestion, when the person answered in the terminal), and changes the preview. fromCompany: true reads the chosen company back from the API (name, tabs, modules, colours, settings, forms, roles, people waiting); give what the API does not hold yourself (logoPath, formsPreviewUrl, checklist). Nothing secret goes here.',
       inputSchema: {
         question: z
           .object({
             text: z.string().min(1).max(2000),
             choices: z
-              .array(z.object({ value: z.string().max(200), label: z.string().max(300) }))
+              .array(
+                z.object({
+                  value: z.string().max(200),
+                  label: z.string().max(300),
+                  description: z
+                    .string()
+                    .max(600)
+                    .optional()
+                    .describe(
+                      'What choosing it does and what follows from it, in a sentence or two, shown under the label. Give one for every choice.',
+                    ),
+                }),
+              )
               .max(30)
               .optional(),
             multiple: z.boolean().optional(),
@@ -418,7 +430,11 @@ export function registerOnboardingTools(
           session.clearQuestion();
           asked = ' The question was taken away.';
         } else if (input.question !== undefined) {
-          const choices = input.question.choices ?? [];
+          const choices = (input.question.choices ?? []).map(({ value, label, description }) => ({
+            value,
+            label,
+            ...(description === undefined ? {} : { description }),
+          }));
           session.ask({
             text: input.question.text,
             choices,
