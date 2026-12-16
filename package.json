@@ -28,6 +28,7 @@
     "lan:desktop": "node scripts/lan/lan.mjs desktop",
     "lan:code": "node scripts/lan/lan.mjs code",
     "lan:status": "node scripts/lan/lan.mjs status",
+    "lan:people": "node scripts/lan/lan.mjs people",
     "lan:down": "node scripts/lan/lan.mjs down",
     "lan:reset": "node scripts/lan/lan.mjs reset",
     "lan:check": "node --test scripts/lan/lan.test.mjs",

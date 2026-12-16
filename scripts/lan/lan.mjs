@@ -11,6 +11,8 @@
  *   pnpm lan:desktop   the desktop app (development build) against it
  *   pnpm lan:code      the staff account's current authenticator code
  *   pnpm lan:status    what is running, and the addresses
+ *   pnpm lan:people    pick a company, see its people, and give one a new
+ *                      password (passwords are kept hashed: none can be shown)
  *   pnpm lan:down      stop it; the data stays
  *   pnpm lan:reset     stop it and delete its data; the next lan:up starts clean
  *   pnpm lan:export <short name>
@@ -32,6 +34,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { createHmac, randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { networkInterfaces } from 'node:os';
+import { createInterface } from 'node:readline';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -714,14 +717,218 @@ function reset() {
   say('Deleted the database, the files and deploy/.lan. pnpm lan:up starts clean.');
 }
 
-const COMMANDS = { up, empty, export: exportCompany, desktop, code, status, down, reset };
+// ---------------------------------------------------------------------------
+// `pnpm lan:people`: a company's people, and a new password for one of them
+// ---------------------------------------------------------------------------
+
+/**
+ * Reads the local database as its owner, read-only: one query whose answer is
+ * a single JSON value, so names with tabs or line breaks cannot break the
+ * parsing. Only this script's own fixed queries come here.
+ */
+function queryJson(sql) {
+  const result = capture('docker', [
+    ...COMPOSE,
+    'exec',
+    '-T',
+    'postgres',
+    'psql',
+    '-U',
+    'postgres',
+    '-d',
+    'integr8',
+    '-At',
+    '-v',
+    'ON_ERROR_STOP=1',
+    '-c',
+    sql,
+  ]);
+  if (!result.ok) {
+    fail(`could not read the local database (is it running? pnpm lan:status).\n${result.err}`);
+  }
+  return JSON.parse(result.out.trim() || 'null') ?? [];
+}
+
+const COMPANIES_SQL = `select coalesce(json_agg(json_build_object(
+  'slug', slug, 'name', name, 'phase', phase, 'test', is_test, 'status', status
+) order by created_at), '[]') from tenants`;
+
+/** Active and suspended members, and invitations nobody has accepted, revoked or let run out. */
+function peopleSql(slug) {
+  if (!/^[a-z0-9][a-z0-9-]*$/.test(slug)) {
+    fail(`"${slug}" is not a company short name.`);
+  }
+  return `with t as (select id from tenants where slug = '${slug}')
+select coalesce(json_agg(p order by p.kind, p.role, p.email), '[]') from (
+  select 'member' as kind, u.email, u.display_name as name, u.role, u.status
+    from tenant_users u join t on t.id = u.tenant_id
+  union all
+  select 'invitation', i.email, null, i.role, 'invited'
+    from invitations i join t on t.id = i.tenant_id
+   where i.accepted_at is null and i.revoked_at is null and i.expires_at > now()
+) p`;
+}
+
+/** The number typed for a list of `count` items, or undefined when it is not one of them. */
+export function parsePick(text, count) {
+  const trimmed = String(text).trim();
+  if (!/^\d+$/.test(trimmed)) {
+    return undefined;
+  }
+  const number = Number(trimmed);
+  return number >= 1 && number <= count ? number - 1 : undefined;
+}
+
+/** One line per company, numbered from 1, for the person to pick from. */
+export function companyLines(companies) {
+  return companies.map((company, index) => {
+    const notes = [company.phase === 'setup' ? 'in setup' : 'published'];
+    if (company.test) notes.push('test company');
+    if (company.status !== 'active') notes.push(company.status);
+    return `  ${String(index + 1)}. ${company.slug}  ${company.name}  (${notes.join(', ')})`;
+  });
+}
+
+/**
+ * One reader for the whole command, with the lines queued: answers typed ahead
+ * (or piped in) arrive before their question is asked, and a second reader, or
+ * readline's own question(), would drop them. Input that ends (Ctrl+D, or a pipe
+ * running dry) answers "stop" from then on.
+ */
+let reader;
+const lines = [];
+const waiting = [];
+let inputEnded = false;
+
+function ask(prompt) {
+  if (reader === undefined) {
+    reader = createInterface({ input: process.stdin, terminal: false });
+    reader.on('line', (line) => {
+      const next = waiting.shift();
+      if (next === undefined) lines.push(line);
+      else next(line);
+    });
+    reader.on('close', () => {
+      inputEnded = true;
+      waiting.splice(0).forEach((next) => next(''));
+    });
+  }
+  process.stdout.write(prompt);
+  if (lines.length > 0) return Promise.resolve(lines.shift());
+  if (inputEnded) return Promise.resolve('');
+  return new Promise((next) => waiting.push(next));
+}
+
+function closeReader() {
+  reader?.close();
+}
+
+async function choose(prompt, count) {
+  for (;;) {
+    const answer = await ask(prompt);
+    if (answer.trim() === '') return undefined;
+    const pick = parsePick(answer, count);
+    if (pick !== undefined) return pick;
+    say(`Type a number from 1 to ${String(count)}, or press Enter to stop.`);
+  }
+}
+
+async function people() {
+  try {
+    await listPeople();
+  } finally {
+    closeReader();
+  }
+}
+
+async function listPeople() {
+  checkDocker();
+  if (!existsSync(ENV_FILE)) {
+    fail('nothing here yet: run pnpm lan:up (or lan:empty) first.');
+  }
+  const companies = queryJson(COMPANIES_SQL);
+  if (companies.length === 0) {
+    say('No companies yet. Make one with /onboard-company, or pnpm lan:up for the demo company.');
+    return;
+  }
+  step('Companies on this computer');
+  companyLines(companies).forEach((line) => say(line));
+  const picked = await choose('\nWhich company? (number, Enter to stop) ', companies.length);
+  if (picked === undefined) return;
+  const company = companies[picked];
+
+  const list = queryJson(peopleSql(company.slug));
+  const members = list.filter((person) => person.kind === 'member');
+  const invited = list.filter((person) => person.kind === 'invitation');
+  step(`${company.name} (short name ${company.slug}, the desktop app's company door)`);
+  if (members.length === 0) {
+    say('  No one can sign in yet.');
+  }
+  members.forEach((person, index) => {
+    const name = person.name ? `${person.name}  ` : '';
+    const status = person.status === 'active' ? '' : `  (${person.status})`;
+    say(`  ${String(index + 1)}. ${name}${person.email}  ${person.role}${status}`);
+  });
+  if (invited.length > 0) {
+    say('');
+    say('  Invited, not signed up yet (no password until the invitation is accepted):');
+    invited.forEach((person) => say(`     ${person.email}  ${person.role}`));
+    if (company.phase === 'setup') {
+      say('  The company is in setup: invitations are held until staff publish it.');
+    }
+  }
+  const state = readState();
+  if (state.demo?.slug === company.slug) {
+    say('');
+    say(`  The demo company's people all use the password in ${CREDENTIALS_FILE}.`);
+  }
+  if (members.length === 0) return;
+
+  say('');
+  say("Passwords are kept hashed, so no one's current password can be shown. You can give");
+  say('one person a new password instead; it signs them out of every device, in every company.');
+  const who = await choose('Give a new password to? (number, Enter to stop) ', members.length);
+  if (who === undefined) return;
+  const person = members[who];
+  const sure = await ask(`Set a new password for ${person.email}? (y/N) `);
+  if (!/^y(es)?$/i.test(sure.trim())) {
+    say('Nothing changed.');
+    return;
+  }
+  const result = capture('docker', [
+    ...COMPOSE,
+    'run',
+    '--rm',
+    'api',
+    'node',
+    'dist/platform/admin-cli.js',
+    'user-password',
+    person.email,
+  ]);
+  const password = /Password:\s+(\S+)/.exec(result.out)?.[1];
+  if (!result.ok || password === undefined) {
+    fail(`the password was not set.\n${result.out}\n${result.err}`);
+  }
+  appendCredentials(
+    [
+      `${company.slug} (${new Date().toISOString().slice(0, 10)}): ${person.email}  ${person.role}`,
+      `  Password: ${password}`,
+      '',
+    ].join('\n'),
+  );
+  say('');
+  say(`${person.email}  password ${password}`);
+  say(`Company door short name: ${company.slug}. Saved in ${CREDENTIALS_FILE}.`);
+}
+
+const COMMANDS = { up, empty, export: exportCompany, desktop, code, status, people, down, reset };
 
 // Only when run, not when a test imports totpCode.
 if (process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const command = COMMANDS[process.argv[2] ?? ''];
   if (command === undefined) {
     say(
-      'Usage: node scripts/lan/lan.mjs up|empty|export <short name>|desktop|code|status|down|reset [--ip <address>] [--api <url>] [--no-demo]',
+      'Usage: node scripts/lan/lan.mjs up|empty|export <short name>|desktop|code|status|people|down|reset [--ip <address>] [--api <url>] [--no-demo]',
     );
     process.exit(1);
   }

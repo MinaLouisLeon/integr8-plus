@@ -293,6 +293,13 @@ Later runs keep the data and only follow a changed address. Then
 staff account's authenticator code; `pnpm lan:status`, `pnpm lan:down` (data
 kept) and `pnpm lan:reset` (everything deleted). It needs `pnpm install` first.
 
+`pnpm lan:people` lists every company in the local database (all of them live in
+the one database, however many times `lan:up` or `lan:empty` ran), then the
+chosen company's people: members with their role, and invitations not yet
+accepted. Passwords are kept hashed, so none can be shown; it offers to give one
+member a new password (`admin-cli user-password`, which signs them out of every
+device), prints it and adds it to `deploy/.lan/credentials.txt`.
+
 `pnpm lan:empty` does the same without the demo company, to onboard a company
 yourself: `pnpm dev-mcp login --api http://localhost:3000` with the staff
 sign-in from `pnpm lan:code`, then `/onboard-company` in Claude Code. A company
