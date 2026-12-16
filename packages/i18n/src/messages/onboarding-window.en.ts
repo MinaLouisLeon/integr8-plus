@@ -52,6 +52,7 @@ export const onboardingWindowEn = {
     dashboard: 'Dashboard',
     dashboardBody: 'The company’s people start here.',
     formsNone: 'No forms yet.',
+    formMonthly: 'Monthly',
     openFormsPreview: 'Open the form preview',
     rolesHeading: 'Roles',
     rolesNone: 'No roles chosen yet.',

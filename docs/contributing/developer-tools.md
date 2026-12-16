@@ -106,8 +106,10 @@ never publishes, and the listing marks every real company `REAL`.
 `/onboard-company [short name]` (`.claude/commands/onboard-company.md`), or the
 server's own prompt `/mcp__integr8-dev__onboard_company`. The AI walks you through
 ten stages, one at a time: company, modules and tabs, look, settings (the rate per
-kilometre included), roles, job types and forms, expenses, people, check, and
-hand-over. It says what it will do and waits for your yes before every change,
+kilometre included), roles, job types and forms (for each form it asks whether
+it is filled each time or once per person per month, P49), expenses (a daily or a
+monthly expense form), people, check, and hand-over; the window marks monthly
+forms. It says what it will do and waits for your yes before every change,
 never invents the company's data and never publishes. Where it stands is kept on
 this computer, one file per company (`<data folder>/onboarding/<slug>.json`,
 `0600`, no password, code or key: a note that reads like one is refused, tokens

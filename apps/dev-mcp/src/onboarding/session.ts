@@ -52,7 +52,8 @@ export interface PreviewState {
   /** The company's modules, when read from the API. */
   modules?: Record<string, boolean>;
   assistant?: boolean;
-  forms: { title: string; status: string }[];
+  /** `monthly`: filled once per person per month (P49). */
+  forms: { title: string; status: string; monthly?: boolean }[];
   formsPreviewUrl?: string;
   roles: { name: string; description?: string }[];
   people: PreviewPerson[];

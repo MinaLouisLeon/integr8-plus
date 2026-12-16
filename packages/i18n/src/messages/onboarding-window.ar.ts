@@ -54,6 +54,7 @@ export const onboardingWindowAr: Catalogue<typeof onboardingWindowEn> = {
     dashboard: 'لوحة التحكم',
     dashboardBody: 'يبدأ موظفو الشركة من هنا.',
     formsNone: 'لا توجد نماذج بعد.',
+    formMonthly: 'شهري',
     openFormsPreview: 'فتح معاينة النموذج',
     rolesHeading: 'الأدوار',
     rolesNone: 'لم تُختر أدوار بعد.',

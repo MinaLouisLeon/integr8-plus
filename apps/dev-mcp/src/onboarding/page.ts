@@ -205,7 +205,7 @@ export const PAGE_SCRIPT = `'use strict';
     var parts = [];
     if (p.formsPreviewUrl) parts.push(el('p', {}, [el('a', { href: p.formsPreviewUrl, target: '_blank', rel: 'noopener noreferrer', text: s('preview.openFormsPreview') })]));
     if (!p.forms.length) parts.push(el('p', { class: 'muted', text: s('preview.formsNone') }));
-    else parts.push(el('ul', { class: 'plain' }, p.forms.map(function (form) { return el('li', {}, [el('span', { text: form.title }), el('span', { class: 'muted', text: form.status })]); })));
+    else parts.push(el('ul', { class: 'plain' }, p.forms.map(function (form) { return el('li', {}, [el('span', { text: form.title }), el('span', { class: 'muted', text: (form.monthly ? s('preview.formMonthly') + ' · ' : '') + form.status })]); })));
     return el('div', {}, parts);
   }
   function peopleTab() {

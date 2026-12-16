@@ -238,7 +238,16 @@ export function registerOnboardingTools(
     shownTabs: z.array(z.string().max(64)).max(200).optional(),
     assistant: z.boolean().optional(),
     forms: z
-      .array(z.object({ title: z.string().max(200), status: z.string().max(100) }))
+      .array(
+        z.object({
+          title: z.string().max(200),
+          status: z.string().max(100),
+          monthly: z
+            .boolean()
+            .optional()
+            .describe('Filled once per person per month (settings.period "month").'),
+        }),
+      )
       .max(200)
       .optional(),
     formsPreviewUrl: z
@@ -329,10 +338,16 @@ export function registerOnboardingTools(
     if (forms.status === 200) {
       preview.forms = (
         forms.body as {
-          items: { title: string; latestPublishedAt: string | null; hasDraft: boolean }[];
+          items: {
+            title: string;
+            latestPublishedAt: string | null;
+            hasDraft: boolean;
+            period: string | null;
+          }[];
         }
       ).items.map((form) => ({
         title: form.title,
+        monthly: form.period === 'month',
         status:
           form.latestPublishedAt === null
             ? 'draft'

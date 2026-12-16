@@ -306,7 +306,15 @@ async function handle(incoming: IncomingMessage, response: ServerResponse) {
       });
     case 'GET /v1/forms':
       return reply(response, 200, {
-        items: [{ title: 'Daily expenses', latestPublishedAt: null, hasDraft: true }],
+        items: [
+          { title: 'Daily expenses', latestPublishedAt: null, hasDraft: true, period: null },
+          {
+            title: 'Monthly vehicle log',
+            latestPublishedAt: '2026-12-01T00:00:00.000Z',
+            hasDraft: false,
+            period: 'month',
+          },
+        ],
       });
     case 'GET /v1/roles':
       return reply(response, 200, { items: [] });
@@ -388,6 +396,10 @@ describe('the onboarding tools', () => {
     // Storage (P48): asked at hand-over, set by staff only, never a key in the AI's hands.
     expect(words).toContain('company page → File storage');
     expect(words).toContain('must never ask for the account');
+    // Monthly forms (P49): asked for every form, and offered for expenses.
+    expect(words).toContain('once per person per month');
+    expect(words).toContain('settings.period "month"');
+    expect(words).toContain('monthly_expenses');
     const { tools } = await client.listTools();
     expect(tools.map((tool) => tool.name).filter((name) => name.includes('publish'))).toEqual([]);
   });
@@ -436,7 +448,14 @@ describe('the onboarding tools', () => {
     const page = new URL(/http:\/\/\S+/u.exec(opened.text)?.[0] ?? '');
     const state = JSON.parse(
       (await fetchRaw(Number(page.port), `/state?k=${page.searchParams.get('k') ?? ''}`)).body,
-    ) as { question?: { choices: { description?: string }[] } };
+    ) as {
+      question?: { choices: { description?: string }[] };
+      preview: { forms: { title: string; monthly?: boolean }[] };
+    };
+    expect(state.preview.forms).toEqual([
+      expect.objectContaining({ title: 'Daily expenses', monthly: false }),
+      expect.objectContaining({ title: 'Monthly vehicle log', monthly: true }),
+    ]);
     expect(state.question?.choices[0]?.description).toBe(
       'Leads and opportunities, with their own menu tab.',
     );
