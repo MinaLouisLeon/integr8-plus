@@ -7,7 +7,7 @@ Onboard the company $ARGUMENTS for Integr8, with the person beside you.
 
 Get the `onboard_company` prompt from the `integr8-dev` MCP server (in Claude Code it is also
 `/mcp__integr8-dev__onboard_company`) with `slug` set to "$ARGUMENTS" (leave it out when empty),
-and follow it exactly: ten stages, one at a time, asking before every write, never inventing the
+and follow it exactly: eleven stages, one at a time, asking before every write, never inventing the
 company's data and never publishing. `docs/contributing/developer-tools.md` ("Onboarding a
 company") describes the tools.
 

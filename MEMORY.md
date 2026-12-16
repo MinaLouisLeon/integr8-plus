@@ -695,7 +695,7 @@ the end of any piece of work that changes one of them, and date each section.
 - **The onboarding tool, P47 (2026-12-15, branch `claude/busy-pascal-zwjt7k`,
   uncommitted when written; no migration), as the owner approved it (D1–D5 as recommended):**
   `/onboard-company [short name]` (`.claude/commands/onboard-company.md`) runs the developer
-  server's MCP prompt `onboard_company`: ten stages (company, modules, look, settings, roles,
+  server's MCP prompt `onboard_company`: ten stages, eleven since 2026-12-16 with `website` before hand-over (company, modules, look, settings, roles,
   forms, expenses, people, check, hand-over), asking before every write, never publishing.
   Progress per company in `<data folder>/onboarding/<slug>.json` (`0600`, no secrets: redacted,
   password-like notes refused). An onboarding window on `127.0.0.1` (same rules as the Forms
@@ -760,6 +760,29 @@ the end of any piece of work that changes one of them, and date each section.
   article `monthly_forms`. Run: the db (521) and whole API (773) integration suites on a
   throwaway Postgres 16 (the worker closes nothing a minute before Cairo midnight and
   everything at it), unit tests; not run: a Tauri or phone click-through across a month's end.
+- **Onboarding round on branch `feat/onboarding-monthly-forms` (2026-12-16, from `dev`), as the
+  owner asked:** `/onboard-company` asks how often every form is filled (monthly forms, P49) and
+  offers a monthly expense form; the window marks monthly forms; brand and shell colours are
+  asked as colour questions, tried on the window's preview before sending (`GET /colours`, the
+  desktop app's own rules); `pnpm lan:people` lists a local company's people and gives one a new
+  password (`admin-cli user-password`). A new **website** stage (eleven stages) connects or builds
+  the company website's search and document page in the website's own look, tries them with a
+  test company on localhost, and shows what the host needs in the window's Website tab: the API
+  address, and the website key only as the file to copy it from (the window refuses a secret's
+  value). The website guide no longer says links open Integr8's own page.
+- **Live companies reached for their setup only (2026-12-16, same branch; no migration), the
+  owner's decision for `/edit-company`:** a published company that is not reopened is `live`
+  (`setupReach`, `apps/api/src/platform/setup-phase.ts`): the limited session (developer MCP
+  server) lists it and reaches the same setup routes as a reopen, with no time limit, plus claim
+  categories and website-access switches; never its people (the company page answers that session
+  with no invitations, owners or store reviewer, only the new additive `roleCounts`), website keys,
+  app builds or business records. A deleted company is `none`. Before this, publishing ended the
+  server's access (P46). `/edit-company` (`edit_company` prompt, `edit-prompt.ts`) lists the
+  companies, opens the window in edit mode (areas open, closed or changed; a LIVE badge), reuses
+  each onboarding stage's words (`STAGE_TEXT`), says LIVE before every write, keeps form changes as
+  drafts, and logs edits in the progress file (`edits`, stages untouched). Run here: the API's
+  staff-route integration suites (9 files, 97 tests) on a throwaway Postgres 16, API and dev-mcp
+  unit tests; not run: a real Claude Code session through `/edit-company`.
 - **The demo seeder goes through the API**, in-process with Fastify's `inject`, as the
   company's own people (plus a staff impersonation for staff-only setup). Direct inserts
   were rejected: they skip numbering, stock, ledger postings and audit, and produce data

@@ -16,7 +16,7 @@ import {
 import { ar, en } from '@integr8/i18n/core';
 import { brandAccent, brandShell } from '@integr8/tokens';
 import { PAGE_HTML, PAGE_SCRIPT, PAGE_STYLE } from './page.js';
-import type { OnboardingSession } from './session.js';
+import { areaClosed, EDIT_AREAS, type OnboardingSession } from './session.js';
 
 /**
  * The onboarding window's page server (P47), on Node's own `http`, with the
@@ -229,6 +229,21 @@ export function windowState(session: OnboardingSession): Record<string, unknown>
     slug: session.slug,
     stage: session.stage,
     stages: session.stages,
+    mode: session.mode,
+    // In edit mode: each area open, closed to this server, changed, or the one now.
+    areas:
+      session.mode === 'edit'
+        ? EDIT_AREAS.map((key) => ({
+            key,
+            status: areaClosed(key, session.preview.phase)
+              ? 'closed'
+              : key === session.area
+                ? 'now'
+                : session.edited.has(key)
+                  ? 'changed'
+                  : 'open',
+          }))
+        : null,
     question: questionState(session),
     answered: session.answered ?? null,
     preview: { ...session.preview, hasLogo: session.logo !== undefined },

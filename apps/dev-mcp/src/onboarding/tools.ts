@@ -6,6 +6,7 @@ import { failure, text } from '@integr8/forms-ai/tools';
 import { z } from 'zod';
 import type { ApiAnswer, Person } from '../connection.js';
 import type { DevContext } from '../server.js';
+import { redact } from '../redact.js';
 import { pictureProblem } from '../setup.js';
 import {
   applyUpdate,
@@ -16,6 +17,7 @@ import {
   SLUG_PATTERN,
   writeProgress,
 } from './progress.js';
+import { EDIT_PROMPT_NAME, editPrompt } from './edit-prompt.js';
 import { ONBOARDING_PROMPT_NAME, onboardingPrompt } from './prompt.js';
 import { OnboardingSession, type PreviewState } from './session.js';
 import { STAGE_KEYS, STAGE_STATUSES } from './stages.js';
@@ -43,6 +45,40 @@ export const ANSWER_WAIT_MAX_SECONDS = 240;
 
 const COMPANY: Person = { key: 'company', label: 'company' };
 const HEX = /^#[0-9a-fA-F]{6}$/u;
+
+/** A setting whose name says it is secret: its value never goes in the window. */
+const SECRET_NAME = /(KEY|SECRET|TOKEN|PASSWORD|PASSWD|CREDENTIAL)/u;
+
+/**
+ * Why the website card cannot show what was given, or undefined. The window
+ * never holds a secret: a key, token or password is named with the file the
+ * person copies it from (`copyFrom`), never given as a value.
+ */
+export function websiteProblem(website: {
+  repoPath?: string | undefined;
+  host?: string | undefined;
+  variables: { name: string; value?: string | undefined; copyFrom?: string | undefined }[];
+  steps: string[];
+}): string | undefined {
+  for (const variable of website.variables) {
+    if ((variable.value === undefined) === (variable.copyFrom === undefined)) {
+      return `${variable.name}: give its value, or copyFrom for a secret, not both and not neither.`;
+    }
+    if (variable.value !== undefined) {
+      if (SECRET_NAME.test(variable.name)) {
+        return `${variable.name} is secret: never put its value in the window. Give copyFrom, the file the person copies it from themselves (the website’s .env.local).`;
+      }
+      if (redact(variable.value) !== variable.value) {
+        return `${variable.name}'s value looks like a key or token: give copyFrom instead.`;
+      }
+    }
+  }
+  const words = [website.repoPath ?? '', website.host ?? '', ...website.steps];
+  if (words.some((word) => redact(word) !== word)) {
+    return 'The website card holds no key, token or signed link: leave it out.';
+  }
+  return undefined;
+}
 const PICTURE_TYPES: Record<string, string> = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
@@ -97,7 +133,7 @@ export function registerOnboardingTools(
     {
       title: 'Onboard a company, step by step',
       description:
-        'Walks you through setting a company up for Integr8 in ten stages, asking before every change, with an optional window beside the terminal. Give the company’s short name to carry on where you stopped.',
+        'Walks you through setting a company up for Integr8 in eleven stages, asking before every change, with an optional window beside the terminal. Give the company’s short name to carry on where you stopped.',
       argsSchema: {
         slug: z
           .string()
@@ -107,6 +143,21 @@ export function registerOnboardingTools(
     },
     ({ slug }) => ({
       messages: [{ role: 'user', content: { type: 'text', text: onboardingPrompt(slug?.trim()) } }],
+    }),
+  );
+
+  server.registerPrompt(
+    EDIT_PROMPT_NAME,
+    {
+      title: 'Change a company after onboarding',
+      description:
+        'Lists the companies this API lets you reach (test, in setup, reopened or live), reads the chosen one and opens the window, then changes it one area at a time, asking before every change. A live company is reached for its setup only, never its people or business.',
+      argsSchema: {
+        slug: z.string().optional().describe('The company’s short name; leave it out to choose.'),
+      },
+    },
+    ({ slug }) => ({
+      messages: [{ role: 'user', content: { type: 'text', text: editPrompt(slug?.trim()) } }],
     }),
   );
 
@@ -153,6 +204,12 @@ export function registerOnboardingTools(
         companyId: z.string().uuid().optional(),
         name: z.string().max(200).optional(),
         language: z.enum(['en', 'ar']).optional(),
+        edit: z
+          .object({ area: z.enum(STAGE_KEYS), note: z.string().min(1).max(2000) })
+          .optional()
+          .describe(
+            'With /edit-company: a change made after onboarding, logged with its area and a short note of what changed. The stages stay as onboarding left them.',
+          ),
       },
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
     },
@@ -169,6 +226,7 @@ export function registerOnboardingTools(
             ...(input.companyId === undefined ? {} : { companyId: input.companyId }),
             ...(input.name === undefined ? {} : { name: input.name }),
             ...(input.language === undefined ? {} : { language: input.language }),
+            ...(input.edit === undefined ? {} : { edit: input.edit }),
             api: context.connection.api,
           });
           writeProgress(next);
@@ -200,6 +258,12 @@ export function registerOnboardingTools(
       inputSchema: {
         slug: slugInput,
         language: z.enum(['en', 'ar']).optional(),
+        mode: z
+          .enum(['onboard', 'edit'])
+          .optional()
+          .describe(
+            'edit for /edit-company: the areas to change instead of the stages, each open, closed or changed.',
+          ),
       },
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
     },
@@ -214,6 +278,9 @@ export function registerOnboardingTools(
           window = undefined;
         }
         const session = new OnboardingSession(progress);
+        if (input.mode === 'edit') {
+          session.startEditing();
+        }
         const started = await startOnboardingWindow(session);
         window = { session, server: started };
         const opened = await deps.openUrl(started.url);
@@ -269,6 +336,36 @@ export function registerOnboardingTools(
       )
       .max(500)
       .optional(),
+    website: z
+      .object({
+        repoPath: z
+          .string()
+          .max(500)
+          .optional()
+          .describe('The website repository on this computer.'),
+        host: z.string().max(100).optional().describe('Where the website runs, such as Vercel.'),
+        variables: z
+          .array(
+            z.object({
+              name: z.string().regex(/^[A-Z][A-Z0-9_]{0,63}$/u),
+              value: z.string().max(500).optional(),
+              copyFrom: z
+                .string()
+                .max(500)
+                .optional()
+                .describe(
+                  'For a secret (the website key): the file on this computer the person copies the value from themselves, such as the website’s .env.local. Never the value.',
+                ),
+            }),
+          )
+          .max(20)
+          .default([]),
+        steps: z.array(z.string().max(300)).max(12).default([]),
+      })
+      .optional()
+      .describe(
+        'The website stage: where the website is, and the settings its host needs (name and value, or copyFrom for a secret) with the steps to add them. Never a key, token or password: give copyFrom instead.',
+      ),
     checklist: z
       .array(z.object({ text: z.string().max(300), done: z.boolean() }))
       .max(100)
@@ -291,11 +388,25 @@ export function registerOnboardingTools(
     }
     const company = detail.body as {
       name: string;
+      isTest: boolean;
+      phase: 'setup' | 'published';
+      setupOpenUntil: string | null;
       settings: { tabs: string[] };
       featureFlags: Record<string, boolean>;
       invitations: { email: string; role: string }[];
+      roleCounts?: Record<string, number>;
     };
     preview.companyName = company.name;
+    preview.phase = company.isTest
+      ? 'test'
+      : company.phase === 'setup'
+        ? 'setup'
+        : company.setupOpenUntil !== null && Date.parse(company.setupOpenUntil) > Date.now()
+          ? 'reopened'
+          : 'live';
+    if (company.roleCounts !== undefined) {
+      preview.roleCounts = company.roleCounts;
+    }
     preview.shownTabs = company.settings.tabs;
     preview.modules = company.featureFlags;
     preview.people = company.invitations.map((item) => ({ email: item.email, role: item.role }));
@@ -417,6 +528,10 @@ export function registerOnboardingTools(
           .optional(),
         clearQuestion: z.boolean().optional(),
         fromCompany: z.boolean().optional(),
+        area: z
+          .enum(STAGE_KEYS)
+          .optional()
+          .describe('Edit mode: the area being worked on now, marked in the window.'),
         ...previewInput,
       },
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
@@ -429,6 +544,9 @@ export function registerOnboardingTools(
         if (input.fromCompany === true) {
           await fillFromCompany(context, preview);
         }
+        if (input.area !== undefined) {
+          session.area = input.area;
+        }
         if (input.logoPath !== undefined) {
           const problem = pictureProblem(input.logoPath);
           if (problem !== undefined) {
@@ -438,6 +556,12 @@ export function registerOnboardingTools(
             bytes: readFileSync(input.logoPath),
             type: PICTURE_TYPES[extname(input.logoPath).toLowerCase()] ?? 'image/png',
           };
+        }
+        if (input.website !== undefined) {
+          const problem = websiteProblem(input.website);
+          if (problem !== undefined) {
+            return failure(problem);
+          }
         }
         const simple = [
           'companyName',
@@ -450,6 +574,7 @@ export function registerOnboardingTools(
           'formsPreviewUrl',
           'roles',
           'people',
+          'website',
           'checklist',
           'settings',
         ] as const;

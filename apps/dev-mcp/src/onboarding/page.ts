@@ -45,6 +45,10 @@ header.top h1 { font-size: 16px; margin: 0; }
 header.top .state { margin-inline-start: auto; color: var(--muted); font-size: 12px; }
 header.top select { font: inherit; }
 .badge { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: #fef3c7; color: #92400e; }
+.badge.live { background: #fee2e2; color: #991b1b; font-weight: 700; }
+.badge.test { background: #e0f2fe; color: #075985; }
+ol.stages li.changed .status { color: #15803d; }
+ol.stages li.closed { opacity: 0.55; }
 main.columns { display: grid; grid-template-columns: 220px minmax(280px, 1fr) minmax(360px, 1.4fr); gap: 12px; padding: 12px; min-height: calc(100vh - 50px); }
 section.pane { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 12px; overflow: auto; }
 section.pane > h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 10px; }
@@ -61,6 +65,10 @@ ol.stages li.done .status { color: #15803d; }
 .question label.choice.picked { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .question .own-colour { display: flex; gap: 8px; align-items: center; margin-block: 8px; }
 .question .own-colour input[type=color] { inline-size: 44px; block-size: 30px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: none; cursor: pointer; }
+.vars { inline-size: 100%; border-collapse: collapse; font-size: 13px; margin-block: 6px 10px; }
+.vars th, .vars td { text-align: start; padding: 6px 8px; border-block-end: 1px solid var(--line); vertical-align: top; }
+.vars code { font-family: ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
+.vars button { margin-inline-start: 6px; font-size: 12px; padding: 2px 8px; }
 .trying { margin: 0 0 8px; padding: 6px 10px; border-radius: 8px; background: var(--paper); border: 1px dashed var(--accent); font-size: 13px; }
 .trying .swatch { display: inline-block; inline-size: 12px; block-size: 12px; border-radius: 3px; vertical-align: -1px; margin-inline-end: 6px; border: 1px solid var(--line); }
 .question label.choice .description { display: block; margin-block-start: 2px; font-size: 13px; line-height: 1.45; color: var(--muted); white-space: pre-wrap; }
@@ -166,6 +174,16 @@ export const PAGE_SCRIPT = `'use strict';
   }
 
   function stagesPane() {
+    if (state.mode === 'edit' && state.areas) {
+      // Editing after onboarding: the areas that can be changed, as the API allows them for this company.
+      var areas = state.areas.map(function (area) {
+        return el('li', { class: (area.status === 'now' ? 'current ' : '') + area.status, 'aria-current': area.status === 'now' ? 'step' : null }, [
+          el('span', { text: s('stages.' + area.key) }),
+          el('span', { class: 'status', text: s('areaStatus.' + area.status) })
+        ]);
+      });
+      return el('section', { class: 'pane', 'aria-label': s('areasLabel') }, [el('h2', { text: s('areasLabel') }), el('ol', { class: 'stages' }, areas)]);
+    }
     var items = Object.keys(state.stages).map(function (name, index) {
       var status = state.stages[name];
       return el('li', { class: (name === state.stage ? 'current ' : '') + status, 'aria-current': name === state.stage ? 'step' : null }, [
@@ -260,9 +278,48 @@ export const PAGE_SCRIPT = `'use strict';
     return el('div', {}, [
       el('h3', { text: s('preview.rolesHeading') }),
       p.roles.length ? el('ul', { class: 'plain' }, p.roles.map(function (role) { return el('li', {}, [el('span', { text: role.name }), el('span', { class: 'muted', text: role.description || '' })]); })) : el('p', { class: 'muted', text: s('preview.rolesNone') }),
-      el('h3', { text: s('preview.peopleHeading') }),
-      p.people.length ? el('ul', { class: 'plain' }, p.people.map(function (person) { return el('li', {}, [el('span', { text: (person.name ? person.name + ' · ' : '') + person.email }), el('span', { class: 'muted', text: person.role })]); })) : el('p', { class: 'muted', text: s('preview.peopleNone') })
+      el('h3', { text: s(p.phase === 'live' || p.phase === 'reopened' ? 'preview.peopleHeadingLive' : 'preview.peopleHeading') }),
+      // A live company's people are never read here: only how many hold each role.
+      !p.people.length && p.roleCounts && (p.phase === 'live' || p.phase === 'reopened')
+        ? el('div', {}, [
+            el('ul', { class: 'plain' }, Object.keys(p.roleCounts).map(function (role) { return el('li', {}, [el('span', { text: role }), el('span', { class: 'muted', text: String(p.roleCounts[role]) })]); })),
+            el('p', { class: 'muted', text: s('preview.peopleLive') })
+          ])
+        : p.people.length ? el('ul', { class: 'plain' }, p.people.map(function (person) { return el('li', {}, [el('span', { text: (person.name ? person.name + ' · ' : '') + person.email }), el('span', { class: 'muted', text: person.role })]); })) : el('p', { class: 'muted', text: s('preview.peopleNone') })
     ]);
+  }
+  function copyButton(value) {
+    var button = el('button', { type: 'button', text: s('preview.copy'), onclick: function () {
+      navigator.clipboard.writeText(value).then(function () { button.textContent = s('preview.copied'); });
+    } });
+    return button;
+  }
+  // The website's host settings. A secret's value is never here: only the file
+  // on this computer the person copies it from (the server refuses anything else).
+  function websiteTab() {
+    var w = state.preview.website;
+    if (!w) return el('p', { class: 'muted', text: s('preview.websiteNone') });
+    var parts = [];
+    if (w.repoPath) parts.push(el('p', {}, [el('strong', { text: s('preview.websiteRepo') + ' ' }), el('code', { dir: 'ltr', text: w.repoPath })]));
+    if (w.host) parts.push(el('p', {}, [el('strong', { text: s('preview.websiteHost') + ' ' }), el('span', { dir: 'auto', text: w.host })]));
+    if (w.variables.length) {
+      parts.push(el('h3', { text: s('preview.websiteVariables') }));
+      parts.push(el('table', { class: 'vars' }, [
+        el('thead', {}, [el('tr', {}, [el('th', { text: s('preview.websiteName') }), el('th', { text: s('preview.websiteValue') })])]),
+        el('tbody', {}, w.variables.map(function (variable) {
+          var value = variable.value !== undefined
+            ? [el('code', { dir: 'ltr', text: variable.value }), copyButton(variable.value)]
+            : [el('span', { text: s('preview.websiteCopyFrom', { name: variable.name }) + ' ' }), el('code', { dir: 'ltr', text: variable.copyFrom })];
+          return el('tr', {}, [el('td', {}, [el('code', { dir: 'ltr', text: variable.name }), copyButton(variable.name)]), el('td', {}, value)]);
+        }))
+      ]));
+      parts.push(el('p', { class: 'muted', text: s('preview.websiteSecretNote') }));
+    }
+    if (w.steps.length) {
+      parts.push(el('h3', { text: s('preview.websiteSteps') }));
+      parts.push(el('ol', {}, w.steps.map(function (step) { return el('li', { dir: 'auto', text: step }); })));
+    }
+    return el('div', {}, parts);
   }
   function checklistTab() {
     var items = state.preview.checklist;
@@ -272,11 +329,11 @@ export const PAGE_SCRIPT = `'use strict';
     }));
   }
   function previewPane() {
-    var tabs = ['app', 'forms', 'people', 'checklist'];
+    var tabs = ['app', 'forms', 'people', 'website', 'checklist'];
     var nav = el('nav', { class: 'tabs', role: 'tablist' }, tabs.map(function (name) {
       return el('button', { type: 'button', role: 'tab', 'aria-selected': name === tab ? 'true' : 'false', text: s('preview.tabs.' + name), onclick: function () { tab = name; draw(); } });
     }));
-    var body = tab === 'forms' ? formsTab() : tab === 'people' ? peopleTab() : tab === 'checklist' ? checklistTab() : frame();
+    var body = tab === 'forms' ? formsTab() : tab === 'people' ? peopleTab() : tab === 'checklist' ? checklistTab() : tab === 'website' ? websiteTab() : frame();
     return el('section', { class: 'pane', 'aria-label': s('preview.heading') }, [el('h2', { text: s('preview.heading') }), nav, body]);
   }
 
@@ -289,8 +346,8 @@ export const PAGE_SCRIPT = `'use strict';
       el('option', { value: 'ar', text: 'العربية', selected: state.language === 'ar' })
     ]);
     app.appendChild(el('header', { class: 'top' }, [
-      el('h1', { text: s('title') + ' · ' + (state.preview.companyName || state.slug) }),
-      el('span', { class: 'badge', text: s('inSetup') }),
+      el('h1', { text: s(state.mode === 'edit' ? 'editTitle' : 'title') + ' · ' + (state.preview.companyName || state.slug) }),
+      el('span', { class: 'badge ' + (state.preview.phase || 'setup'), text: s('phase.' + (state.preview.phase || 'setup')) }),
       select,
       el('span', { class: 'state', text: link === 'live' ? s('live') : link === 'closed' ? s('disconnected') : s('connecting') })
     ]));
