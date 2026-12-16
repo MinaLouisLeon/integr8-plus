@@ -36,6 +36,16 @@ export interface StageProgress {
   finishedAt?: string;
 }
 
+/** One change made to a company after onboarding, with `/edit-company`. */
+export interface EditEntry {
+  at: string;
+  area: StageKey;
+  note: string;
+}
+
+/** The most edits a file keeps; the oldest go first. */
+const EDITS_KEPT = 200;
+
 export interface OnboardingProgress {
   format: typeof PROGRESS_FORMAT;
   slug: string;
@@ -49,6 +59,8 @@ export interface OnboardingProgress {
   stages: Record<StageKey, StageProgress>;
   /** Short answers the person gave, by key (e.g. "modules.crm": "yes"). */
   decisions: Record<string, string>;
+  /** What was changed later, with `/edit-company`, oldest first; the stages are left as onboarding left them. */
+  edits?: EditEntry[];
   createdAt: string;
   updatedAt: string;
 }
@@ -67,6 +79,8 @@ export interface ProgressUpdate {
   note?: string;
   /** Merged into the decisions; an empty value removes one. */
   decisions?: Record<string, string>;
+  /** A change made with `/edit-company`: logged, the stages untouched. */
+  edit?: { area: StageKey; note: string };
 }
 
 export class ProgressError extends Error {}
@@ -190,6 +204,18 @@ export function applyUpdate(
       next.decisions[key] = cleanText(value, `decision "${key}"`).slice(0, NOTE_LIMIT);
     }
   }
+  if (update.edit !== undefined) {
+    const note = cleanText(update.edit.note.trim(), 'note');
+    if (note === '' || note.length > NOTE_LIMIT) {
+      throw new ProgressError(`An edit needs a note of at most ${String(NOTE_LIMIT)} characters.`);
+    }
+    const edits = next.edits ?? [];
+    edits.push({ at: now.toISOString(), area: update.edit.area, note });
+    if (edits.length > EDITS_KEPT) {
+      edits.splice(0, edits.length - EDITS_KEPT);
+    }
+    next.edits = edits;
+  }
   if (Object.keys(next.decisions).length > DECISION_LIMIT) {
     throw new ProgressError(`At most ${String(DECISION_LIMIT)} decisions are kept.`);
   }
@@ -234,6 +260,13 @@ export function describeProgress(progress: OnboardingProgress): string {
       lines.push(`   - ${note}`);
     }
   });
+  const edits = progress.edits ?? [];
+  if (edits.length > 0) {
+    lines.push('', 'Changed later (newest last):');
+    for (const edit of edits.slice(-20)) {
+      lines.push(`- ${edit.at.slice(0, 16).replace('T', ' ')} ${edit.area}: ${edit.note}`);
+    }
+  }
   const decisions = Object.entries(progress.decisions);
   if (decisions.length > 0) {
     lines.push('', 'Decisions:');

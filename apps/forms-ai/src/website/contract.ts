@@ -101,7 +101,7 @@ const DOCUMENT_FIELDS: ContractField[] = [
     type: 'string or null',
     required: true,
     meaning:
-      "The document's own link (what its QR code opens): the company website's document page when Integr8 set one up, else Integr8's page. Stable: safe to show and link to.",
+      "The document's own link (what its QR code opens): the document page on the company's website (<website>/documents/<code>, or the document link address Integr8 set). Null when the company has no website. Stable: safe to show and link to.",
   },
   {
     name: 'code',

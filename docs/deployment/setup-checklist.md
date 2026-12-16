@@ -325,7 +325,7 @@ You create every company and make it ready before its owner arrives. Repeat this
 - [ ] `app` **Give it its look**: Set-up → Company branding: logo, a square app icon of at least 512 × 512, colours and theme. The company's apps wear them.
 - [ ] `app` **Build its forms and job types**: rename the job types, build forms from the templates, attach them to job types and publish. PDF templates too, when Documents is on.
 - [ ] `app` **Switch its apps on**: Back to the dashboard → the company's page → Website and apps → Build apps for this company → Save, or let `/onboard-company` start it while the company is in setup. Then Stage 8.
-- [ ] `app` **Publish it**: once the company's release exists, the company's page → Setup → Publish. Every held invitation is emailed and the developer MCP server can no longer reach it. The owner sets a password from the email, downloads the company's desktop app from the same page, and signs in there.
+- [ ] `app` **Publish it**: once the company's release exists, the company's page → Setup → Publish. Every held invitation is emailed and the developer MCP server then reaches only its setup, never its people or business (`/edit-company`). The owner sets a password from the email, downloads the company's desktop app from the same page, and signs in there.
 - [ ] `app` **Optional: the assistant**: Website and apps → Assistant in desktop app and in mobile app. For AI answers the owner gives each person a share under People.
 
 ---

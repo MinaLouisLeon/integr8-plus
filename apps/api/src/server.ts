@@ -39,7 +39,7 @@ import type {
   RequestContext,
 } from './http/routes.js';
 import { assertWithinSessionScope } from './http/session-scope.js';
-import { openDuringReopen, setupReachOf } from './platform/setup-phase.js';
+import { openDuringReopen, setupReachOf, setupRoutesOnly } from './platform/setup-phase.js';
 import { captureException } from './observability/sentry.js';
 
 /**
@@ -277,16 +277,21 @@ export function buildServer(options: BuildServerOptions): FastifyInstance {
             if (limited && route.crossTenant === true) {
               throw await limitedSeatRefusal(context, route, principal, 'cross_tenant');
             }
-            // And only while the company is reachable (P46): publishing ends a
-            // grant already in hand, and a reopened company is open for its
-            // setup routes only.
+            // And only as far as the company is reachable (P46): a deleted
+            // company not at all, and a published one (reopened or live) for
+            // its setup routes only, a grant already in hand included.
             if (limited) {
               const reach = await setupReachOf(principal.tenantId);
               if (reach === 'none') {
                 throw await limitedSeatRefusal(context, route, principal, 'published');
               }
-              if (reach === 'reopened' && !openDuringReopen(route)) {
-                throw await limitedSeatRefusal(context, route, principal, 'reopened');
+              if (setupRoutesOnly(reach) && !openDuringReopen(route)) {
+                throw await limitedSeatRefusal(
+                  context,
+                  route,
+                  principal,
+                  reach === 'live' ? 'live' : 'reopened',
+                );
               }
             }
           }
@@ -570,7 +575,7 @@ async function limitedSeatRefusal(
   context: PublicRequestContext,
   route: AnyRoute,
   principal: Principal,
-  why: 'cross_tenant' | 'published' | 'reopened',
+  why: 'cross_tenant' | 'published' | 'reopened' | 'live',
 ): Promise<ApiError> {
   const staff = principal.impersonatedBy;
   if (staff !== undefined) {
@@ -596,8 +601,10 @@ async function limitedSeatRefusal(
     why === 'cross_tenant'
       ? 'This staff session is limited to test companies and may not use a route that reaches other companies.'
       : why === 'published'
-        ? 'This company has been published, so a staff session limited to test companies and companies in setup can no longer reach it.'
-        : 'This company is reopened for setup only: a staff session limited to test companies and companies in setup may use its setup routes and nothing else.',
+        ? 'This company is out of reach of a staff session limited to test companies and companies in setup.'
+        : why === 'live'
+          ? 'This company is live: a staff session limited to test companies may use its setup routes only, never its people or business records.'
+          : 'This company is reopened for setup only: a staff session limited to test companies and companies in setup may use its setup routes and nothing else.',
   );
 }
 

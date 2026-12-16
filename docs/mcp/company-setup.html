@@ -58,7 +58,7 @@
         <p class="lead">
           <b>Guided:</b> in Claude Code, run <code>/onboard-company</code> (or
           <code>/onboard-company &lt;short name&gt;</code> to carry on). The AI walks you through
-          the same steps in ten stages, asks before every change, keeps where you are on this
+          the same steps in eleven stages, asks before every change, keeps where you are on this
           computer, and offers a window in your browser with the questions and a preview of the
           company's app (<code>docs/contributing/developer-tools.md</code>, “Onboarding a company”).
         </p>
@@ -1361,12 +1361,17 @@ pnpm dev-mcp login --api https://api.integr8-media.com --production</pre>
                 <div>
                   <div class="step-head">
                     <span class="tag ai">AI tool</span
-                    ><span class="title" id="t-s11-4">Confirm the AI can no longer reach it</span>
+                    ><span class="title" id="t-s11-4">Confirm the AI reaches only its setup</span>
                   </div>
                   <div class="prompt">
-                    List the companies you can reach. Is nile-delta still there?
+                    List the companies you can reach. What kind is nile-delta now? Then try to read
+                    its people.
                   </div>
-                  <p>It must be gone; any call into it answers 403 <code>session_scope</code>.</p>
+                  <p>
+                    It must say LIVE, and reading its people (<code>GET /v1/members</code>) answers
+                    403 <code>session_scope</code>. From now on it is changed with
+                    <code>/edit-company</code>, for its setup only.
+                  </p>
                 </div>
               </li>
             </ol>
@@ -1452,6 +1457,13 @@ pnpm dev-mcp login --api https://api.integr8-media.com --production</pre>
                   </div>
                   <ul>
                     <li>
+                      <b><code>/edit-company</code></b> in Claude Code: the AI lists the companies,
+                      opens the window in edit mode and changes the live company's setup one area at
+                      a time (settings and look, modules and tabs, roles, job types, forms as
+                      drafts, PDF templates, claim categories, website address and switches), saying
+                      <b>LIVE:</b> before every change. Never its people, website keys or business.
+                    </li>
+                    <li>
                       <b>Reopen setup</b> (company page → Setup, a reason, 1 to 24 hours): the AI
                       may again change its settings and look, modules and tabs, roles, job types,
                       qualification types, deadline rules, forms and PDF templates, and nothing
@@ -1477,7 +1489,7 @@ pnpm dev-mcp login --api https://api.integr8-media.com --production</pre>
                   <tr>
                     <th></th>
                     <th>In setup</th>
-                    <th>Published</th>
+                    <th>Published (live)</th>
                     <th>Reopened</th>
                     <th>Test company</th>
                   </tr>
@@ -1486,14 +1498,14 @@ pnpm dev-mcp login --api https://api.integr8-media.com --production</pre>
                   <tr>
                     <td>Settings, look, modules, tabs</td>
                     <td>yes</td>
-                    <td>no</td>
+                    <td>yes</td>
                     <td>yes</td>
                     <td>yes</td>
                   </tr>
                   <tr>
                     <td>Roles, job types, forms, PDF templates</td>
                     <td>yes</td>
-                    <td>no</td>
+                    <td>yes, forms as drafts</td>
                     <td>yes</td>
                     <td>yes</td>
                   </tr>
@@ -1507,8 +1519,8 @@ pnpm dev-mcp login --api https://api.integr8-media.com --production</pre>
                   <tr>
                     <td>Website key and access</td>
                     <td>yes</td>
-                    <td>no</td>
-                    <td>no</td>
+                    <td>access yes, key no</td>
+                    <td>access yes, key no</td>
                     <td>yes</td>
                   </tr>
                   <tr>

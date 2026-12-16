@@ -16,7 +16,7 @@ import {
 import { ar, en } from '@integr8/i18n/core';
 import { brandAccent, brandShell } from '@integr8/tokens';
 import { PAGE_HTML, PAGE_SCRIPT, PAGE_STYLE } from './page.js';
-import type { OnboardingSession } from './session.js';
+import { areaClosed, EDIT_AREAS, type OnboardingSession } from './session.js';
 
 /**
  * The onboarding window's page server (P47), on Node's own `http`, with the
@@ -162,22 +162,61 @@ export function previewMenu(session: OnboardingSession): {
   }));
 }
 
-/** The colours the frame wears: the company's shell and accent, or the app's own. */
-function previewColours(session: OnboardingSession): Record<string, string> {
+/**
+ * The colours the frame wears: the company's shell and accent, or the app's
+ * own, worked out by the same rules as the desktop app (`@integr8/tokens`).
+ */
+export function previewColours(brandColour = '', shellColour = ''): Record<string, string> {
   const colours: Record<string, string> = {};
-  const shell = brandShell(session.preview.shellColour ?? '');
+  const shell = brandShell(shellColour);
   if (shell !== null) {
     colours.shell = shell.shell;
     colours.shellText = shell.shellText;
     colours.shellMuted = shell.shellTextMuted;
     colours.shellActive = shell.shellActive;
   }
-  const accent = brandAccent(session.preview.brandColour ?? '', 'light');
+  const accent = brandAccent(brandColour, 'light');
   if (accent !== null) {
     colours.accent = accent.accent;
     colours.accentText = accent.onAccent;
   }
   return colours;
+}
+
+/**
+ * The question as the page draws it: in a colour question each choice brings
+ * the whole frame's colours with it, the company's other colour kept, so picking
+ * one shows it at once without asking the server.
+ */
+function questionState(session: OnboardingSession): Record<string, unknown> | null {
+  const question = session.question;
+  if (question === undefined) {
+    return null;
+  }
+  const kind = question.colour;
+  if (kind === undefined) {
+    return { ...question };
+  }
+  return {
+    ...question,
+    choices: question.choices.map((choice) => ({
+      ...choice,
+      ...(choice.colour === undefined
+        ? {}
+        : { palette: trialColours(session, kind, choice.colour) }),
+    })),
+  };
+}
+
+/** The frame's colours with one of the company's colours tried in place of its own. */
+export function trialColours(
+  session: OnboardingSession,
+  kind: 'brand' | 'shell',
+  colour: string,
+): Record<string, string> {
+  return kind === 'brand'
+    ? previewColours(colour, session.preview.shellColour)
+    : previewColours(session.preview.brandColour, colour);
 }
 
 /** What the page draws. */
@@ -190,11 +229,26 @@ export function windowState(session: OnboardingSession): Record<string, unknown>
     slug: session.slug,
     stage: session.stage,
     stages: session.stages,
-    question: session.question ?? null,
+    mode: session.mode,
+    // In edit mode: each area open, closed to this server, changed, or the one now.
+    areas:
+      session.mode === 'edit'
+        ? EDIT_AREAS.map((key) => ({
+            key,
+            status: areaClosed(key, session.preview.phase)
+              ? 'closed'
+              : key === session.area
+                ? 'now'
+                : session.edited.has(key)
+                  ? 'changed'
+                  : 'open',
+          }))
+        : null,
+    question: questionState(session),
     answered: session.answered ?? null,
     preview: { ...session.preview, hasLogo: session.logo !== undefined },
     menu: previewMenu(session),
-    colours: previewColours(session),
+    colours: previewColours(session.preview.brandColour, session.preview.shellColour),
     strings: messages.onboardingWindow,
   };
 }
@@ -235,6 +289,17 @@ export async function startOnboardingWindow(
       case 'GET /state':
         sendJson(response, 200, windowState(session));
         return;
+      case 'GET /colours': {
+        // A colour of the person's own, from the page's colour picker: the
+        // frame's colours with it tried, by the app's own rules. Nothing is kept.
+        const kind = url.searchParams.get('for');
+        const colour = url.searchParams.get('colour') ?? '';
+        if ((kind !== 'brand' && kind !== 'shell') || !/^#[0-9a-f]{6}$/iu.test(colour)) {
+          throw new HttpError(400, 'A colour as #rrggbb, for brand or shell.');
+        }
+        sendJson(response, 200, trialColours(session, kind, colour));
+        return;
+      }
       case 'GET /logo': {
         const logo = session.logo;
         if (logo === undefined) {

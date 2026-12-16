@@ -1,6 +1,6 @@
 import type { PlatformSessionScope } from '@integr8/core';
 import { getPlatformDataSource } from '@integr8/db';
-import { REOPEN_PLATFORM_ROUTES, setupReach } from '../platform/setup-phase.js';
+import { REOPEN_PLATFORM_ROUTES, setupReach, setupRoutesOnly } from '../platform/setup-phase.js';
 import { recordPlatformAction } from '../routes/v1/platform/audit.js';
 import { ApiError } from './errors.js';
 import type { AnyRoute, PlatformRequestContext } from './routes.js';
@@ -86,7 +86,7 @@ export async function assertWithinSessionScope(
   const tenant = await getPlatformDataSource().tenants.findById(tenantId);
   const reach = setupReach(tenant);
   if (
-    reach === 'reopened' &&
+    setupRoutesOnly(reach) &&
     !REOPEN_PLATFORM_ROUTES.has(`${route.method.toUpperCase()} ${route.path}`)
   ) {
     throw await sessionScopeRefusal(context, route, 'company', tenant?.id ?? null);

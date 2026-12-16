@@ -550,7 +550,7 @@ export function nextExampleText(options: NextExampleOptions = {}): string {
     '# Shared PDF pages for a Next.js website (App Router, React 19 / Next.js 15 or newer)',
     '',
     "Install the one extra package: `npm install server-only` (or the project's package manager). The `@/` import alias must point at the project root (or `src/`) as in a default Next.js app; otherwise use a relative import.",
-    'Fit the files to the project: its styling (the markup uses plain `integr8-search__…` and `integr8-document__…` class names, so the site\'s own design takes over), its layout, its own i18n and locale routing if it has them. Keep the rules: key only on the server, one "not found" for every failure, links used at once.',
+    'Build the pages from the project\'s own design system, never Integr8\'s: its components, theme, fonts and layout, its own i18n and locale routing if it has them (the markup uses plain `integr8-search__…` and `integr8-document__…` class names only as a starting point). If the site already has a search or a document page, connect it instead of adding a second. Keep the rules: key only on the server, one "not found" for every failure, links used at once.',
     '',
     ...files.flatMap((file) => [
       `## ${file.path}`,
@@ -565,7 +565,7 @@ export function nextExampleText(options: NextExampleOptions = {}): string {
     '## Next',
     '',
     `1. The developer puts ${ENV_API_URL} and ${ENV_WEBSITE_KEY} in .env.local and in Vercel → Settings → Environment Variables, then redeploys.`,
-    `2. Tell Integr8 the document page's address, \`https://<the site>/${documentRoute}/{code}\`: staff set it as the company's document link address, and from then on shared links and new QR codes open this page. Until then they open Integr8's own page.`,
+    `2. Deploy the pages before the company shares any document: shared links and QR codes open \`<the site>/documents/<code>\` at once. If this page is at another address (\`/${documentRoute}/<code>\`), tell Integr8 so staff set it as the company's document link address.`,
     '3. Call check_website_integration with the website folder and fix what it reports.',
     "4. Test with a document the company has shared (Sharing on in its Documents register): search for its reference, and open its link from the company's app. Try a wrong number and a made-up code too. Run the dev server and try it; do not call the API from this tool.",
     '5. Add a per-visitor limit in front of the pages (Vercel Firewall rate limiting, or middleware): the Integr8 limit is per key, shared by all visitors.',

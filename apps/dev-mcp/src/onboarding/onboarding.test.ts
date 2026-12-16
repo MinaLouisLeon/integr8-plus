@@ -24,8 +24,9 @@ import {
   readProgress,
   writeProgress,
 } from './progress.js';
+import { editPrompt } from './edit-prompt.js';
 import { OnboardingSession } from './session.js';
-import { previewMenu, startOnboardingWindow } from './window.js';
+import { previewMenu, startOnboardingWindow, windowState } from './window.js';
 
 /**
  * The onboarding tool (P47): progress files keep no secret and are private
@@ -161,7 +162,7 @@ describe('the onboarding window', () => {
         stages: Record<string, string>;
       };
       expect(state.strings.title).toBe('Onboarding');
-      expect(Object.keys(state.stages)).toHaveLength(10);
+      expect(Object.keys(state.stages)).toHaveLength(11);
     } finally {
       await window.close();
     }
@@ -201,6 +202,56 @@ describe('the onboarding window', () => {
     } finally {
       await window.close();
     }
+  });
+
+  it('logs an edit after onboarding without touching the stages', () => {
+    const done = applyUpdate(newProgress('nile-co'), { stage: 'look', status: 'done' });
+    const edited = applyUpdate(done, { edit: { area: 'forms', note: 'Renamed the visit form' } });
+    expect(edited.stages).toEqual(done.stages);
+    expect(edited.stage).toBe('look');
+    expect(edited.edits).toEqual([
+      expect.objectContaining({ area: 'forms', note: 'Renamed the visit form' }),
+    ]);
+    expect(() =>
+      applyUpdate(done, { edit: { area: 'forms', note: 'password: hunter22' } }),
+    ).toThrow(ProgressError);
+  });
+
+  it('shows areas in edit mode, people closed on a live company, and what changed', () => {
+    const progress = newProgress('nile-co');
+    const session = new OnboardingSession(progress);
+    expect(windowState(session).areas).toBeNull();
+    session.startEditing();
+    session.preview.phase = 'live';
+    const areas = () =>
+      Object.fromEntries(
+        (windowState(session).areas as { key: string; status: string }[]).map((area) => [
+          area.key,
+          area.status,
+        ]),
+      );
+    expect(areas().people).toBe('closed');
+    expect(areas().forms).toBe('open');
+    expect(areas()).not.toHaveProperty('company');
+    session.followProgress(applyUpdate(progress, { edit: { area: 'look', note: 'New colours' } }));
+    expect(areas().look).toBe('now');
+    session.area = 'forms';
+    expect(areas().look).toBe('changed');
+    session.preview.phase = 'setup';
+    expect(areas().people).toBe('open');
+  });
+
+  it('asks before every change in the edit prompt, and never reaches a live company’s people', () => {
+    const words = editPrompt('nile-co');
+    expect(words).toContain('"nile-co"');
+    expect(words).toContain('Ask before every write');
+    expect(words).toContain('LIVE:');
+    expect(words).toContain('mode "edit"');
+    expect(words).toContain('edit: { area, note }');
+    expect(words).toContain('never add, change or read the people of a published company');
+    // The same words as onboarding for each area.
+    expect(words).toContain('Always ask how often it is filled');
+    expect(editPrompt(undefined)).toContain('list_test_companies');
   });
 
   it('draws the owner’s menu from the tabs chosen, in the window’s language', () => {
@@ -254,7 +305,9 @@ async function handle(incoming: IncomingMessage, response: ServerResponse) {
         phase,
         setupOpenUntil: null,
         settings: { websiteUrl: null, tabs: ['customers'], appsEnabled },
-        invitations: [{ email: 'owner@nile.example', role: 'owner' }],
+        // A live company's people reach this server as counts only (the API's rule).
+        invitations: phase === 'published' ? [] : [{ email: 'owner@nile.example', role: 'owner' }],
+        roleCounts: { owner: 1, engineer: 4 },
         featureFlags: { crm: true },
       });
     case `PATCH /v1/platform/companies/${TENANT}/settings`:
@@ -306,7 +359,15 @@ async function handle(incoming: IncomingMessage, response: ServerResponse) {
       });
     case 'GET /v1/forms':
       return reply(response, 200, {
-        items: [{ title: 'Daily expenses', latestPublishedAt: null, hasDraft: true }],
+        items: [
+          { title: 'Daily expenses', latestPublishedAt: null, hasDraft: true, period: null },
+          {
+            title: 'Monthly vehicle log',
+            latestPublishedAt: '2026-12-01T00:00:00.000Z',
+            hasDraft: false,
+            period: 'month',
+          },
+        ],
       });
     case 'GET /v1/roles':
       return reply(response, 200, { items: [] });
@@ -388,6 +449,17 @@ describe('the onboarding tools', () => {
     // Storage (P48): asked at hand-over, set by staff only, never a key in the AI's hands.
     expect(words).toContain('company page → File storage');
     expect(words).toContain('must never ask for the account');
+    // Monthly forms (P49): asked for every form, and offered for expenses.
+    expect(words).toContain('once per person per month');
+    expect(words).toContain('settings.period "month"');
+    expect(words).toContain('monthly_expenses');
+    // Colours are tried on the window's preview before they are sent.
+    expect(words).toContain('question.colour "brand" or "shell"');
+    // The website stage: the site's own look, a test company first, and the key never shown.
+    expect(words).toContain('10. website');
+    expect(words).toContain('never Integr8 Plus');
+    expect(words).toContain('with a TEST company');
+    expect(words).toContain('copyFrom set to the website');
     const { tools } = await client.listTools();
     expect(tools.map((tool) => tool.name).filter((name) => name.includes('publish'))).toEqual([]);
   });
@@ -436,10 +508,101 @@ describe('the onboarding tools', () => {
     const page = new URL(/http:\/\/\S+/u.exec(opened.text)?.[0] ?? '');
     const state = JSON.parse(
       (await fetchRaw(Number(page.port), `/state?k=${page.searchParams.get('k') ?? ''}`)).body,
-    ) as { question?: { choices: { description?: string }[] } };
+    ) as {
+      question?: { choices: { description?: string }[] };
+      preview: { forms: { title: string; monthly?: boolean }[] };
+    };
+    expect(state.preview.forms).toEqual([
+      expect.objectContaining({ title: 'Daily expenses', monthly: false }),
+      expect.objectContaining({ title: 'Monthly vehicle log', monthly: true }),
+    ]);
     expect(state.question?.choices[0]?.description).toBe(
       'Leads and opportunities, with their own menu tab.',
     );
+    // A colour question: each choice carries the frame's colours, worked out by
+    // the app's own rules, and the page can try a colour of the person's own.
+    const coloured = await call('update_onboarding_window', {
+      question: {
+        text: 'Which brand colour?',
+        colour: 'brand',
+        choices: [
+          { value: 'teal', label: 'Teal', description: 'From the logo.', colour: '#0F766E' },
+          { value: 'gold', label: 'Gold', description: 'From the website.', colour: '#facc15' },
+        ],
+      },
+    });
+    expect(coloured.error).toBe(false);
+    const colourState = JSON.parse(
+      (await fetchRaw(Number(page.port), `/state?k=${page.searchParams.get('k') ?? ''}`)).body,
+    ) as {
+      question: {
+        colour: string;
+        allowText: boolean;
+        choices: { colour: string; palette: Record<string, string> }[];
+      };
+    };
+    expect(colourState.question.colour).toBe('brand');
+    expect(colourState.question.allowText).toBe(true);
+    expect(colourState.question.choices[0]?.colour).toBe('#0f766e');
+    expect(colourState.question.choices[0]?.palette.accent).toBe('#0f766e');
+    expect(colourState.question.choices[0]?.palette.accentText).toBe('#ffffff');
+    // A light colour gets dark writing on it.
+    expect(colourState.question.choices[1]?.palette.accentText).not.toBe('#ffffff');
+    const own = JSON.parse(
+      (
+        await fetchRaw(
+          Number(page.port),
+          `/colours?for=shell&colour=%23123456&k=${page.searchParams.get('k') ?? ''}`,
+        )
+      ).body,
+    ) as Record<string, string>;
+    expect(own.shell).toBe('#123456');
+    expect(
+      (
+        await fetchRaw(
+          Number(page.port),
+          `/colours?for=shell&colour=red&k=${page.searchParams.get('k') ?? ''}`,
+        )
+      ).status,
+    ).toBe(400);
+    const refusedMany = await call('update_onboarding_window', {
+      question: { text: 'Colours?', colour: 'shell', multiple: true, choices: [] },
+    });
+    expect(refusedMany.error).toBe(true);
+    // The website card: names and plain values, a secret only as the file to copy it from.
+    const keyValue = await call('update_onboarding_window', {
+      website: {
+        variables: [{ name: 'INTEGR8_WEBSITE_KEY', value: 'anything' }],
+      },
+    });
+    expect(keyValue.error).toBe(true);
+    expect(keyValue.text).toContain('copyFrom');
+    const leaked = await call('update_onboarding_window', {
+      website: {
+        variables: [{ name: 'SITE_NOTE', value: `i8wk_${'a'.repeat(43)}` }],
+      },
+    });
+    expect(leaked.error).toBe(true);
+    const card = await call('update_onboarding_window', {
+      website: {
+        repoPath: 'C:\\sites\\nile-co',
+        host: 'Vercel',
+        variables: [
+          { name: 'INTEGR8_API_URL', value: 'https://api.integr8-media.com' },
+          { name: 'INTEGR8_WEBSITE_KEY', copyFrom: 'C:\\sites\\nile-co\\.env.local' },
+        ],
+        steps: ['Project → Settings → Environment Variables', 'Redeploy'],
+      },
+    });
+    expect(card.error).toBe(false);
+    const cardState = JSON.parse(
+      (await fetchRaw(Number(page.port), `/state?k=${page.searchParams.get('k') ?? ''}`)).body,
+    ) as { preview: { website: { variables: { name: string; value?: string }[] } } };
+    expect(cardState.preview.website.variables.map((variable) => variable.name)).toEqual([
+      'INTEGR8_API_URL',
+      'INTEGR8_WEBSITE_KEY',
+    ]);
+    expect(cardState.preview.website.variables[1]?.value).toBeUndefined();
     const waited = await call('wait_for_onboarding_answer', { seconds: 1 });
     expect(waited.text).toContain('No answer yet');
     expect((await call('close_onboarding_window')).text).toContain('closed');
@@ -462,5 +625,41 @@ describe('the onboarding tools', () => {
       seen.slice(before).filter((route) => route.startsWith('POST') || route.startsWith('PATCH')),
     ).toEqual([]);
     expect((await call('start_app_build', { confirmed: false })).error).toBe(true);
+  });
+
+  it('offer edit_company, and open a live company in edit mode with its people as counts', async () => {
+    const { prompts } = await client.listPrompts();
+    expect(prompts.map((prompt) => prompt.name)).toContain('edit_company');
+    // phase is 'published' from the test before: a live company.
+    const opened = await call('open_onboarding_window', {
+      slug: 'nile-co',
+      language: 'en',
+      mode: 'edit',
+    });
+    expect(opened.error).toBe(false);
+    expect(
+      (await call('update_onboarding_window', { fromCompany: true, area: 'forms' })).error,
+    ).toBe(false);
+    const page = new URL(/http:\/\/\S+/u.exec(opened.text)?.[0] ?? '');
+    const state = JSON.parse(
+      (await fetchRaw(Number(page.port), `/state?k=${page.searchParams.get('k') ?? ''}`)).body,
+    ) as {
+      mode: string;
+      preview: { phase: string; people: unknown[]; roleCounts: Record<string, number> };
+      areas: { key: string; status: string }[];
+    };
+    expect(state.mode).toBe('edit');
+    expect(state.preview.phase).toBe('live');
+    expect(state.preview.people).toEqual([]);
+    expect(state.preview.roleCounts).toEqual({ owner: 1, engineer: 4 });
+    expect(state.areas.find((area) => area.key === 'people')?.status).toBe('closed');
+    expect(state.areas.find((area) => area.key === 'forms')?.status).toBe('now');
+    const logged = await call('update_onboarding', {
+      slug: 'nile-co',
+      edit: { area: 'forms', note: 'Added a question to the visit form (draft)' },
+    });
+    expect(logged.error).toBe(false);
+    expect(logged.text).toContain('Changed later');
+    expect((await call('close_onboarding_window')).text).toContain('closed');
   });
 });

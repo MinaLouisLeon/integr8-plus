@@ -403,7 +403,7 @@ ${describeAnswer(saved)}`);
             ? 'in setup'
             : company.setupOpenUntil !== null
               ? `published, reopened for setup until ${company.setupOpenUntil} (setup routes only)`
-              : 'published';
+              : 'published and LIVE (its setup only; its people are the staff app’s)';
         const modulesOn = Object.entries(company.featureFlags)
           .filter(([, on]) => on)
           .map(([key]) => key);

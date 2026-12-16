@@ -96,22 +96,56 @@ prompts to give the AI, is [`docs/mcp/company-setup.html`](../mcp/company-setup.
 admin presses **Publish** on the staff app's company page: until then the server
 may set it up fully (`set_company_setup`; `call_api` as "company" for branding
 with `PATCH /v1/settings`, roles, job types and forms; `import_form_package`;
-`add_member`), and its invitations are held. Publishing emails them and ends the
-server's access, even mid-session. Staff may reopen a published company for 1 to
-24 hours with a reason; the server then reaches only its settings, roles, job
-types, qualification types, deadline rules, forms and PDF templates. The server
-never publishes, and the listing marks every real company `REAL`.
+`add_member`), and its invitations are held. Publishing emails them, and from
+then on the company is **live**: the server reaches only its setup (its settings
+and look, modules and tabs, roles, job types, qualification types, deadline
+rules, forms and PDF templates, claim categories, website address and switches),
+never its people, website keys, app builds or business records, even
+mid-session (the owner's decision of 2026-12-16, for `/edit-company`). Staff
+may still reopen a published company for 1 to 24 hours with a reason; it reaches
+the same setup routes. The server never publishes, and the listing marks every
+real company `REAL` or `LIVE`.
 
 **Onboarding a company step by step (P47).** In Claude Code, run
 `/onboard-company [short name]` (`.claude/commands/onboard-company.md`), or the
 server's own prompt `/mcp__integr8-dev__onboard_company`. The AI walks you through
-ten stages, one at a time: company, modules and tabs, look, settings (the rate per
-kilometre included), roles, job types and forms, expenses, people, check, and
-hand-over. It says what it will do and waits for your yes before every change,
+eleven stages, one at a time: company, modules and tabs, look, settings (the rate per
+kilometre included), roles, job types and forms (for each form it asks whether
+it is filled each time or once per person per month, P49), expenses (a daily or a
+monthly expense form), people, check, website, and hand-over; the window marks monthly
+forms.
+
+The **website** stage (skipped when the company shows no documents on a website)
+asks where the company's website repository is on this computer, whether it
+already has a search and a document page to connect or needs new ones, and builds
+them in the website's own look (its theme, fonts and components, never Integr8
+Plus's), asking before each file and never committing there. It tries them with a
+test company on `localhost` first, then sets the real company's https address and
+makes its website key only when you agree. The window's **Website** tab then lists
+what the website's host needs (Vercel's Environment Variables, for example):
+`INTEGR8_API_URL` with its value, and `INTEGR8_WEBSITE_KEY` with the file to copy
+it from yourself, never the key itself (the window refuses a secret's value). It says what it will do and waits for your yes before every change,
 never invents the company's data and never publishes. Where it stands is kept on
 this computer, one file per company (`<data folder>/onboarding/<slug>.json`,
 `0600`, no password, code or key: a note that reads like one is refused, tokens
 are hidden), so `/onboard-company <slug>` carries on where you stopped.
+
+**Changing a company later.** `/edit-company [short name]`
+(`.claude/commands/edit-company.md`, the server's prompt `edit_company`) says
+which API it is connected to (sign in to another, the local stack or the cloud
+server, with `pnpm dev-mcp login --api <address>`), lists every company it can
+reach with its kind (test, in setup, reopened, or **LIVE**), reads the chosen
+one and what onboarding kept on this computer, and opens the same window in
+**edit mode**: the areas (modules, look, settings, roles, forms, expenses,
+people, website, check) instead of the stages, each open, closed or changed,
+and a badge with the company's kind. Each area follows its onboarding stage's
+own words (`STAGE_TEXT` in `apps/dev-mcp/src/onboarding/prompt.ts`), so the two
+commands cannot drift apart. On a live company every write starts with
+**LIVE:** and what it changes for its people, forms are saved as drafts until
+you say to publish, and people are closed: the window shows only how many hold
+each role (`roleCounts`; the API gives this session no names or addresses of a
+live company's people). Each change is logged in the company's file
+(`edits`, its stages untouched) and in the company's audit log.
 
 At the start it offers the **onboarding window**, a page in your browser served
 by the program on `127.0.0.1` with a secret token, the same rules as the form
@@ -124,6 +158,12 @@ preview), its roles and people, and the checklist. English or Arabic
 (`onboardingWindow.*` in `@integr8/i18n`). The page is plain script in
 `apps/dev-mcp/src/onboarding/page.ts`, so the installed program needs no build
 for it.
+
+The brand and shell colours are asked as **colour questions**: each choice
+shows a swatch, and picking one recolours the preview at once, before anything
+is sent. A colour picker tries a colour of your own the same way and sends it as
+`#rrggbb`. The palette comes from the program (`GET /colours`), by the desktop
+app's own rules, so a light colour gets dark writing just as in the app.
 
 At hand-over the AI may switch the company's apps on and start their first
 build (`start_app_build`, only after you agree), and read the installers later
@@ -140,7 +180,8 @@ the account's keys, since those routes are for a full staff session only. If the
 company wants its own account, staff set it up on the company page → File storage.
 
 **Building for a published real company: use its test twin (P44).** The server
-never reaches a published company outside a reopen. Instead a super admin makes the company's twin in the
+reaches a published company for its setup only, and changes there reach its
+people at once. To build and try something new, use a twin instead: a super admin makes the company's twin in the
 staff app (company page → **Test twin**,
 [platform/](../platform/README.md#test-twins-p44)): a new test company,
 `<slug>-twin`, with the real company's settings, branding, modules, roles, job

@@ -1,5 +1,5 @@
 /**
- * The ten stages of onboarding a company with the developer MCP server (P47),
+ * The eleven stages of onboarding a company with the developer MCP server (P47),
  * in order. The `onboard_company` prompt walks them one by one; the progress
  * file and the window name them by key. What each stage does, and which tools
  * it uses, is the prompt's (`prompt.ts`); the window's names for them are in
@@ -15,6 +15,7 @@ export const STAGE_KEYS = [
   'expenses',
   'people',
   'check',
+  'website',
   'handover',
 ] as const;
 

@@ -208,6 +208,9 @@ export const companyDetailSchema = companySummarySchema.extend({
   companyApp: z.enum(['ready', 'apps_off', 'not_built', 'unavailable']),
   featureFlags: z.record(z.string(), z.boolean()),
   members: z.number().int(),
+  /** Active people per role, without names: all a limited staff session sees of a live company's people. */
+  roleCounts: z.record(z.string(), z.number().int()),
+  /** Empty for a limited staff session on a live company, like `invitations` and `storeReviewer`. */
   owners: z.array(
     z.object({ userId: z.uuid(), email: z.string(), role: z.string(), status: z.string() }),
   ),

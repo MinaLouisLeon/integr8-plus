@@ -18,7 +18,12 @@ export interface QuestionChoice {
    * they are agreeing to.
    */
   description?: string;
+  /** In a colour question, the colour this choice is (`#rrggbb`), tried on the preview when picked. */
+  colour?: string;
 }
+
+/** Which of the company's colours a colour question chooses. */
+export type ColourQuestion = 'brand' | 'shell';
 
 export interface WindowQuestion {
   id: string;
@@ -26,6 +31,12 @@ export interface WindowQuestion {
   choices: QuestionChoice[];
   multiple: boolean;
   allowText: boolean;
+  /**
+   * A colour question: its choices carry colours, and picking one (or a colour
+   * of the person's own, when allowText) shows it on the preview before it is
+   * sent.
+   */
+  colour?: ColourQuestion;
 }
 
 export interface WindowAnswer {
@@ -42,8 +53,57 @@ export interface PreviewPerson {
   role: string;
 }
 
+/**
+ * One setting the company's website host needs (Vercel's Environment
+ * Variables, for example). A secret's value is never here: `copyFrom` names the
+ * file on this computer the person copies it from themselves.
+ */
+export interface WebsiteVariable {
+  name: string;
+  value?: string;
+  copyFrom?: string;
+}
+
+/** The company website's part of the preview: where it is, and what its host needs. */
+export interface WebsitePreview {
+  repoPath?: string;
+  host?: string;
+  variables: WebsiteVariable[];
+  steps: string[];
+}
+
+/**
+ * How far this server reaches the company (the API's own answer, read back):
+ * a test company, a real one in setup, one reopened for setup, or a live one
+ * (published: its setup only, never its people or business).
+ */
+export type CompanyPhase = 'test' | 'setup' | 'reopened' | 'live';
+
+/** The areas `/edit-company` offers, in order; the onboarding stages they reuse. */
+export const EDIT_AREAS = [
+  'modules',
+  'look',
+  'settings',
+  'roles',
+  'forms',
+  'expenses',
+  'people',
+  'website',
+  'check',
+] as const satisfies readonly StageKey[];
+
+export type EditArea = (typeof EDIT_AREAS)[number];
+
+/** Closed to this server for a company in this phase: its people, once it is published. */
+export function areaClosed(area: StageKey, phase: CompanyPhase | undefined): boolean {
+  return area === 'people' && (phase === 'live' || phase === 'reopened');
+}
+
 export interface PreviewState {
   companyName?: string;
+  phase?: CompanyPhase;
+  /** Active people per role, without names: what is shown of a live company's people. */
+  roleCounts?: Record<string, number>;
   brandColour?: string;
   shellColour?: string;
   showCompanyName?: boolean;
@@ -52,10 +112,12 @@ export interface PreviewState {
   /** The company's modules, when read from the API. */
   modules?: Record<string, boolean>;
   assistant?: boolean;
-  forms: { title: string; status: string }[];
+  /** `monthly`: filled once per person per month (P49). */
+  forms: { title: string; status: string; monthly?: boolean }[];
   formsPreviewUrl?: string;
   roles: { name: string; description?: string }[];
   people: PreviewPerson[];
+  website?: WebsitePreview;
   checklist: { text: string; done: boolean }[];
   settings: { label: string; value: string }[];
 }
@@ -86,6 +148,13 @@ export class OnboardingSession {
     settings: [],
   };
   logo: Logo | undefined;
+  /** `edit`: `/edit-company` changing a company after onboarding, by area. */
+  mode: 'onboard' | 'edit' = 'onboard';
+  /** In edit mode, the area being worked on. */
+  area: StageKey | undefined;
+  /** In edit mode, the areas changed since the window opened. */
+  readonly edited = new Set<StageKey>();
+  private editsSeen = 0;
   private readonly answers: WindowAnswer[] = [];
   private readonly waiters = new Set<(answer: WindowAnswer | undefined) => void>();
   private readonly listeners = new Set<(event: SessionEvent) => void>();
@@ -100,6 +169,13 @@ export class OnboardingSession {
     if (progress.name !== undefined) {
       this.preview.companyName = progress.name;
     }
+    this.editsSeen = progress.edits?.length ?? 0;
+  }
+
+  /** Edit mode: areas instead of stages, and the edits logged from now on marked. */
+  startEditing(): void {
+    this.mode = 'edit';
+    this.changed();
   }
 
   subscribe(listener: (event: SessionEvent) => void): () => void {
@@ -118,6 +194,17 @@ export class OnboardingSession {
   }
 
   followProgress(progress: OnboardingProgress): void {
+    if (this.mode === 'edit') {
+      // The onboarding's own stages stay as they were; only this visit's edits show.
+      const edits = progress.edits ?? [];
+      for (const edit of edits.slice(this.editsSeen)) {
+        this.edited.add(edit.area);
+        this.area = edit.area;
+      }
+      this.editsSeen = edits.length;
+      this.changed();
+      return;
+    }
     this.stage = progress.stage;
     for (const key of STAGE_KEYS) {
       this.stages[key] = progress.stages[key].status;
