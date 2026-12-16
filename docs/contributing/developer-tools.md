@@ -127,6 +127,12 @@ preview), its roles and people, and the checklist. English or Arabic
 `apps/dev-mcp/src/onboarding/page.ts`, so the installed program needs no build
 for it.
 
+The brand and shell colours are asked as **colour questions**: each choice
+shows a swatch, and picking one recolours the preview at once, before anything
+is sent. A colour picker tries a colour of your own the same way and sends it as
+`#rrggbb`. The palette comes from the program (`GET /colours`), by the desktop
+app's own rules, so a light colour gets dark writing just as in the app.
+
 At hand-over the AI may switch the company's apps on and start their first
 build (`start_app_build`, only after you agree), and read the installers later
 (`get_app_release`). Both work only while the company is in setup: the API opens

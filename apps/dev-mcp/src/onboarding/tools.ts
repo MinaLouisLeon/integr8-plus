@@ -389,12 +389,30 @@ export function registerOnboardingTools(
                     .describe(
                       'What choosing it does and what follows from it, in a sentence or two, shown under the label. Give one for every choice.',
                     ),
+                  colour: z
+                    .string()
+                    .regex(HEX)
+                    .optional()
+                    .describe(
+                      'In a colour question, this choice’s colour as #rrggbb: shown as a swatch and tried on the preview when picked.',
+                    ),
                 }),
               )
               .max(30)
               .optional(),
             multiple: z.boolean().optional(),
-            allowText: z.boolean().optional(),
+            allowText: z
+              .boolean()
+              .optional()
+              .describe(
+                'A free answer. A colour question allows one by default: the person may pick a colour of their own, sent as #rrggbb.',
+              ),
+            colour: z
+              .enum(['brand', 'shell'])
+              .optional()
+              .describe(
+                'Makes it a colour question for the brand colour (buttons, highlights) or the shell colour (the side menu): every choice gives its colour, and the person sees each one on the preview before sending.',
+              ),
           })
           .optional(),
         clearQuestion: z.boolean().optional(),
@@ -445,16 +463,26 @@ export function registerOnboardingTools(
           session.clearQuestion();
           asked = ' The question was taken away.';
         } else if (input.question !== undefined) {
-          const choices = (input.question.choices ?? []).map(({ value, label, description }) => ({
-            value,
-            label,
-            ...(description === undefined ? {} : { description }),
-          }));
+          const colour = input.question.colour;
+          const choices = (input.question.choices ?? []).map(
+            ({ value, label, description, colour: shade }) => ({
+              value,
+              label,
+              ...(description === undefined ? {} : { description }),
+              ...(colour === undefined || shade === undefined
+                ? {}
+                : { colour: shade.toLowerCase() }),
+            }),
+          );
+          if (colour !== undefined && input.question.multiple === true) {
+            return failure('A colour question takes one colour: leave multiple out.');
+          }
           session.ask({
             text: input.question.text,
             choices,
             multiple: input.question.multiple === true,
-            allowText: input.question.allowText ?? choices.length === 0,
+            allowText: input.question.allowText ?? (colour !== undefined || choices.length === 0),
+            ...(colour === undefined ? {} : { colour }),
           });
           asked = ' The question is in the window: call wait_for_onboarding_answer.';
         } else {

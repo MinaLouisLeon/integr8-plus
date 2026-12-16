@@ -18,7 +18,12 @@ export interface QuestionChoice {
    * they are agreeing to.
    */
   description?: string;
+  /** In a colour question, the colour this choice is (`#rrggbb`), tried on the preview when picked. */
+  colour?: string;
 }
+
+/** Which of the company's colours a colour question chooses. */
+export type ColourQuestion = 'brand' | 'shell';
 
 export interface WindowQuestion {
   id: string;
@@ -26,6 +31,12 @@ export interface WindowQuestion {
   choices: QuestionChoice[];
   multiple: boolean;
   allowText: boolean;
+  /**
+   * A colour question: its choices carry colours, and picking one (or a colour
+   * of the person's own, when allowText) shows it on the preview before it is
+   * sent.
+   */
+  colour?: ColourQuestion;
 }
 
 export interface WindowAnswer {

@@ -38,6 +38,7 @@ export const onboardingWindowEn = {
     send: 'Send',
     sent: 'Sent. The AI tool will read it next.',
     orTerminal: 'You can also answer in the terminal.',
+    ownColour: 'Or pick a colour of your own',
   },
   preview: {
     heading: 'Preview',
@@ -53,6 +54,7 @@ export const onboardingWindowEn = {
     dashboardBody: 'The company’s people start here.',
     formsNone: 'No forms yet.',
     formMonthly: 'Monthly',
+    trying: 'Showing {{colour}}. Not sent yet: press Send to choose it.',
     openFormsPreview: 'Open the form preview',
     rolesHeading: 'Roles',
     rolesNone: 'No roles chosen yet.',

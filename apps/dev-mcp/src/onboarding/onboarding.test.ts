@@ -400,6 +400,8 @@ describe('the onboarding tools', () => {
     expect(words).toContain('once per person per month');
     expect(words).toContain('settings.period "month"');
     expect(words).toContain('monthly_expenses');
+    // Colours are tried on the window's preview before they are sent.
+    expect(words).toContain('question.colour "brand" or "shell"');
     const { tools } = await client.listTools();
     expect(tools.map((tool) => tool.name).filter((name) => name.includes('publish'))).toEqual([]);
   });
@@ -459,6 +461,56 @@ describe('the onboarding tools', () => {
     expect(state.question?.choices[0]?.description).toBe(
       'Leads and opportunities, with their own menu tab.',
     );
+    // A colour question: each choice carries the frame's colours, worked out by
+    // the app's own rules, and the page can try a colour of the person's own.
+    const coloured = await call('update_onboarding_window', {
+      question: {
+        text: 'Which brand colour?',
+        colour: 'brand',
+        choices: [
+          { value: 'teal', label: 'Teal', description: 'From the logo.', colour: '#0F766E' },
+          { value: 'gold', label: 'Gold', description: 'From the website.', colour: '#facc15' },
+        ],
+      },
+    });
+    expect(coloured.error).toBe(false);
+    const colourState = JSON.parse(
+      (await fetchRaw(Number(page.port), `/state?k=${page.searchParams.get('k') ?? ''}`)).body,
+    ) as {
+      question: {
+        colour: string;
+        allowText: boolean;
+        choices: { colour: string; palette: Record<string, string> }[];
+      };
+    };
+    expect(colourState.question.colour).toBe('brand');
+    expect(colourState.question.allowText).toBe(true);
+    expect(colourState.question.choices[0]?.colour).toBe('#0f766e');
+    expect(colourState.question.choices[0]?.palette.accent).toBe('#0f766e');
+    expect(colourState.question.choices[0]?.palette.accentText).toBe('#ffffff');
+    // A light colour gets dark writing on it.
+    expect(colourState.question.choices[1]?.palette.accentText).not.toBe('#ffffff');
+    const own = JSON.parse(
+      (
+        await fetchRaw(
+          Number(page.port),
+          `/colours?for=shell&colour=%23123456&k=${page.searchParams.get('k') ?? ''}`,
+        )
+      ).body,
+    ) as Record<string, string>;
+    expect(own.shell).toBe('#123456');
+    expect(
+      (
+        await fetchRaw(
+          Number(page.port),
+          `/colours?for=shell&colour=red&k=${page.searchParams.get('k') ?? ''}`,
+        )
+      ).status,
+    ).toBe(400);
+    const refusedMany = await call('update_onboarding_window', {
+      question: { text: 'Colours?', colour: 'shell', multiple: true, choices: [] },
+    });
+    expect(refusedMany.error).toBe(true);
     const waited = await call('wait_for_onboarding_answer', { seconds: 1 });
     expect(waited.text).toContain('No answer yet');
     expect((await call('close_onboarding_window')).text).toContain('closed');

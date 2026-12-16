@@ -40,6 +40,7 @@ export const onboardingWindowAr: Catalogue<typeof onboardingWindowEn> = {
     send: 'إرسال',
     sent: 'أُرسلت. ستقرؤها أداة الذكاء الاصطناعي بعد قليل.',
     orTerminal: 'يمكنك أيضًا الإجابة في الطرفية.',
+    ownColour: 'أو اختر لونًا خاصًا بك',
   },
   preview: {
     heading: 'المعاينة',
@@ -55,6 +56,7 @@ export const onboardingWindowAr: Catalogue<typeof onboardingWindowEn> = {
     dashboardBody: 'يبدأ موظفو الشركة من هنا.',
     formsNone: 'لا توجد نماذج بعد.',
     formMonthly: 'شهري',
+    trying: 'يُعرض الآن {{colour}}. لم يُرسل بعد: اضغط إرسال لاختياره.',
     openFormsPreview: 'فتح معاينة النموذج',
     rolesHeading: 'الأدوار',
     rolesNone: 'لم تُختر أدوار بعد.',
