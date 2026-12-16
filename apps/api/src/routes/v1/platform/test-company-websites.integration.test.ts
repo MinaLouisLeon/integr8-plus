@@ -43,7 +43,7 @@ beforeAll(async () => {
   limitedNotManager = await api.platformAdmin('helper', { scope: 'test_companies' });
   testCompany = await onboarded(true);
   realCompany = await onboarded(false);
-  // Published: a real company in setup is reachable by design (P46).
+  // Published: a live company is reachable for its setup only (/edit-company).
   await getPlatformDataSource().tenants.publish(realCompany);
 });
 
@@ -140,7 +140,7 @@ describe('flags from a limited session', () => {
     }
   });
 
-  it('may not switch any other flag, nor any flag on a real company', async () => {
+  it('may not switch any other flag on a test company; a live company’s modules are its setup', async () => {
     const other = await api.call(limited.accessToken, {
       method: 'PUT',
       url: `/v1/platform/companies/${testCompany}/flags/payroll`,
@@ -154,8 +154,7 @@ describe('flags from a limited session', () => {
       url: `/v1/platform/companies/${realCompany}/flags/website_files`,
       payload: { enabled: true },
     });
-    expect(real.statusCode).toBe(403);
-    expect(errorCode(real.body)).toBe('session_scope');
+    expect(real.statusCode, real.body).toBe(200);
   });
 });
 
@@ -185,14 +184,26 @@ describe('website and document links from a limited session', () => {
     expect(errorCode(refused.body)).toBe('session_scope');
   });
 
-  it('may not touch a real company', async () => {
-    const refused = await api.call(limited.accessToken, {
+  it('may set a live company’s https website, never localhost nor its apps', async () => {
+    const set = await api.call(limited.accessToken, {
       method: 'PATCH',
       url: `/v1/platform/companies/${realCompany}/settings`,
       payload: { websiteUrl: 'https://real.example' },
     });
-    expect(refused.statusCode).toBe(403);
-    expect(errorCode(refused.body)).toBe('session_scope');
+    expect(set.statusCode, set.body).toBe(200);
+    const local = await api.call(limited.accessToken, {
+      method: 'PATCH',
+      url: `/v1/platform/companies/${realCompany}/settings`,
+      payload: { websiteUrl: 'http://localhost:3000' },
+    });
+    expect(local.statusCode).toBe(422);
+    const apps = await api.call(limited.accessToken, {
+      method: 'PATCH',
+      url: `/v1/platform/companies/${realCompany}/settings`,
+      payload: { appsEnabled: true },
+    });
+    expect(apps.statusCode).toBe(403);
+    expect(errorCode(apps.body)).toBe('session_scope');
   });
 });
 

@@ -8,9 +8,9 @@ import { type ApiHarness, type PlatformAdmin, startApi } from '../../../testing/
  * A company's setup phase (P46).
  *
  * The developer MCP server's limited session may create a real company and
- * set it up while it is in setup; publishing ends that at once, a grant
- * already held included; a reopen lets it back for setup routes only, until
- * it ends or staff close it. The API holds all of it, not the tool.
+ * set it up while it is in setup; once published (live), or reopened, it
+ * reaches only the setup routes, a grant already held included, and never the
+ * company's people. The API holds all of it, not the tool.
  */
 
 let api: ApiHarness;
@@ -139,7 +139,7 @@ describe('a real company in setup', () => {
     }
   });
 
-  it('is out of reach once published, a grant already held included', async () => {
+  it('is reached for its setup only once published, a grant already held included', async () => {
     const published = await api.call(full.accessToken, {
       method: 'POST',
       url: `/v1/platform/companies/${tenantId}/publish`,
@@ -152,10 +152,14 @@ describe('a real company in setup', () => {
       method: 'GET',
       url: `/v1/platform/companies/${tenantId}`,
     });
-    expect(platformRead.statusCode).toBe(403);
-    const companyRead = await api.call(seat, { method: 'GET', url: '/v1/forms' });
-    expect(companyRead.statusCode).toBe(403);
-    expect(errorCode(companyRead)).toBe('session_scope');
+    expect(platformRead.statusCode).toBe(200);
+    expect(json<{ invitations: unknown[] }>(platformRead).invitations).toEqual([]);
+    expect((await api.call(seat, { method: 'GET', url: '/v1/forms' })).statusCode).toBe(200);
+    for (const url of ['/v1/customers', '/v1/members', '/v1/submissions']) {
+      const refused = await api.call(seat, { method: 'GET', url });
+      expect(refused.statusCode, url).toBe(403);
+      expect(errorCode(refused), url).toBe('session_scope');
+    }
     // Nor may it build a published company's apps or read its installers.
     for (const [method, path] of [
       ['POST', 'app-builds'],
@@ -229,7 +233,9 @@ describe('a real company in setup', () => {
     });
     expect(closed.statusCode, closed.body).toBe(200);
     expect(json<{ setupOpenUntil: string | null }>(closed).setupOpenUntil).toBeNull();
-    expect((await api.call(seat, { method: 'GET', url: '/v1/forms' })).statusCode).toBe(403);
+    // Closed, it is live again: its setup still open, its people not.
+    expect((await api.call(seat, { method: 'GET', url: '/v1/forms' })).statusCode).toBe(200);
+    expect((await api.call(seat, { method: 'GET', url: '/v1/members' })).statusCode).toBe(403);
   });
 
   it('records publishing and the reopen in the company’s own audit log', async () => {

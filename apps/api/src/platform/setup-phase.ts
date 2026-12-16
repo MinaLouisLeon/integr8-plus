@@ -11,13 +11,17 @@ import { getPlatformDataSource, type Tenant } from '@integr8/db';
  *   reason, until `setup_open_until`. It has real business records by now, and
  *   whatever the AI tool reads goes to its model provider, so only the setup
  *   routes are open (`openDuringReopen`).
- * - `none`: a published company: refused, like any real company before P46.
+ * - `live`: a published company, not reopened (2026-12-16, the owner's
+ *   decision for `/edit-company`): the same setup routes as a reopen, with no
+ *   time limit. Never its people, website keys, app builds or business
+ *   records; the company page leaves out people's addresses too.
+ * - `none`: a deleted company, or none: refused.
  *
  * Checked by the API on every request, not when a grant is made, so
  * publishing or the end of a reopen takes effect at once on a grant already
  * in hand.
  */
-export type SetupReach = 'test' | 'setup' | 'reopened' | 'none';
+export type SetupReach = 'test' | 'setup' | 'reopened' | 'live' | 'none';
 
 export function setupReach(
   tenant: Pick<Tenant, 'isTest' | 'phase' | 'setupOpenUntil' | 'deletedAt'> | undefined,
@@ -35,7 +39,12 @@ export function setupReach(
   if (tenant.setupOpenUntil !== null && tenant.setupOpenUntil.getTime() > now.getTime()) {
     return 'reopened';
   }
-  return 'none';
+  return 'live';
+}
+
+/** Whether only the setup routes are open: a reopened company, or a live one. */
+export function setupRoutesOnly(reach: SetupReach): boolean {
+  return reach === 'reopened' || reach === 'live';
 }
 
 export async function setupReachOf(tenantId: string, now: Date = new Date()): Promise<SetupReach> {
@@ -47,12 +56,13 @@ export const MAX_REOPEN_HOURS = 24;
 export const DEFAULT_REOPEN_HOURS = 8;
 
 /**
- * The company routes open to the developer MCP server while a published
- * company is reopened for setup (P46 D3), by method and path: its settings and
- * look, its roles, its job types, qualification types and deadline rules, and
- * its forms with their PDF templates. Nothing here reads a customer, a job, a
- * submission, money, stock, an asset, a person (their qualifications, HR
- * record or membership) or the audit log.
+ * The company routes open to the developer MCP server on a published company,
+ * reopened for setup (P46 D3) or live (`/edit-company`), by method and path:
+ * its settings and look, its roles, its job types, qualification types and
+ * deadline rules, its forms with their PDF templates, its claim categories and
+ * its website-access switches. Nothing here reads a customer, a job, a
+ * submission, money, stock, an asset, an expense claim, a person (their
+ * qualifications, HR record or membership) or the audit log.
  *
  * A list rather than a rule on permissions on purpose: `form.read` also opens
  * submissions, and `qualification.read` people's certificates. A new route
@@ -103,6 +113,13 @@ export const REOPEN_ROUTES: ReadonlySet<string> = new Set([
   'POST /v1/document-templates/:templateId/archive',
   'POST /v1/document-templates/:templateId/copy',
   'POST /v1/document-templates/:templateId/preview',
+  // What may be claimed for (names and ledger accounts), never the claims.
+  'GET /v1/expenses/categories',
+  'POST /v1/expenses/categories',
+  'PATCH /v1/expenses/categories/:categoryId',
+  // The company's own switches for its website (documents, jobs, quotes…).
+  'GET /v1/settings/website-access',
+  'PATCH /v1/settings/website-access',
 ]);
 
 export function openDuringReopen(route: { method: string; path: string }): boolean {
@@ -110,9 +127,11 @@ export function openDuringReopen(route: { method: string; path: string }): boole
 }
 
 /**
- * The staff routes naming a reopened company that stay open to the limited
- * session (P46 D3): reading the company, acting as it, and its modules, tabs
- * and assistant switches. Its website keys, outbox and audit stay closed.
+ * The staff routes naming a reopened or live company that stay open to the
+ * limited session (P46 D3): reading the company (without people's addresses
+ * when live), acting as it, and its modules, tabs, assistant switches and
+ * settings (its website address and document link address among them). Its
+ * website keys, app builds, outbox and audit stay closed.
  */
 export const REOPEN_PLATFORM_ROUTES: ReadonlySet<string> = new Set([
   'GET /v1/platform/companies/:tenantId',

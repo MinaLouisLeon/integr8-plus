@@ -124,6 +124,14 @@ assets, HR or the audit log (403 `session_scope`). **Close setup now**
 (`tenant.setup_reopened`, `tenant.setup_closed`). The company directory shows
 `phase`, `publishedAt` and `setupOpenUntil`.
 
+**Live** (2026-12-16, the owner's decision, for `/edit-company`): a published
+company that is not reopened is still reached by the developer server, on the
+same setup routes as a reopen and with no time limit (`setupReach` answers
+`live`), plus its claim categories and website-access switches. Never its
+people: the company page answers that session with no invitations, owners or
+store reviewer, only `roleCounts` (active people per role). Never its website
+keys, app builds or business records. A deleted company is out of reach.
+
 Also on the company page: modules and tabs, branding is set from the desktop app
 (staff, acting as the company), the document link pattern, "Show the company name
 beside the logo", website keys, the AI policy and members' shares, seats,

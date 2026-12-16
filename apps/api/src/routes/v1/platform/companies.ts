@@ -162,7 +162,6 @@ export const getCompanyRoute = defineRoute({
     404: { description: 'No such company.' },
   },
   handler: async ({ params }, context) => {
-    void context;
     const platform = getPlatformDataSource();
     const summary = (await platform.tenants.directory({ includeDeleted: true })).find(
       (company) => company.id === params.tenantId,
@@ -174,11 +173,14 @@ export const getCompanyRoute = defineRoute({
     const scheduled = await pendingPurges();
     const flags = await platform.settings.flagsFor(params.tenantId);
 
-    const owners = await withTenant(toTenantId(params.tenantId), async (tx) =>
-      (await tx.tenantUsers.list()).filter(
-        (member) => member.role === 'owner' || member.role === 'admin',
-      ),
-    );
+    const members = await withTenant(toTenantId(params.tenantId), (tx) => tx.tenantUsers.list());
+    const owners = members.filter((member) => member.role === 'owner' || member.role === 'admin');
+    const roleCounts: Record<string, number> = {};
+    for (const member of members) {
+      if (member.status === 'active') {
+        roleCounts[member.role] = (roleCounts[member.role] ?? 0) + 1;
+      }
+    }
     const invitations = await withTenant(toTenantId(params.tenantId), (tx) =>
       tx.invitations.listPending(),
     );
@@ -190,6 +192,10 @@ export const getCompanyRoute = defineRoute({
     const subscription = await platform.billing.find(params.tenantId);
     const tenant = await platform.tenants.findById(params.tenantId);
     const settings = await withTenant(toTenantId(params.tenantId), (tx) => tx.settings.get());
+    // A session limited to test companies reaching a live company sees its
+    // setup, never its people: no addresses, only how many hold each role.
+    const withoutPeople =
+      context.platform.scope === 'test_companies' && setupReach(tenant, new Date()) === 'live';
 
     const companyApp = await companyAppReadiness(
       { slug: summary.slug, isTest: summary.isTest, appsEnabled: settings.appsEnabled },
@@ -202,7 +208,7 @@ export const getCompanyRoute = defineRoute({
         ...toSummary(summary, scheduled),
         settings: toCompanySettings(settings, flags),
         companyApp,
-        invitations: invitations.map((invitation) => ({
+        invitations: (withoutPeople ? [] : invitations).map((invitation) => ({
           id: invitation.id,
           email: invitation.email,
           role: invitation.role,
@@ -222,14 +228,15 @@ export const getCompanyRoute = defineRoute({
                 readOnlyReason: tenant?.readOnlyReason ?? null,
               },
         featureFlags: flags,
-        owners: owners.map((member) => ({
+        roleCounts,
+        owners: (withoutPeople ? [] : owners).map((member) => ({
           userId: member.userId,
           email: member.email,
           role: member.role,
           status: member.status,
         })),
         storeReviewer:
-          reviewer === undefined
+          reviewer === undefined || withoutPeople
             ? null
             : {
                 userId: reviewer.userId,
@@ -599,7 +606,7 @@ export const updateCompanySettingsRoute = defineRoute({
   operationId: 'updateCompanySettings',
   summary: 'Change a company’s website, its document links, or whether its own apps are built',
   description:
-    'The branding facts the dashboard owns, and how its phone app is published (0023): `phoneDistribution` `apk` (an APK Integr8 staff send) or `stores` (the company’s own Google Play and App Store accounts, which the release pipeline then submits to), `playTrack` `internal` or `production`, and `appStoreId`, the App Store app record’s number (6 to 12 digits); a test company cannot publish to stores (409 `test_company_no_apps`). `documentLinkPattern` (0075) points the company’s document links at its own website: an https address with `{code}` in it, on the registered website’s host or one under it (422 `document_link_invalid`, `document_link_needs_website`, `document_link_other_site`); a test company may also use `http://localhost` or `http://127.0.0.1` for both (P43), any other company gets 422 `website_url_local_only` or `document_link_invalid`. A staff session limited to test companies may change only `websiteUrl` and `documentLinkPattern` on a test company, also the assistant switches on a real company in setup or reopened, and also `appsEnabled` on a real company still in setup (P47; 403 `session_scope` otherwise). Null goes back to Integr8’s page, and codes already printed keep working there either way. The rest of the look — logo, icon, colours, theme — is set from the desktop app while acting as the company, where it can be previewed. Switching `appsEnabled` on puts the company in the list the release pipeline builds for and, when the deployment can start builds (`APP_BUILDS=github`), starts its first build at once; `appBuild` says how that went, and is null when this change did not switch apps on.',
+    'The branding facts the dashboard owns, and how its phone app is published (0023): `phoneDistribution` `apk` (an APK Integr8 staff send) or `stores` (the company’s own Google Play and App Store accounts, which the release pipeline then submits to), `playTrack` `internal` or `production`, and `appStoreId`, the App Store app record’s number (6 to 12 digits); a test company cannot publish to stores (409 `test_company_no_apps`). `documentLinkPattern` (0075) points the company’s document links at its own website: an https address with `{code}` in it, on the registered website’s host or one under it (422 `document_link_invalid`, `document_link_needs_website`, `document_link_other_site`); a test company may also use `http://localhost` or `http://127.0.0.1` for both (P43), any other company gets 422 `website_url_local_only` or `document_link_invalid`. A staff session limited to test companies may change only `websiteUrl` and `documentLinkPattern` on a test company, also the assistant switches on a real company in setup, reopened or live, and also `appsEnabled` on a real company still in setup (P47; 403 `session_scope` otherwise). Null makes links use `<websiteUrl>/documents/<code>`; codes already printed keep the address they were printed with. A live company (published, not reopened) is the same as a reopened one for that session: the assistant switches, the website and the document link address, never its apps. The rest of the look — logo, icon, colours, theme — is set from the desktop app while acting as the company, where it can be previewed. Switching `appsEnabled` on puts the company in the list the release pipeline builds for and, when the deployment can start builds (`APP_BUILDS=github`), starts its first build at once; `appBuild` says how that went, and is null when this change did not switch apps on.',
   tags: ['platform'],
   security: 'platform',
   platformScopes: ['full', 'test_companies'],
