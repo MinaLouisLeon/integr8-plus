@@ -192,9 +192,12 @@ describe('backgrounds under every page', () => {
 
 describe('the Chromium printer', () => {
   const printers: ChromiumPrinter[] = [];
+  // Closing Chromium waits for it to exit, which on a busy machine (every
+  // package's tests at once, in the pre-push hook) takes longer than the
+  // default 10 seconds.
   afterAll(async () => {
     await Promise.all(printers.map((printer) => printer.close()));
-  });
+  }, 60_000);
 
   it('says plainly when there is no Chromium to run', async () => {
     const printer = new ChromiumPrinter({
