@@ -125,6 +125,53 @@ const DAILY_EXPENSES = {
   ],
 };
 
+/** A monthly form (P49): saved with `settings.period: 'month'`, one sheet per person per month. */
+const MONTHLY_EXPENSES = {
+  schemaVersion: 1,
+  title: t('Monthly expenses', 'المصروفات الشهرية'),
+  pages: [
+    {
+      id: 'month',
+      title: t('This month', 'هذا الشهر'),
+      sections: [
+        {
+          id: 'days',
+          title: t('A line for each expense', 'سطر لكل مصروف'),
+          repeat: { maxEntries: 100, entryLabel: t('Expense', 'مصروف') },
+          fields: [
+            { id: 'spent_on', type: 'date', label: t('Date', 'التاريخ'), required: true },
+            { id: 'what', type: 'text', label: t('What for', 'البند'), required: true },
+            {
+              id: 'amount',
+              type: 'decimal',
+              label: t('Amount', 'المبلغ'),
+              unit: 'EGP',
+              decimalPlaces: 2,
+              min: '0.01',
+              required: true,
+            },
+            { id: 'receipt', type: 'photo', label: t('Receipt', 'الإيصال') },
+          ],
+        },
+        {
+          id: 'totals',
+          title: t('Total', 'الإجمالي'),
+          fields: [
+            {
+              id: 'month_total',
+              type: 'decimal',
+              label: t('Total for the month', 'إجمالي الشهر'),
+              unit: 'EGP',
+              decimalPlaces: 2,
+              calculation: { kind: 'aggregate', operator: 'sum', section: 'days', field: 'amount' },
+            },
+          ],
+        },
+      ],
+    },
+  ],
+};
+
 const DAILY_EXPENSES_ACTIONS = [
   {
     id: 'lines',
@@ -693,6 +740,14 @@ export const EXAMPLES: readonly Example[] = [
       'The daily expense form, with actions: a repeating section of expense lines (type, date, amount or km × rate, receipt required except for mileage, note) that become one expense claim each (an expense_lines action).',
     definition: DAILY_EXPENSES,
     actions: DAILY_EXPENSES_ACTIONS,
+  },
+  {
+    key: 'monthly_expenses',
+    kind: 'form',
+    title: MONTHLY_EXPENSES.title,
+    description:
+      'A monthly form: save it with settings.period "month". Each person has one sheet a month with a line per expense and the month’s total; no claims or approvals. It closes by itself at the month’s end.',
+    definition: MONTHLY_EXPENSES,
   },
   {
     key: 'ac_service_certificate',

@@ -467,6 +467,9 @@ export function unpackFormPackage(
     settings: {
       fillRoles: [...formParsed.data.settings.fillRoles],
       signatureRequired: formParsed.data.settings.signatureRequired,
+      ...(formParsed.data.settings.period === undefined
+        ? {}
+        : { period: formParsed.data.settings.period }),
     },
     templates,
     files,

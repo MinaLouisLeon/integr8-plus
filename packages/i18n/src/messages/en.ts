@@ -1829,6 +1829,11 @@ export const en = {
       jobTypesHint:
         'A job of these types cannot be completed until this form is submitted for it. Applies to jobs created from now on.',
       jobTypesNone: 'No job types yet. Add them under Job types.',
+      period: 'How it is filled',
+      periodEach: 'Each time: every filling is its own record',
+      periodMonth: 'Once per person per month',
+      periodMonthHint:
+        'Each person has one sheet a month. Every time they open the form they add to it, from the desktop or the phone; the office can read it as it grows. It closes by itself at midnight at the end of the month, company time. A monthly form is never one of a job’s forms.',
       save: 'Save settings',
       saved: 'Settings saved.',
     },
@@ -1995,6 +2000,18 @@ export const en = {
       drafts: 'Carry on where you left off',
       noDrafts: 'No unfinished forms.',
       lastSaved: 'Last saved {{when}}',
+      openMonth: 'Open this month’s sheet',
+      monthly: 'Once a month',
+    },
+    month: {
+      sheet: 'Sheet for {{month}}',
+      openUntil: 'Open until {{day}}. Add to it as the month goes; it closes by itself.',
+      sendNow: 'Send it now to close it before the month ends.',
+      closed: 'Closed at the month’s end.',
+      missing_one: 'Closed at the month’s end with {{count}} answer missing.',
+      missing_other: 'Closed at the month’s end with {{count}} answers missing.',
+      readOnly: 'Its person is still filling it in. It can be read, not changed, until it closes.',
+      openMonths: 'Open months',
     },
     list: {
       title: 'Submissions',
@@ -6501,6 +6518,17 @@ export const en = {
   },
 
   mobile: {
+    monthly: {
+      title: 'Monthly forms',
+      intro:
+        'Forms you fill once a month. Each opens your sheet for this month; add to it as the month goes. It closes by itself at the month’s end.',
+      empty: 'There are no monthly forms for you.',
+      notStarted: 'Not started this month',
+      open_one: '{{month}}: {{count}} entry, open',
+      open_other: '{{month}}: {{count}} entries, open',
+      sent: '{{month}}: sent',
+      sendNow: 'Send it now',
+    },
     qualifications: {
       title: 'My qualifications',
       intro:

@@ -85,6 +85,7 @@ export function packFormPackage(input: FormPackageInput): Uint8Array {
   const settings = settingsSchema.safeParse({
     fillRoles: input.settings?.fillRoles ?? [...DEFAULT_FILL_ROLES],
     signatureRequired: input.settings?.signatureRequired ?? false,
+    ...(input.settings?.period === undefined ? {} : { period: input.settings.period }),
   });
   if (!settings.success) {
     throw new FormPackageError(

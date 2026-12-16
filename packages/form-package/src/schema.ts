@@ -1,4 +1,4 @@
-import { ROLES, type Role, roleSchema } from '@integr8/core';
+import { type FormPeriod, formPeriodSchema, ROLES, type Role, roleSchema } from '@integr8/core';
 import { localizedTextSchema, type LocalizedText, MAX_FORM_ACTIONS } from '@integr8/form-engine';
 import { z } from 'zod';
 import { PACKAGE_IMAGE_TYPES, type PackageImageType } from './images.js';
@@ -93,6 +93,11 @@ export interface FormPackageSettings {
   fillRoles: Role[];
   /** Whether a job using this form needs a signature before it can close. */
   signatureRequired: boolean;
+  /**
+   * How often each person fills it (P49): `month` for one sheet per person per
+   * month. Left out, every filling is its own record, as in files made before.
+   */
+  period?: FormPeriod;
 }
 
 export const settingsSchema = z.strictObject({
@@ -102,6 +107,7 @@ export const settingsSchema = z.strictObject({
     .max(ROLES.length)
     .refine((roles) => new Set(roles).size === roles.length, 'A role is listed twice'),
   signatureRequired: z.boolean(),
+  period: formPeriodSchema.optional(),
 });
 
 /**

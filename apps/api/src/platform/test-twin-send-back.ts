@@ -548,6 +548,7 @@ async function apply(
       createdBy: actor,
       fillRoles: form.fillRoles,
       signatureRequired: form.signatureRequired,
+      period: form.period,
     });
     formIds.set(form.id, created.id);
   }

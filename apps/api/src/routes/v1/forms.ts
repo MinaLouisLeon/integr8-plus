@@ -1,4 +1,4 @@
-import { holds, ROLES, roleSchema } from '@integr8/core';
+import { formPeriodSchema, holds, ROLES, roleSchema } from '@integr8/core';
 import {
   type Form,
   type FormVersion,
@@ -81,6 +81,11 @@ const formSchema = z.object({
   title: z.string(),
   fillRoles: z.array(roleSchema),
   signatureRequired: z.boolean(),
+  /**
+   * How often each person fills it (P49): `month` gives each person one sheet a
+   * month that they add to until the month ends; null, every filling is its own.
+   */
+  period: formPeriodSchema.nullable(),
   /** The job types that require this form to be submitted before a job of theirs can complete. */
   requiredByJobTypeIds: z.array(z.uuid()),
   clonedFromFormId: z.uuid().nullable(),
@@ -262,6 +267,7 @@ function formBody(form: Form, requiredByJobTypeIds: readonly string[] = []) {
     title: form.title,
     fillRoles: form.fillRoles,
     signatureRequired: form.signatureRequired,
+    period: form.period,
     requiredByJobTypeIds: [...requiredByJobTypeIds],
     clonedFromFormId: form.clonedFromFormId,
     sourceTemplateKey: form.sourceTemplateKey,
@@ -494,13 +500,37 @@ export async function formDetailBody(tx: TenantTransaction, manage: boolean, for
   };
 }
 
+/**
+ * The database's refusals of a monthly form (0029), as answers a person can act
+ * on. Caught after the transaction, which the refusal ended.
+ */
+export function periodRefused(error: unknown): never {
+  const { code, constraint } = error as { code?: string; constraint?: string };
+  if (code === '23514' && constraint === 'forms_period_frozen') {
+    throw conflict(
+      'form_period_frozen',
+      'This form has been filled, so how often it is filled can no longer change. Copy it to make a monthly one.',
+    );
+  }
+  if (
+    code === '23514' &&
+    (constraint === 'forms_period_not_on_jobs' || constraint === 'job_forms_not_monthly')
+  ) {
+    throw conflict(
+      'form_period_on_jobs',
+      'A monthly form is never one of a job’s forms: take it off the job types and jobs first, or choose another form.',
+    );
+  }
+  throw error;
+}
+
 export const updateFormRoute = defineRoute({
   method: 'patch',
   path: '/v1/forms/:formId',
   operationId: 'updateForm',
   summary: 'Rename a form or change its settings',
   description:
-    'Settings take effect immediately and are not versioned: who may fill a form, whether a signature is mandatory (a job with any submission of the form cannot complete without the customer’s sign-off, read from the form at that moment), and which job types require it — a job of a requiring type cannot complete until the form is submitted for it. The requirement applies to jobs created afterwards.',
+    'Settings take effect immediately and are not versioned: who may fill a form, whether a signature is mandatory (a job with any submission of the form cannot complete without the customer’s sign-off, read from the form at that moment), and which job types require it — a job of a requiring type cannot complete until the form is submitted for it. The requirement applies to jobs created afterwards. `period: month` makes it a monthly form (P49): one sheet per person per month. It changes only while the form has no submissions (409 `form_period_frozen`), and a monthly form is never on a job type or a job (409 `form_period_on_jobs`).',
   tags: TAGS,
   security: 'authenticated',
   permission: 'form.manage',
@@ -511,12 +541,17 @@ export const updateFormRoute = defineRoute({
       title: z.string().trim().min(1).max(200).optional(),
       fillRoles: z.array(roleSchema).min(1).max(ROLES.length).optional(),
       signatureRequired: z.boolean().optional(),
+      period: formPeriodSchema.nullable().optional(),
       requiredByJobTypeIds: z.array(z.uuid()).max(100).optional(),
     })
     .refine((value) => Object.keys(value).length > 0, 'Change at least one setting'),
   responses: {
     200: { description: 'The updated form.', schema: formSchema },
     404: { description: 'No such form.' },
+    409: {
+      description:
+        'The form has been filled, so how often it is filled cannot change (`form_period_frozen`), or a monthly form would be on a job type or job (`form_period_on_jobs`).',
+    },
   },
   handler: async ({ params, body }, context) => {
     const result = await withTenant(context.principal.tenantId, async (tx) => {
@@ -530,6 +565,7 @@ export const updateFormRoute = defineRoute({
               ...(settings.signatureRequired === undefined
                 ? {}
                 : { signatureRequired: settings.signatureRequired }),
+              ...(settings.period === undefined ? {} : { period: settings.period }),
             });
       if (form === undefined) {
         throw notFound('This form does not exist.');
@@ -554,7 +590,7 @@ export const updateFormRoute = defineRoute({
         .filter((link) => link.required)
         .map((link) => link.jobTypeId);
       return { form, requiring };
-    });
+    }).catch(periodRefused);
     return { status: 200, body: formBody(result.form, result.requiring) };
   },
 });

@@ -12,6 +12,7 @@ import { say } from '../text.js';
 import { buttonClass, inputClass } from '../widgets/types.js';
 import { keys, type Me, type RowAction, useScreens } from './api.js';
 import { BackLink, copyText, DashboardBackLink, Failure, InlineError, Loading } from './parts.js';
+import { monthName } from './month.js';
 
 /**
  * Finding submissions: by form, status, person, date, words in the answers,
@@ -45,7 +46,8 @@ interface Filters {
   workOrderId: string;
   siteId: string;
   customerId: string;
-  status: '' | 'submitted' | 'reopened';
+  /** `openMonths`: monthly sheets still open (P49). */
+  status: '' | 'submitted' | 'reopened' | 'openMonths';
   mine: boolean;
   from: string;
   to: string;
@@ -284,6 +286,7 @@ export function SubmissionListScreen({
                 </option>
                 <option value="submitted">{t('submissions.status.submitted')}</option>
                 <option value="reopened">{t('submissions.status.reopened')}</option>
+                <option value="openMonths">{t('submissions.month.openMonths')}</option>
               </select>
             )}
           </Labelled>
@@ -532,6 +535,13 @@ export function SubmissionListScreen({
                   </td>
                   <td className="px-4 py-3 text-content">
                     {t(`submissions.status.${item.status}`)}
+                    {item.periodStart === null ? null : (
+                      <span className="block text-xs text-content-muted">
+                        {t('submissions.month.sheet', {
+                          month: monthName(item.periodStart, locale),
+                        })}
+                      </span>
+                    )}
                     {item.amendedAt === null ? null : (
                       <span className="block text-xs text-content-muted">
                         {t('submissions.list.amended', {
@@ -740,7 +750,11 @@ function toQuery(filters: Filters) {
     .map((filter) => `${filter.field}:${filter.operator}:${filter.value}`);
   return {
     ...(filters.formId === '' ? {} : { formId: filters.formId }),
-    ...(filters.status === '' ? {} : { status: filters.status }),
+    ...(filters.status === ''
+      ? {}
+      : filters.status === 'openMonths'
+        ? { openMonths: 'true' as const }
+        : { status: filters.status }),
     ...(filters.mine ? { mine: 'true' as const } : {}),
     ...(filters.from === '' ? {} : { from: filters.from }),
     ...(filters.to === '' ? {} : { to: filters.to }),

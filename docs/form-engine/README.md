@@ -131,6 +131,33 @@ draft ──submit──▶ submitted ──reopen (reason)──▶ reopened �
   Files a submission names are indexed in `submission_file_uses`, so a file
   follows its submission's visibility. Photos open in a viewer.
 
+### Monthly forms (P49)
+
+A form whose settings say **filled once per person per month**
+(`forms.period = 'month'`, `period` in `form.json` and in Forms for AI) has one
+**sheet** per person per month instead of one submission per filling.
+
+- **One sheet.** Starting the form opens the person's sheet for the current
+  month (company time), or makes it. Its id is a UUID v5 of company, form,
+  person and month (`monthlySheetId` in `@integr8/core`), so a desktop and two
+  phones offline make the same sheet, and a unique index refuses a second one.
+  A phone's entries merge into it per repeating entry.
+- **Who reads it.** The author fills it all month. Roles with
+  `submission.read_all` read open sheets, read-only, and the submissions list has
+  an **Open months** filter.
+- **The month's end.** The worker's hourly `forms.close_months` closes every
+  sheet whose month has ended at midnight company time, through the submit path:
+  its actions run once, it counts once, it prints. A sheet with empty required
+  answers still closes and keeps the count (`missingAtClose`). **Send it now**
+  closes it early. Entries a phone recorded before the close and sent after are
+  kept. An owner or admin can reopen and correct a closed sheet as usual.
+- **Links.** An `open_form` action pointing at a monthly form links to the
+  person's sheet for that month instead of starting a new draft; several forms
+  may link to the same sheet.
+- **Never on jobs.** A monthly form cannot be one of a job type's or a work
+  order's forms (`form_monthly`, `form_period_on_jobs`), and its period cannot
+  change once a submission exists (`form_period_frozen`).
+
 ## Form actions
 
 A form version may carry **actions** (`form_versions.actions`, beside the

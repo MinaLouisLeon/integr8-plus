@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import {
   type AccountType,
   type DeadlineRule,
+  type FormPeriod,
   type PlatformUserId,
   POSTING_ROLES,
   type PostingRole,
@@ -161,6 +162,7 @@ export interface SourceForm {
   title: string;
   fillRoles: Role[];
   signatureRequired: boolean;
+  period: FormPeriod | null;
   published: { definition: Record<string, unknown>; actions: unknown[] } | null;
   draft: { definition: Record<string, unknown>; actions: unknown[] } | null;
   templates: IncomingTemplate[];
@@ -217,6 +219,7 @@ export async function readSetup(tenantId: string): Promise<SourceSetup> {
         title: form.title,
         fillRoles: form.fillRoles,
         signatureRequired: form.signatureRequired,
+        period: form.period,
         published:
           published === undefined
             ? null
@@ -573,6 +576,7 @@ export async function makeTestTwin(input: MakeTestTwinInput): Promise<MadeTestTw
           createdBy: actor,
           fillRoles: form.fillRoles,
           signatureRequired: form.signatureRequired,
+          period: form.period,
         });
         formIds.set(form.id, created.id);
       }

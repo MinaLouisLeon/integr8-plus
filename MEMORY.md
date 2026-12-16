@@ -26,7 +26,7 @@ the end of any piece of work that changes one of them, and date each section.
   `apps/api/src/app-info.ts` has a copy a test keeps equal. A version bump must also change
   every place listed under "Places that state the version".
 - **Migrations (2.0.0):** a new baseline, **0001_foundation … 0019_assistant**, one per module (P41),
-  then **0020_desktop_only** (P42, unreleased, branch `ccr-982c2137-h4as2m`), **0021_test_company_localhost** (P43, unreleased, branch `ccr-3cd2290c-d9znqu`), **0022_definer_functions_closed** (SEC-002, branch `ccr-87dc93be-pye3tx`), **0023_phone_stores** (P45, unreleased, branch `feat/remove-marketing-pages`), **0024_setup_phase** (P46, branch `feat/setup-phase`), **0025_expense_lines** (the daily expense form) and **0026_plans** (plans staff make), **0027_km_rate** (the company's rate per kilometre) and **0028_storage_costs** (P48), all unreleased on branch `claude/busy-pascal-zwjt7k`; the next one is **0029**. A 1.x database is refused (`before-baseline`) and is created again (setup guide
+  then **0020_desktop_only** (P42, unreleased, branch `ccr-982c2137-h4as2m`), **0021_test_company_localhost** (P43, unreleased, branch `ccr-3cd2290c-d9znqu`), **0022_definer_functions_closed** (SEC-002, branch `ccr-87dc93be-pye3tx`), **0023_phone_stores** (P45, unreleased, branch `feat/remove-marketing-pages`), **0024_setup_phase** (P46, branch `feat/setup-phase`), **0025_expense_lines** (the daily expense form) and **0026_plans** (plans staff make), **0027_km_rate** (the company's rate per kilometre) and **0028_storage_costs** (P48), all unreleased on branch `claude/busy-pascal-zwjt7k`, then **0029_monthly_forms** (P49, branch `feat/p49-monthly-forms`); the next one is **0030**. A 1.x database is refused (`before-baseline`) and is created again (setup guide
   Stage 11 part AJ). **Before 2.0.0** (history): `packages/db/migrations` reached **0079** (0079 `form_actions`, P40, unreleased,
   branch `ccr-916cc1b1-6sp5my`; 0078 `accountant_role`, unreleased, merged into `dev` in PR #188; 0077 `test_companies`, P38, unreleased, branch
   `ccr-56fb45d1-5mq6bt`). Before that it reached **0076** (0075 merged into `dev`, released
@@ -748,6 +748,18 @@ the end of any piece of work that changes one of them, and date each section.
   (TOTP, `lan:check` tests it), `lan:status`, `lan:down`, `lan:reset`. Not run here at the
   owner's request (only the settings and `docker compose config` were checked); the phone
   app is not covered. Docs: `docs/deployment/README.md`.
+- **Monthly forms, P49 (2026-12-16, branch `feat/p49-monthly-forms` from `dev`; migration
+  0029), as the owner chose it (D1 (b), D2–D5 and D7 (a), D8 the phone in P49):** a form set
+  to "filled once per person per month" (`forms.period = 'month'`) has one sheet per person
+  per month, id a UUID v5 (`monthlySheetId` in `@integr8/core`) so the desktop and offline
+  phones make the same one; office readers see open sheets read-only; the worker's hourly
+  `forms.close_months` closes them at midnight company time through the submit path (actions
+  once; empty required answers counted in `missingAtClose`); `open_form` to a monthly form
+  links to the person's sheet; never a job form. Phone schema version 13 and a Monthly forms
+  screen; `.integr8form` and Forms for AI carry `period` (`monthly_expenses` example); help
+  article `monthly_forms`. Run: the db (521) and whole API (773) integration suites on a
+  throwaway Postgres 16 (the worker closes nothing a minute before Cairo midnight and
+  everything at it), unit tests; not run: a Tauri or phone click-through across a month's end.
 - **The demo seeder goes through the API**, in-process with Fastify's `inject`, as the
   company's own people (plus a staff impersonation for staff-only setup). Direct inserts
   were rejected: they skip numbering, stock, ledger postings and audit, and produce data

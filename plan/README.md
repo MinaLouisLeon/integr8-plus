@@ -5,7 +5,7 @@ replaces the phase files written before 2.0.0 (P01–P41, in git history before
 the 2.0.0 docs commit). What is built is described in [`docs/`](../docs/README.md);
 this file holds only what is **not finished**: work in progress, the owner's
 open decisions and steps, and the phases not started. Phase numbers carry on
-from the old plan; P48 is the last used, so the next new phase is **P49**.
+from the old plan; P49 is the last used, so the next new phase is **P50**.
 
 ## What 2.0.0 is
 
@@ -18,6 +18,16 @@ servers (`transfer`). All data before 2.0.0 was test data, so a 1.x database is
 created again rather than upgraded.
 
 ## In progress
+
+### P49 Monthly forms: one per person per month
+
+[P49](./2.5.0/P49-monthly-forms.md): **built** 2026-12-16 on branch
+`feat/p49-monthly-forms` with the owner's answers to D1–D8 (the phone included,
+offline too). Left: the owner clicks through a monthly form in the desktop app and
+on a phone, across a month's end. A form setting, "filled once per person per month": each
+person has one sheet a month that they add to from the phone or the desktop, the
+office reads it while the month runs, and it closes at the month's end through the
+submit path, so form actions run once and `open_form` can point at it. Migration 0029. First use: a daily expense sheet for companies without HR or accounting.
 
 ### P42 Desktop only
 

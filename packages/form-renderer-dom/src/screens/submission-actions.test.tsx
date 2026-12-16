@@ -31,6 +31,8 @@ function detail(formActions: FormActions, nextForms: SubmissionDetail['nextForms
       submittedBy: PERSON,
       submittedAt: '2026-12-01T12:00:00.000Z',
       amendedAt: null,
+      periodStart: null,
+      missingAtClose: null,
       createdAt: '2026-12-01T11:00:00.000Z',
       updatedAt: '2026-12-01T12:00:00.000Z',
       answers: {},

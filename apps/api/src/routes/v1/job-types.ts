@@ -119,14 +119,25 @@ async function requireForms(
   if (forms === undefined || forms.length === 0) {
     return;
   }
-  const known = new Set((await tx.forms.listForms()).map((form) => form.id));
-  const unknown = forms.findIndex((form) => !known.has(form.formId));
+  const listed = new Map((await tx.forms.listForms()).map((form) => [form.id, form]));
+  const unknown = forms.findIndex((form) => !listed.has(form.formId));
   if (unknown >= 0) {
     throw unprocessable('unknown_form', 'A form on this job type does not exist.', [
       {
         field: `body.forms.${String(unknown)}.formId`,
         code: 'unknown_form',
         message: 'Choose one of the company’s forms.',
+      },
+    ]);
+  }
+  // A monthly form is one sheet a month, never one of a visit's forms (P49, D7).
+  const monthly = forms.findIndex((form) => listed.get(form.formId)?.period === 'month');
+  if (monthly >= 0) {
+    throw unprocessable('form_monthly', 'A monthly form cannot be one of a job type’s forms.', [
+      {
+        field: `body.forms.${String(monthly)}.formId`,
+        code: 'form_monthly',
+        message: 'A monthly form is filled once a month, not on jobs. Choose another form.',
       },
     ]);
   }

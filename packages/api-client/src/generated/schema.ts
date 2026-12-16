@@ -888,7 +888,7 @@ export interface paths {
         head?: never;
         /**
          * Rename a form or change its settings
-         * @description Settings take effect immediately and are not versioned: who may fill a form, whether a signature is mandatory (a job with any submission of the form cannot complete without the customer’s sign-off, read from the form at that moment), and which job types require it — a job of a requiring type cannot complete until the form is submitted for it. The requirement applies to jobs created afterwards.
+         * @description Settings take effect immediately and are not versioned: who may fill a form, whether a signature is mandatory (a job with any submission of the form cannot complete without the customer’s sign-off, read from the form at that moment), and which job types require it — a job of a requiring type cannot complete until the form is submitted for it. The requirement applies to jobs created afterwards. `period: month` makes it a monthly form (P49): one sheet per person per month. It changes only while the form has no submissions (409 `form_period_frozen`), and a monthly form is never on a job type or a job (409 `form_period_on_jobs`).
          */
         patch: operations["updateForm"];
         trace?: never;
@@ -1219,13 +1219,13 @@ export interface paths {
         };
         /**
          * Find submissions
-         * @description Newest first, a page at a time. Without `status`, lists submitted and reopened submissions; `status=draft` lists the caller’s own drafts. People without `submission.read_all` see only their own.
+         * @description Newest first, a page at a time. Without `status`, lists submitted and reopened submissions; `status=draft` lists the caller’s own drafts; `openMonths=true` lists monthly sheets still open (P49), everyone’s for people with `submission.read_all`. People without `submission.read_all` see only their own.
          */
         get: operations["listSubmissions"];
         put?: never;
         /**
          * Start filling a form
-         * @description Creates a draft against the form’s latest published version. The draft is saved on the server, so it can be finished on another device. Honours `Idempotency-Key`.
+         * @description Creates a draft against the form’s latest published version. The draft is saved on the server, so it can be finished on another device. For a monthly form (P49) it opens the caller’s sheet for this month instead: 200 with the sheet when it was already started, 201 when it is made now, 409 `monthly_sheet_sent` when this month’s sheet was sent; a monthly form is never filled for a job or an asset (422 `form_monthly`). Honours `Idempotency-Key`.
          */
         post: operations["startSubmission"];
         delete?: never;
@@ -14204,6 +14204,8 @@ export interface operations {
                             title: string;
                             fillRoles: ("owner" | "admin" | "hr_manager" | "inventory_manager" | "accountant" | "dispatcher" | "engineer" | "viewer")[];
                             signatureRequired: boolean;
+                            /** @enum {string|null} */
+                            period: "month" | null;
                             requiredByJobTypeIds: string[];
                             /** Format: uuid */
                             clonedFromFormId: string | null;
@@ -14307,6 +14309,8 @@ export interface operations {
                             title: string;
                             fillRoles: ("owner" | "admin" | "hr_manager" | "inventory_manager" | "accountant" | "dispatcher" | "engineer" | "viewer")[];
                             signatureRequired: boolean;
+                            /** @enum {string|null} */
+                            period: "month" | null;
                             requiredByJobTypeIds: string[];
                             /** Format: uuid */
                             clonedFromFormId: string | null;
@@ -14456,6 +14460,8 @@ export interface operations {
                             title: string;
                             fillRoles: ("owner" | "admin" | "hr_manager" | "inventory_manager" | "accountant" | "dispatcher" | "engineer" | "viewer")[];
                             signatureRequired: boolean;
+                            /** @enum {string|null} */
+                            period: "month" | null;
                             requiredByJobTypeIds: string[];
                             /** Format: uuid */
                             clonedFromFormId: string | null;
@@ -14594,6 +14600,8 @@ export interface operations {
                     title?: string;
                     fillRoles?: ("owner" | "admin" | "hr_manager" | "inventory_manager" | "accountant" | "dispatcher" | "engineer" | "viewer")[];
                     signatureRequired?: boolean;
+                    /** @enum {string|null} */
+                    period?: "month" | null;
                     requiredByJobTypeIds?: string[];
                 };
             };
@@ -14611,6 +14619,8 @@ export interface operations {
                         title: string;
                         fillRoles: ("owner" | "admin" | "hr_manager" | "inventory_manager" | "accountant" | "dispatcher" | "engineer" | "viewer")[];
                         signatureRequired: boolean;
+                        /** @enum {string|null} */
+                        period: "month" | null;
                         requiredByJobTypeIds: string[];
                         /** Format: uuid */
                         clonedFromFormId: string | null;
@@ -14640,6 +14650,13 @@ export interface operations {
             };
             /** @description No such form. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The form has been filled, so how often it is filled cannot change (`form_period_frozen`), or a monthly form would be on a job type or job (`form_period_on_jobs`). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -14716,6 +14733,8 @@ export interface operations {
                             title: string;
                             fillRoles: ("owner" | "admin" | "hr_manager" | "inventory_manager" | "accountant" | "dispatcher" | "engineer" | "viewer")[];
                             signatureRequired: boolean;
+                            /** @enum {string|null} */
+                            period: "month" | null;
                             requiredByJobTypeIds: string[];
                             /** Format: uuid */
                             clonedFromFormId: string | null;
@@ -15889,6 +15908,8 @@ export interface operations {
                             title: string;
                             fillRoles: ("owner" | "admin" | "hr_manager" | "inventory_manager" | "accountant" | "dispatcher" | "engineer" | "viewer")[];
                             signatureRequired: boolean;
+                            /** @enum {string|null} */
+                            period: "month" | null;
                             requiredByJobTypeIds: string[];
                             /** Format: uuid */
                             clonedFromFormId: string | null;
@@ -16572,6 +16593,7 @@ export interface operations {
                 to?: string;
                 q?: string;
                 workOrderId?: string;
+                openMonths?: "true" | "false";
                 siteId?: string;
                 customerId?: string;
                 filter?: string | string[];
@@ -16619,6 +16641,8 @@ export interface operations {
                             amendedAt: string | null;
                             createdAt: string;
                             updatedAt: string;
+                            periodStart: string | null;
+                            missingAtClose: number | null;
                         }[];
                         nextCursor: string | null;
                     };
@@ -16703,6 +16727,168 @@ export interface operations {
             };
         };
         responses: {
+            /** @description A monthly form’s sheet for this month, already started (P49). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        submission: {
+                            /** Format: uuid */
+                            id: string;
+                            workOrder: {
+                                /** Format: uuid */
+                                id: string;
+                                reference: number;
+                                referenceLabel: string;
+                            } | null;
+                            /** Format: uuid */
+                            formId: string;
+                            formTitle: string;
+                            title: string | null;
+                            /** Format: uuid */
+                            formVersionId: string;
+                            versionNumber: number | null;
+                            /** @enum {string} */
+                            status: "draft" | "submitted" | "reopened";
+                            revision: number;
+                            submittedBy: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            };
+                            submittedAt: string | null;
+                            amendedAt: string | null;
+                            createdAt: string;
+                            updatedAt: string;
+                            periodStart: string | null;
+                            missingAtClose: number | null;
+                            answers: {
+                                [key: string]: unknown;
+                            };
+                            submitLocation: ({
+                                /** @enum {string} */
+                                status: "captured";
+                                latitude: string;
+                                longitude: string;
+                                accuracyMeters?: string;
+                                /** Format: date-time */
+                                capturedAt: string;
+                            } | {
+                                /** @enum {string} */
+                                status: "denied" | "unavailable";
+                            }) | null;
+                        };
+                        version: {
+                            /** Format: uuid */
+                            id: string;
+                            versionNumber: number | null;
+                            definition: {
+                                [key: string]: unknown;
+                            };
+                        };
+                        events: {
+                            sequence: number;
+                            /** @enum {string} */
+                            kind: "submitted" | "reopened" | "amended";
+                            answers: {
+                                [key: string]: unknown;
+                            } | null;
+                            actor: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            };
+                            reason: string | null;
+                            location: ({
+                                /** @enum {string} */
+                                status: "captured";
+                                latitude: string;
+                                longitude: string;
+                                accuracyMeters?: string;
+                                /** Format: date-time */
+                                capturedAt: string;
+                            } | {
+                                /** @enum {string} */
+                                status: "denied" | "unavailable";
+                            }) | null;
+                            occurredAt: string;
+                        }[];
+                        can: {
+                            edit: boolean;
+                            submit: boolean;
+                            reopen: boolean;
+                        };
+                        asset: {
+                            /** Format: uuid */
+                            id: string;
+                            reference: string;
+                            name: string;
+                        } | null;
+                        carriedOver: {
+                            /** Format: uuid */
+                            fromSubmissionId: string;
+                            fields: string[];
+                        } | null;
+                        formActions: {
+                            results: {
+                                actionId: string;
+                                /** @enum {string} */
+                                kind: "expense_claim" | "open_form" | "expense_lines";
+                                /** @enum {string} */
+                                outcome: "made" | "skipped" | "failed";
+                                reasonCode: string | null;
+                                reason: string | null;
+                                claim: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    reference: string;
+                                    status: string;
+                                    amount: string;
+                                    payableAmount: string;
+                                    currency: string;
+                                } | null;
+                                lines: {
+                                    entryId: string;
+                                    /** Format: uuid */
+                                    claimId: string;
+                                    reference: string;
+                                    status: string;
+                                    spentOn: string;
+                                    amount: string;
+                                    payableAmount: string;
+                                    currency: string;
+                                }[];
+                                followUp: {
+                                    /** Format: uuid */
+                                    submissionId: string;
+                                    /** Format: uuid */
+                                    formId: string;
+                                    formTitle: string;
+                                    /** @enum {string} */
+                                    status: "draft" | "submitted" | "reopened";
+                                    required: boolean;
+                                } | null;
+                            }[];
+                            openedFrom: {
+                                /** Format: uuid */
+                                submissionId: string;
+                                formTitle: string;
+                            } | null;
+                            canRetry: boolean;
+                        };
+                        nextForms: {
+                            /** Format: uuid */
+                            submissionId: string;
+                            /** Format: uuid */
+                            formId: string;
+                            formTitle: string;
+                            required: boolean;
+                        }[];
+                    };
+                };
+            };
             /** @description The draft, with the version it is bound to. */
             201: {
                 headers: {
@@ -16738,6 +16924,8 @@ export interface operations {
                             amendedAt: string | null;
                             createdAt: string;
                             updatedAt: string;
+                            periodStart: string | null;
+                            missingAtClose: number | null;
                             answers: {
                                 [key: string]: unknown;
                             };
@@ -16886,21 +17074,19 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The job is closed (`work_order_closed`), the form is not one of its forms (`form_not_on_work_order`), the asset is not one of its assets (`asset_not_on_work_order`) or is retired (`asset_retired`), or the plan’s submissions for the month are used up (`submission_limit_reached`). */
+            /** @description This month’s sheet of a monthly form was already sent (`monthly_sheet_sent`), the job is closed (`work_order_closed`), the form is not one of its forms (`form_not_on_work_order`), the asset is not one of its assets (`asset_not_on_work_order`) or is retired (`asset_retired`), or the plan’s submissions for the month are used up (`submission_limit_reached`). */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description The request failed validation. */
+            /** @description A monthly form named with a job or an asset (`form_monthly`). */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
+                content?: never;
             };
             /** @description Rate limit exceeded. */
             429: {
@@ -16942,6 +17128,7 @@ export interface operations {
                 to?: string;
                 q?: string;
                 workOrderId?: string;
+                openMonths?: "true" | "false";
                 siteId?: string;
                 customerId?: string;
                 filter?: string | string[];
@@ -17070,6 +17257,8 @@ export interface operations {
                             amendedAt: string | null;
                             createdAt: string;
                             updatedAt: string;
+                            periodStart: string | null;
+                            missingAtClose: number | null;
                             answers: {
                                 [key: string]: unknown;
                             };
@@ -17312,6 +17501,8 @@ export interface operations {
                         amendedAt: string | null;
                         createdAt: string;
                         updatedAt: string;
+                        periodStart: string | null;
+                        missingAtClose: number | null;
                     };
                 };
             };
@@ -17444,6 +17635,8 @@ export interface operations {
                             amendedAt: string | null;
                             createdAt: string;
                             updatedAt: string;
+                            periodStart: string | null;
+                            missingAtClose: number | null;
                             answers: {
                                 [key: string]: unknown;
                             };
@@ -17690,6 +17883,8 @@ export interface operations {
                             amendedAt: string | null;
                             createdAt: string;
                             updatedAt: string;
+                            periodStart: string | null;
+                            missingAtClose: number | null;
                             answers: {
                                 [key: string]: unknown;
                             };
@@ -17934,6 +18129,8 @@ export interface operations {
                             amendedAt: string | null;
                             createdAt: string;
                             updatedAt: string;
+                            periodStart: string | null;
+                            missingAtClose: number | null;
                             answers: {
                                 [key: string]: unknown;
                             };
@@ -62404,6 +62601,8 @@ export interface operations {
                             amendedAt: string | null;
                             createdAt: string;
                             updatedAt: string;
+                            periodStart: string | null;
+                            missingAtClose: number | null;
                             answers: {
                                 [key: string]: unknown;
                             };
@@ -75058,7 +75257,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description No such form, or nothing published to fill. */
+            /** @description No such form, nothing published to fill, or a monthly form (`form_monthly`). */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -82273,6 +82472,8 @@ export interface operations {
                                 title: string;
                                 fillRoles: ("owner" | "admin" | "hr_manager" | "inventory_manager" | "accountant" | "dispatcher" | "engineer" | "viewer")[];
                                 signatureRequired: boolean;
+                                /** @enum {string|null} */
+                                period: "month" | null;
                                 requiredByJobTypeIds: string[];
                                 /** Format: uuid */
                                 clonedFromFormId: string | null;
@@ -82355,6 +82556,8 @@ export interface operations {
                             updatedAt: string;
                             /** Format: uuid */
                             openedFrom: string | null;
+                            /** Format: date */
+                            periodStart: string | null;
                         }[];
                         shifts: {
                             /** Format: uuid */
@@ -82843,6 +83046,8 @@ export interface operations {
                         companyValues: {
                             kmRate: string | null;
                         } | null;
+                        timezone: string | null;
+                        monthlyFormIds: string[] | null;
                     };
                 };
             };
@@ -83024,6 +83229,8 @@ export interface operations {
                                 fromSubmissionId: string;
                                 fields: string[];
                             } | null;
+                            /** Format: date */
+                            periodStart?: string;
                         };
                     } | {
                         /** Format: uuid */

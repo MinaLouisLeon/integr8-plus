@@ -1,5 +1,6 @@
 import {
   type ActivityKind,
+  type FormPeriod,
   type ActivityStatus,
   type CreditNoteStatus,
   type FinanceDocumentKind,
@@ -543,6 +544,8 @@ export interface FormsTable {
   signature_required: Generated<boolean>;
   cloned_from_form_id: string | null;
   source_template_key: string | null;
+  /** How often each person fills it (0029, P49): null each time, `month` one sheet a month. */
+  period: ColumnType<FormPeriod | null, FormPeriod | null | undefined, FormPeriod | null>;
 }
 
 export interface FormVersionsTable {
@@ -692,6 +695,13 @@ export interface SubmissionsTable {
   submitted_after_close: Generated<boolean>;
   /** The name given at the submit step (0076). Null shows the form's title. */
   title: Generated<string | null>;
+  /**
+   * A monthly form's sheet (0029, P49): the first day of its month, `YYYY-MM-DD`,
+   * in the company's time zone. Set at insert and never changed.
+   */
+  period_start: ColumnType<string | Date | null, string | null | undefined, never>;
+  /** How many answers were missing when the month's end closed the sheet (0029, D3). */
+  missing_at_close: ColumnType<number | null, number | null | undefined, number | null>;
   created_at: CreatedAt;
   updated_at: UpdatedAt;
 }

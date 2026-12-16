@@ -226,6 +226,8 @@ describe('syncing the day', () => {
       assets: [],
       expenseCategories: null,
       companyValues: null,
+      timezone: null,
+      monthlyFormIds: null,
       myQualifications: null,
     };
     const downloads: string[] = [];
