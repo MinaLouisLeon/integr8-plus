@@ -3,7 +3,7 @@
 ## Before you start
 
 ```bash
-pnpm install                       # Node >=22.22.1 <23 (22.23.4 in .nvmrc), pnpm 10
+pnpm install                       # Node >=22.22.1 <23 (22.24.0 in .nvmrc), pnpm 10
 pnpm build | lint | typecheck | test     # the whole workspace; none needs a database
 pnpm --filter @integr8/<pkg> <script>    # one package
 pnpm test:integration              # needs a disposable Postgres (below)
