@@ -37,7 +37,7 @@ packages under `packages/`. See [`docs/architecture.md`](./docs/architecture.md)
 
 | Tool     | Version                                     | For                                         |
 | -------- | ------------------------------------------- | ------------------------------------------- |
-| Node     | 22.22.1 or newer 22.x (22.23.4 in `.nvmrc`) | Everything                                  |
+| Node     | 22.22.1 or newer 22.x (22.24.0 in `.nvmrc`) | Everything                                  |
 | pnpm     | 10.x (`corepack enable`)                    | Everything                                  |
 | Postgres | 16                                          | The API, the CLIs and the integration tests |
 | Rust     | stable                                      | Only the desktop app as a native window     |

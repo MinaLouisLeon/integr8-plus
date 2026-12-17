@@ -26,8 +26,7 @@ export const FIRST_APP_READING_FORMAT: Readonly<Record<number, string>> = Object
  * Added to a form's name for an app too old to open it. Both languages: the
  * server does not know which one the phone shows.
  */
-export const UPDATE_APP_MARK =
-  ' — Update the app to open this form · حدّث التطبيق لفتح هذا النموذج';
+export const UPDATE_APP_MARK = ' — Update the app to open this form · حدّث التطبيق لفتح هذا النموذج';
 
 /** The format a definition declares, 1 when it says nothing readable. */
 export function definitionFormat(definition: Record<string, unknown>): number {
