@@ -26,15 +26,13 @@ export const apiErrorsAr: Catalogue<typeof apiErrorsEn> = {
   ai_level_required: 'يحتاج هذا إلى مستوى من المساعد أعلى مما تتضمنه خطة شركتك.',
   ai_member_budget_exceeded:
     'استُهلك رصيدك من المساعد لهذا الشهر. يتجدد في أول الشهر القادم بالتوقيت العالمي.',
-  ai_member_limits_changed:
-    'غيّر شخص آخر حصة هذا الشخص من المساعد أولًا. أعد التحميل وحاول مجددًا.',
+  ai_member_limits_changed: 'غيّر شخص آخر حصة هذا الشخص من المساعد أولًا. أعد التحميل وحاول مجددًا.',
   ai_monthly_quota_exceeded:
     'استُهلكت رسائل المساعد لهذا الشهر. تتجدد في أول الشهر القادم بالتوقيت العالمي.',
   ai_monthly_token_quota_exceeded:
     'استُهلك رصيد المساعد لهذا الشهر. يتجدد في أول الشهر القادم بالتوقيت العالمي.',
   ai_policy_changed: 'غيّر شخص آخر هذه السياسة أولًا. أعد التحميل وحاول مجددًا.',
-  ai_policy_invalid:
-    'السياسة غير متسقة: المستوى المفعَّل يحتاج إلى نمط حصة وإلى الحدود التي يسمّيها.',
+  ai_policy_invalid: 'السياسة غير متسقة: المستوى المفعَّل يحتاج إلى نمط حصة وإلى الحدود التي يسمّيها.',
   ai_provider_unavailable: 'لم يستطع المساعد الوصول إلى نموذجه. حاول بعد لحظات.',
   ai_request_in_progress: 'ما زال هذا السؤال قيد الإجابة. انتظر الإجابة بدلًا من إرساله مجددًا.',
   ai_shares_over_total: 'ستتجاوز الحصص مجتمعةً 100٪ من رصيد الشركة. اخفض حصة شخص آخر أولًا.',
@@ -134,8 +132,7 @@ export const apiErrorsAr: Catalogue<typeof apiErrorsEn> = {
   deletion_scheduled: 'حذف هذه الشركة مجدول بالفعل.',
   deliberate_probe: 'خطأ متعمَّد لاختبار الإبلاغ عن الأخطاء.',
   description_required: 'صِف السطر: السطر الذي لا يحمل صنفًا يحتاج إلى وصف.',
-  developer_reason_required:
-    'يجب أن تذكر أداة المطوّرين ما تختبره: ابدأ السبب بـ «Developer MCP:».',
+  developer_reason_required: 'يجب أن تذكر أداة المطوّرين ما تختبره: ابدأ السبب بـ «Developer MCP:».',
   document_expiry_past: 'تاريخ الانتهاء قد مضى. اختر تاريخًا لاحقًا.',
   document_fields_invalid: 'بعض حقول المستند ناقصة أو أطول من المسموح. راجع الحقول المحددة أدناه.',
   document_preview_failed: 'تعذرت طباعة المعاينة الآن. حاول مرة أخرى بعد دقيقة.',
@@ -257,8 +254,7 @@ export const apiErrorsAr: Catalogue<typeof apiErrorsEn> = {
     'النموذج الذي حُفظ منه هذا القالب لم يعد موجودًا. احفظ نموذجًا في المكتبة من جديد بدلًا من ذلك.',
   form_template_title_required: 'أعطِ القالب اسمًا بلغة واحدة على الأقل.',
   form_unknown: 'اختر نموذجًا منشورًا.',
-  form_version_unavailable:
-    'لم يعد هذا الإصدار من النموذج متاحًا. عبّئه من جديد على الإصدار الحالي.',
+  form_version_unavailable: 'لم يعد هذا الإصدار من النموذج متاحًا. عبّئه من جديد على الإصدار الحالي.',
   hr_access_owner_only:
     'المالك وحده يستطيع فعل ذلك لشخص لديه صلاحية الموارد البشرية أو سيحصل عليها. يمكنك إيقافه في حالة الطوارئ، وسيُبلَّغ المالك.',
   hr_key_missing:
@@ -278,8 +274,7 @@ export const apiErrorsAr: Catalogue<typeof apiErrorsEn> = {
   invalid_transition: 'لا يمكن نقله إلى هناك من وضعه الحالي. اختر مرحلة أو حالة أخرى.',
   invalid_window: 'اختر فترة لا تتجاوز 62 يومًا، تنتهي بعد بدايتها.',
   invoice_empty: 'أضف سطرًا واحدًا على الأقل قبل الإصدار.',
-  invoice_not_draft:
-    'لا تتغير إلا الفاتورة المسودة. أصدر إشعارًا دائنًا للفاتورة الصادرة أو ألغِها.',
+  invoice_not_draft: 'لا تتغير إلا الفاتورة المسودة. أصدر إشعارًا دائنًا للفاتورة الصادرة أو ألغِها.',
   invoice_not_issued: 'هذه الفاتورة غير صادرة، لذا لا يمكن إجراء هذا عليها.',
   invoice_settled: 'على هذه الفاتورة دفعة أو إشعار دائن. أصدر لها إشعارًا دائنًا بدلًا من ذلك.',
   item_archived: 'هذا الصنف مؤرشف. استعده أو اختر غيره.',
@@ -300,8 +295,7 @@ export const apiErrorsAr: Catalogue<typeof apiErrorsEn> = {
   ledger_not_set_up: 'أعدّ الدفتر أولًا.',
   line_not_found: 'هذا السطر ليس في الأمر. أعد تحميل الأمر.',
   line_not_from_invoice: 'أحد البنود يذكر بندًا من فاتورة أخرى. اختر بنودًا من هذه الفاتورة.',
-  line_not_from_source:
-    'أحد البنود لا يأتي من الطلب أو المهمة التي أُنشئت منها هذه الفاتورة. أزله.',
+  line_not_from_source: 'أحد البنود لا يأتي من الطلب أو المهمة التي أُنشئت منها هذه الفاتورة. أزله.',
   line_repeated: 'اذكر كل بند مرة واحدة.',
   link_not_found: 'لم يعد موجودًا شيء مما ارتبط به. اختر من جديد.',
   link_required: 'اربطه بعميل محتمل أو عميل أو فرصة.',
@@ -321,8 +315,7 @@ export const apiErrorsAr: Catalogue<typeof apiErrorsEn> = {
   maintenance_plan_changed:
     'تم تغيير هذه الخطة من مكان آخر منذ أن فتحتها. أعد التحميل وحاول مرة أخرى.',
   maintenance_plan_dates_reversed: 'يجب أن يكون تاريخ الانتهاء في تاريخ البدء أو بعده.',
-  maintenance_plan_ended:
-    'انتهت هذه الخطة، لذا لم يعد من الممكن تغييرها. أضف خطة جديدة بدلًا منها.',
+  maintenance_plan_ended: 'انتهت هذه الخطة، لذا لم يعد من الممكن تغييرها. أضف خطة جديدة بدلًا منها.',
   maintenance_range_invalid: 'اختر فترة لا تزيد على 400 يوم، تنتهي بعد أن تبدأ.',
   media_id_taken: 'تعارض هذا الرفع مع ملف آخر. ارفعه من جديد.',
   media_in_use: 'يستخدم أحد الإرسالات هذا الملف، لذا لا يمكن حذفه. أزله من الإرسال أولًا.',
@@ -415,8 +408,7 @@ export const apiErrorsAr: Catalogue<typeof apiErrorsEn> = {
   qualification_removed: 'أُزيل هذا السجل، فلا يمكن تغييره. أضف سجلًا جديدًا بدلًا منه.',
   qualification_skill_expires: 'المهارة لا تنتهي صلاحيتها. اترك تاريخ الانتهاء فارغًا.',
   qualification_type_archived: 'هذا المؤهل مؤرشف. استعده أولًا.',
-  qualification_type_changed:
-    'تغيّر هذا المؤهل في مكان آخر منذ حمّلته. أعد التحميل وحاول مرة أخرى.',
+  qualification_type_changed: 'تغيّر هذا المؤهل في مكان آخر منذ حمّلته. أعد التحميل وحاول مرة أخرى.',
   qualification_type_unknown: 'هذا المؤهل غير موجود.',
   quote_closed: 'لم يعد عرض السعر هذا مفتوحًا.',
   quote_converted: 'أصبح عرض السعر هذا طلب بيع بالفعل.',
@@ -568,8 +560,7 @@ export const apiErrorsAr: Catalogue<typeof apiErrorsEn> = {
   package_invalid:
     'هذا ليس ملف ‎.integr8form، أو أنه تالف. صدِّر النموذج من جديد واستورد الملف الجديد.',
   package_too_large: 'هذا الملف أكبر مما يُسمح به لملف نماذج Integr8 ‏(50 ميغابايت).',
-  package_too_new:
-    'صُنع هذا الملف بإصدار أحدث من Integr8 Plus. حدِّث هذا الخادم أولًا، ثم استورده.',
+  package_too_new: 'صُنع هذا الملف بإصدار أحدث من Integr8 Plus. حدِّث هذا الخادم أولًا، ثم استورده.',
   package_entry_unexpected:
     'يحتوي هذا الملف على شيء لا مكان له في ملف النماذج. صدِّر النموذج من جديد واستورد الملف الجديد.',
   package_file_mismatch:
