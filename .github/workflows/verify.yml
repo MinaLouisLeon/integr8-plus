@@ -187,7 +187,7 @@ jobs:
             -e GOTRUE_EXTERNAL_PHONE_ENABLED=false \
             -e GOTRUE_MAILER_OTP_EXP=900 \
             -e GOTRUE_MAILER_OTP_LENGTH=6 \
-            supabase/auth:v2.197.0
+            supabase/auth:v2.199.0
           for attempt in $(seq 1 60); do
             if curl -fsS http://localhost:9999/health > /dev/null; then exit 0; fi
             sleep 2

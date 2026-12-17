@@ -25,7 +25,7 @@ services:
       retries: 30
 
   auth:
-    image: supabase/auth:v2.197.0
+    image: supabase/auth:v2.199.0
     environment:
       GOTRUE_API_HOST: 0.0.0.0
       GOTRUE_API_PORT: '9999'

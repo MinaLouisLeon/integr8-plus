@@ -36,7 +36,7 @@ Locally: `GUIDE_USERNAME=… GUIDE_PASSWORD=… pnpm guide:site` writes
 | `postgres`  | `postgres:16`                  | The database; `pg_stat_statements` and `auto_explain` (plans over 500 ms)                                    | 1 GB   |
 | `bootstrap` | the API image                  | Creates the roles and Auth's schema, resets their passwords, on every start                                  | 512 MB |
 | `migrate`   | the API image                  | Applies migrations; refuses a 1.x database                                                                   | 512 MB |
-| `auth`      | `supabase/auth:v2.197.0`       | Passwords and sign-in codes; no published port                                                               | 256 MB |
+| `auth`      | `supabase/auth:v2.199.0`       | Passwords and sign-in codes; no published port                                                               | 256 MB |
 | `api`       | built on the machine           | `/v1` on port 3000; Chromium for PDF previews                                                                | 1 GB   |
 | `worker`    | the API image                  | Jobs and scheduled tasks; Chromium for documents                                                             | 1.5 GB |
 | `transfer`  | the API image, profile `tools` | Moving a company between servers; the only service with both the owner's database URL and the API's settings | 1 GB   |
