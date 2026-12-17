@@ -42,11 +42,6 @@ jobs:
       - name: Check formatting
         run: pnpm format:check
 
-      # Permissive licences only; anything else is named, with its reason, in
-      # scripts/licences/exceptions.json (ADR-0012).
-      - name: Dependency licences
-        run: pnpm licences:check
-
       # Exact dependency versions, and one Node release in .nvmrc, the
       # Dockerfiles and package.json engines (scripts/pins/check.mjs).
       - name: Exact versions

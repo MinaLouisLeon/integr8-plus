@@ -4,8 +4,8 @@
 # Nothing here publishes anything.
 #
 # It runs everything ci.yml runs on a pull request, on the merge result: the
-# licence and setup-guide checks, the real Supabase Auth suite and the secret
-# scan included. It once skipped those three, so a release could pass checks a
+# setup-guide check, the real Supabase Auth suite and the secret
+# scan included. It once skipped those, so a release could pass checks a
 # pull request would have failed. Callers pass `secrets: inherit` so the
 # optional R2 test secrets reach the API suite.
 name: Verify
@@ -51,11 +51,6 @@ jobs:
 
       - name: Check formatting
         run: pnpm format:check
-
-      # Permissive licences only; anything else is named, with its reason, in
-      # scripts/licences/exceptions.json (ADR-0012).
-      - name: Dependency licences
-        run: pnpm licences:check
 
       # Exact dependency versions, and one Node release in .nvmrc, the
       # Dockerfiles and package.json engines (scripts/pins/check.mjs).

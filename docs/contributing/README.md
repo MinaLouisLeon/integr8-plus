@@ -80,7 +80,7 @@ runs `pnpm typecheck` and `pnpm test`.
 
 `ci.yml` runs on pull requests into `dev` and calls `verify.yml`:
 
-1. **verify**: install, `format:check`, `licences:check`, `pins:check`,
+1. **verify**: install, `format:check`, `pins:check`,
    `guide:check`, `lint`, `typecheck`, `test`, `build`, the OpenAPI drift check,
    and the form engine's conformance corpus in Hermes;
 2. **commit messages**: commitlint over the range;
