@@ -1,7 +1,7 @@
 /* global TextEncoder */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { companyLines, parsePick, totpCode } from './lan.mjs';
+import { companyLines, parseComposePs, parsePick, stackPlan, totpCode } from './lan.mjs';
 
 /** Base32 (RFC 4648, no padding), only to spell the test key below. */
 function base32(text) {
@@ -47,4 +47,37 @@ test('lan:people numbers the companies and says what state each is in', () => {
       '  2. acme  Acme  (in setup, test company, suspended)',
     ],
   );
+});
+
+const SERVICES = { postgres: 'unless-stopped', migrate: 'no', api: 'unless-stopped' };
+
+test('lan:up builds only when a container is missing', () => {
+  assert.deepEqual(stackPlan(SERVICES, { postgres: 'running', migrate: 'exited' }), {
+    action: 'build',
+    services: ['api'],
+  });
+});
+
+test('lan:up starts stopped containers without building', () => {
+  assert.deepEqual(stackPlan(SERVICES, { postgres: 'exited', migrate: 'exited', api: 'running' }), {
+    action: 'start',
+    services: ['postgres'],
+  });
+});
+
+test('lan:up does nothing when everything runs; a finished one-shot is fine', () => {
+  assert.deepEqual(
+    stackPlan(SERVICES, { postgres: 'running', migrate: 'exited', api: 'running' }),
+    {
+      action: 'none',
+      services: [],
+    },
+  );
+});
+
+test("lan:up reads both of compose's ps formats", () => {
+  const one = { Service: 'api', State: 'running' };
+  assert.deepEqual(parseComposePs(`${JSON.stringify(one)}\n${JSON.stringify(one)}\n`), [one, one]);
+  assert.deepEqual(parseComposePs(JSON.stringify([one])), [one]);
+  assert.deepEqual(parseComposePs('  '), []);
 });

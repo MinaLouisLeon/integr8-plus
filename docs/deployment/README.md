@@ -286,7 +286,12 @@ or cable (`scripts/lan/lan.mjs`, `deploy/compose.lan.yml`). The first run:
    company with data in every section, and writes their sign-ins to
    `deploy/.lan/credentials.txt`.
 
-Later runs keep the data and only follow a changed address. Then
+Later runs keep the data and build nothing they do not need: when every
+container runs they go straight on; stopped containers are started without a
+build; a missing one means pulling the images and building them. A changed
+address rebuilds only the public site (its browser files carry the API's
+address). To rebuild after changing the code, `pnpm lan:down` (it removes the containers,
+the data stays) and then `pnpm lan:up`. Then
 `pnpm lan:desktop` runs the desktop development build against it at
 `http://localhost:3002` (another computer with the repository:
 `pnpm lan:desktop --api http://<address>:3000`); `pnpm lan:code` prints the

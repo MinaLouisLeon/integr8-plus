@@ -571,6 +571,100 @@ function summary(state, ip, withoutDemo = false) {
   );
 }
 
+/**
+ * What to do with the stack, from its services (name → restart policy) and the
+ * containers compose already has for it (service → state):
+ * - `build` when a service has no container yet: pull and build, then start;
+ * - `start` when every service has one but a long-running one is not running;
+ * - `none` when every long-running service is running.
+ * One-shot services (restart "no": bootstrap, migrate) only need a container:
+ * "exited" is how they finish.
+ */
+export function stackPlan(services, containers) {
+  const missing = Object.keys(services).filter((name) => containers[name] === undefined);
+  if (missing.length > 0) {
+    return { action: 'build', services: missing };
+  }
+  const stopped = Object.entries(services)
+    .filter(([name, restart]) => restart !== 'no' && containers[name] !== 'running')
+    .map(([name]) => name);
+  return stopped.length > 0
+    ? { action: 'start', services: stopped }
+    : { action: 'none', services: [] };
+}
+
+/** Compose's `ps --format json`: one object per line (newer) or one array (older). */
+export function parseComposePs(text) {
+  const trimmed = text.trim();
+  if (trimmed === '') {
+    return [];
+  }
+  if (trimmed.startsWith('[')) {
+    return JSON.parse(trimmed);
+  }
+  return trimmed
+    .split(/\r?\n/)
+    .filter((line) => line.trim() !== '')
+    .map((line) => JSON.parse(line));
+}
+
+function stackState() {
+  const config = capture('docker', [...COMPOSE, 'config', '--format', 'json']);
+  if (!config.ok) {
+    fail(`docker compose could not read the stack's settings.\n${config.err}`);
+  }
+  const services = Object.fromEntries(
+    Object.entries(JSON.parse(config.out).services).map(([name, service]) => [
+      name,
+      String(service.restart ?? 'no'),
+    ]),
+  );
+  const ps = capture('docker', [...COMPOSE, 'ps', '-a', '--format', 'json']);
+  if (!ps.ok) {
+    fail(`docker compose could not list the stack's containers.\n${ps.err}`);
+  }
+  const containers = {};
+  for (const container of parseComposePs(ps.out)) {
+    // A running one wins when a service has more than one container.
+    if (containers[container.Service] !== 'running') {
+      containers[container.Service] = container.State;
+    }
+  }
+  return stackPlan(services, containers);
+}
+
+/**
+ * Builds only what is missing. A new address is the exception: the public
+ * site's browser files carry the API's address, so the web image is rebuilt,
+ * and `up -d` gives the other containers the new address settings.
+ */
+function startStack({ addressChanged, newSettings: madeSettings }) {
+  const plan = madeSettings ? { action: 'build', services: [] } : stackState();
+  if (plan.action === 'build') {
+    step('Pulling, building and starting (the first time takes 10-20 minutes)');
+    if (plan.services.length > 0) {
+      say(`Not made yet: ${plan.services.join(', ')}.`);
+    }
+    run('docker', [...COMPOSE, 'pull', '--ignore-buildable']);
+    run('docker', [...COMPOSE, 'up', '-d', '--build']);
+    return;
+  }
+  if (addressChanged) {
+    step('Rebuilding the public site for the new address, and starting');
+    run('docker', [...COMPOSE, 'build', 'web']);
+    run('docker', [...COMPOSE, 'up', '-d']);
+    return;
+  }
+  if (plan.action === 'start') {
+    step('Starting (no build)');
+    say(`Not running: ${plan.services.join(', ')}.`);
+    run('docker', [...COMPOSE, 'up', '-d']);
+    return;
+  }
+  step('Containers');
+  say('Every container is already running: nothing to build or start.');
+}
+
 async function up({ withoutDemo = flag('no-demo') } = {}) {
   checkDocker();
   mkdirSync(LAN_DIR, { recursive: true });
@@ -578,9 +672,11 @@ async function up({ withoutDemo = flag('no-demo') } = {}) {
   const ip = chooseAddress(state.ip);
 
   step('Settings');
-  if (existsSync(ENV_FILE)) {
+  const hadSettings = existsSync(ENV_FILE);
+  const addressChanged = hadSettings && state.ip !== ip;
+  if (hadSettings) {
     const settings = readSettings();
-    if (state.ip !== ip) {
+    if (addressChanged) {
       say(
         `This computer's address is now ${ip} (was ${String(state.ip)}): updating the addresses.`,
       );
@@ -597,8 +693,7 @@ async function up({ withoutDemo = flag('no-demo') } = {}) {
   ensureProxyNetwork();
   openFirewall();
 
-  step('Building and starting (the first time takes 10-20 minutes)');
-  run('docker', [...COMPOSE, 'up', '-d', '--build']);
+  startStack({ addressChanged, newSettings: !hadSettings });
   await waitForApi();
 
   createStaff(state);
