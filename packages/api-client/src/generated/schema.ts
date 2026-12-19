@@ -7943,7 +7943,7 @@ export interface paths {
         put?: never;
         /**
          * Onboard a company, end to end
-         * @description Creates the company, seeds its job types, invites its owner and creates its R2 bucket in one call. No manual database or Cloudflare step — that is the exit criterion this endpoint exists to meet.
+         * @description Creates the company, invites its owner and creates its R2 bucket in one call. It starts with no job types unless `jobTypes` names some. No manual database or Cloudflare step — that is the exit criterion this endpoint exists to meet.
          */
         post: operations["onboardCompany"];
         delete?: never;

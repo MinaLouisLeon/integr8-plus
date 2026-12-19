@@ -255,7 +255,7 @@ export const onboardCompanyRoute = defineRoute({
   operationId: 'onboardCompany',
   summary: 'Onboard a company, end to end',
   description:
-    'Creates the company, seeds its job types, invites its owner and creates its R2 bucket in one call. No manual database or Cloudflare step — that is the exit criterion this endpoint exists to meet.',
+    'Creates the company, invites its owner and creates its R2 bucket in one call. It starts with no job types unless `jobTypes` names some. No manual database or Cloudflare step — that is the exit criterion this endpoint exists to meet.',
   tags: ['platform'],
   security: 'platform',
   // The developer MCP server may onboard a company too (P46): every company
@@ -305,7 +305,7 @@ export const onboardCompanyRoute = defineRoute({
      * is returned either way.
      */
     sendInvitation: z.boolean().default(false),
-    /** Overrides the default starter set; an empty array seeds none. */
+    /** The job types to make with the company; absent or empty makes none (a company starts with no job types). */
     jobTypes: z
       .array(
         z.object({

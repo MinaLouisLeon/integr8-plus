@@ -70,10 +70,13 @@ Only staff managers manage website keys. Reserve the company slug `staff`.
 
 `POST /v1/platform/companies` makes a usable company in one action: the company
 (plan, optional seat count that replaces the plan's, modules, tabs, which apps
-— desktop, phone — show the assistant, test or not), starter job types, the
+— desktop, phone — show the assistant, test or not), the
 owner's invitation and its R2 bucket. The first parts are one transaction; the
 bucket comes last and, if it fails, the media maintenance provisions it later.
-New companies start active on their plan, on `Africa/Cairo`, Sunday to Thursday.
+New companies start active on their plan, on `Africa/Cairo`, Sunday to Thursday,
+with **no job types** (2026-12-19): they are made while the company is set up (the
+staff app's Job types, or `/onboard-company`), unless the request's `jobTypes` names
+some. The demo seeder passes its own five.
 
 **An invitation waits for the company's own desktop app** (P42, D6): the office
 works in it and nowhere else. Until the company's apps are switched on and a
