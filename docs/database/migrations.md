@@ -85,7 +85,13 @@ first day of its month, company time) and `missing_at_close` (how many required
 answers were empty when the month closed it); a unique index allows one sheet
 per form, person and month, and a trigger lets several forms' `open_form`
 actions link to the same sheet. It seeds the worker's hourly `forms.close_months`
-task. The next is `0030`.
+task. `0030_set_null_keeps_tenant` makes the five two-column keys that clear a
+reference on delete (`tenant_settings` logo and app icon, `refresh_tokens`
+`replaced_by`, `ai_messages` proposal and reservation) clear only their own
+column (`ON DELETE SET NULL (column)`): before it they cleared `tenant_id` too,
+which is never null, so purging a company with a logo failed. The
+schema-invariant suite now refuses any key that would clear `tenant_id`. The next
+is `0031`.
 
 ### Where the old numbers went
 
