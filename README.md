@@ -8,7 +8,7 @@ work on its own phone app, which keeps working with no signal; Integr8 staff run
 everything from the staff desktop app. The web app is the public site only.
 English and Arabic throughout.
 
-Current version: **2.4.0**. The documentation starts at
+Current version: **2.4.1**. The documentation starts at
 [`docs/README.md`](./docs/README.md); what is not finished is in
 [`plan/README.md`](./plan/README.md).
 
@@ -81,7 +81,9 @@ phase (P46); 0025 adds the daily expense form's lines and closed months; 0026
 lets staff create, rename and delete plans; 0027 keeps the company's rate per
 kilometre; 0028 charges each company its own storage and lets one use its own
 Cloudflare account; 0029 adds monthly forms, one sheet per person per month
-(P49); a new feature adds the next number after `0029`.
+(P49); 0030 keeps `tenant_id` when a deleted file or row clears a reference to
+it, so a company with a logo can be purged; a new feature adds the next number
+after `0030`.
 
 | Migration | Module                                                                               |
 | --------- | ------------------------------------------------------------------------------------ |
@@ -114,6 +116,7 @@ Cloudflare account; 0029 adds monthly forms, one sheet per person per month
 | 0027      | The company's rate per kilometre, which forms read for mileage                       |
 | 0028      | Monthly storage statements per company, and a company's own Cloudflare account       |
 | 0029      | Monthly forms: one sheet per person per month, closed at the month's end (P49)       |
+| 0030      | References cleared on delete keep `tenant_id` (the purge of a company with a logo)   |
 
 See [`docs/database/`](./docs/database/README.md).
 

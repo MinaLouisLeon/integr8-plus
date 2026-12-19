@@ -560,6 +560,34 @@ describe('tenant-scoped foreign keys carry the tenant', () => {
     // And there is at least one such key, so the check is not vacuous.
     expect(result.rows.length).toBeGreaterThan(0);
   });
+
+  /**
+   * Plain ON DELETE SET NULL clears every column of the key, tenant_id
+   * included, and tenant_id is never null: the delete then fails. It stopped
+   * the purge of every company with a logo (0030). Such a key names the
+   * columns it clears, and tenant_id is never one of them.
+   */
+  it('never clears tenant_id when a referenced row is deleted', async () => {
+    const result = await owner.query<{ name: string; cleared: string[] | null }>(
+      `select con.conrelid::regclass::text || '.' || con.conname::text as name,
+              (select array_agg(att.attname::text order by att.attnum)
+                 from pg_attribute att
+                where att.attrelid = con.conrelid
+                  and att.attnum = any (coalesce(con.confdelsetcols, con.conkey))) as cleared
+         from pg_constraint con
+         join pg_class child on child.oid = con.conrelid
+        where con.contype = 'f'
+          and con.confdeltype in ('n', 'd')
+          and child.relnamespace = 'public'::regnamespace
+          and not child.relispartition`,
+    );
+
+    const clearing = result.rows.filter((row) => row.cleared?.includes('tenant_id'));
+
+    expect(clearing.map((row) => row.name)).toEqual([]);
+    // Keys that clear a column exist, so the check is not vacuous.
+    expect(result.rows.length).toBeGreaterThan(0);
+  });
 });
 
 describe('what the runtime role may do', () => {

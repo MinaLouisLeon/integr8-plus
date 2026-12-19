@@ -21,7 +21,11 @@
  *                      "Moving a company to another server")
  *
  * Options: --ip <address> picks this computer's address on the network when the
- * guess is wrong; --api <url> points lan:desktop at another computer's stack.
+ * guess is wrong; --hotspot uses Windows Mobile Hotspot's fixed address (kept
+ * until --no-hotspot), for showing it away from home; --api <url> points
+ * lan:desktop at another computer's stack. Each lan:up and lan:empty checks the
+ * address the running containers were started with and starts again those
+ * still on an older one.
  *
  * Plain Node, no packages, so it runs the same on Windows, macOS and Linux with
  * Docker (Docker Desktop on Windows). Everything it makes is in deploy/.lan/,
@@ -183,12 +187,38 @@ function candidateAddresses() {
   return found;
 }
 
-function chooseAddress(remembered) {
+/**
+ * Windows Mobile Hotspot always gives this computer this address on the
+ * network it makes, wherever it is: a stack started with it keeps working at a
+ * client's office with nothing to restart (docs/deployment/README.md).
+ */
+export const HOTSPOT_ADDRESS = '192.168.137.1';
+
+/**
+ * The address to use. `--hotspot` is remembered (state.hotspot) until
+ * `--no-hotspot`, so a laptop kept for demonstrations stays on the hotspot's
+ * address whatever network it is on; `--ip` wins over both for one run.
+ */
+function chooseAddress(state) {
+  if (flag('hotspot')) {
+    state.hotspot = true;
+  } else if (flag('no-hotspot')) {
+    delete state.hotspot;
+  }
   const chosen = option('ip');
   if (chosen !== undefined) {
     return chosen;
   }
   const candidates = candidateAddresses();
+  if (state.hotspot === true) {
+    if (!candidates.some((c) => c.address === HOTSPOT_ADDRESS)) {
+      say(
+        `Hotspot mode: using ${HOTSPOT_ADDRESS}, which this computer has only while its Mobile Hotspot is on (Settings > Network > Mobile hotspot). This computer reaches it at localhost either way; pnpm lan:up --no-hotspot goes back to the Wi-Fi's address.`,
+      );
+    }
+    return HOTSPOT_ADDRESS;
+  }
+  const remembered = state.ip;
   if (remembered !== undefined && candidates.some((c) => c.address === remembered)) {
     return remembered;
   }
@@ -634,11 +664,64 @@ function stackState() {
 }
 
 /**
- * Builds only what is missing. A new address is the exception: the public
- * site's browser files carry the API's address, so the web image is rebuilt,
- * and `up -d` gives the other containers the new address settings.
+ * The address settings each container was started with, read from Docker
+ * itself: state.json only says what the last run meant to do, and a run that
+ * stopped halfway left it ahead of the containers.
  */
-function startStack({ addressChanged, newSettings: madeSettings }) {
+function containerAddresses() {
+  const ids = capture('docker', [...COMPOSE, 'ps', '-a', '-q']);
+  const list = ids.out.split(/\r?\n/).filter((id) => id.trim() !== '');
+  if (!ids.ok || list.length === 0) {
+    return [];
+  }
+  const inspected = capture('docker', ['inspect', ...list]);
+  if (!inspected.ok) {
+    return [];
+  }
+  return JSON.parse(inspected.out).map((container) => ({
+    service: container.Config?.Labels?.['com.docker.compose.service'] ?? '',
+    env: Object.fromEntries(
+      (container.Config?.Env ?? []).map((line) => {
+        const at = line.indexOf('=');
+        return [line.slice(0, at), line.slice(at + 1)];
+      }),
+    ),
+  }));
+}
+
+/**
+ * The services whose containers still carry another address than `expected`
+ * (addressLines' values). Auth knows the public site's address as
+ * GOTRUE_SITE_URL. Containers without these settings are left out.
+ */
+export function staleServices(expected, containers) {
+  const compared = { ...expected, GOTRUE_SITE_URL: expected.WEB_APP_URL };
+  const stale = new Set();
+  for (const { service, env } of containers) {
+    for (const [name, value] of Object.entries(compared)) {
+      if (env[name] !== undefined && env[name] !== value) {
+        stale.add(service);
+      }
+    }
+  }
+  return [...stale].sort();
+}
+
+/**
+ * Whether the public site's image must be built again: its browser files carry
+ * the API's address. `builtFor` is the address of its last build (state.json);
+ * older states lack it, and then a stale container says the address moved.
+ */
+export function webNeedsBuild(ip, builtFor, stale) {
+  return builtFor === undefined ? stale.length > 0 : builtFor !== ip;
+}
+
+/**
+ * Builds only what is missing. A new address is the exception: every
+ * container still carrying the old one is started again with the new settings
+ * (`up -d` recreates exactly those), and the public site is rebuilt first.
+ */
+function startStack({ ip, state, newSettings: madeSettings }) {
   const plan = madeSettings ? { action: 'build', services: [] } : stackState();
   if (plan.action === 'build') {
     step('Pulling, building and starting (the first time takes 10-20 minutes)');
@@ -647,13 +730,29 @@ function startStack({ addressChanged, newSettings: madeSettings }) {
     }
     run('docker', [...COMPOSE, 'pull', '--ignore-buildable']);
     run('docker', [...COMPOSE, 'up', '-d', '--build']);
+    state.webBuiltFor = ip;
+    writeState(state);
     return;
   }
-  if (addressChanged) {
-    step('Rebuilding the public site for the new address, and starting');
-    run('docker', [...COMPOSE, 'build', 'web']);
+  const stale = staleServices(addressLines(ip), containerAddresses());
+  const buildWeb = webNeedsBuild(ip, state.webBuiltFor, stale);
+  if (stale.length > 0 || buildWeb) {
+    step(`Moving the stack to this computer's address, ${ip}`);
+    if (stale.length > 0) {
+      say(`Still on an older address: ${stale.join(', ')}. Starting them again.`);
+    }
+    if (buildWeb) {
+      say('Rebuilding the public site, whose pages carry the API address.');
+      run('docker', [...COMPOSE, 'build', 'web']);
+      state.webBuiltFor = ip;
+      writeState(state);
+    }
     run('docker', [...COMPOSE, 'up', '-d']);
     return;
+  }
+  if (state.webBuiltFor === undefined) {
+    state.webBuiltFor = ip;
+    writeState(state);
   }
   if (plan.action === 'start') {
     step('Starting (no build)');
@@ -669,16 +768,15 @@ async function up({ withoutDemo = flag('no-demo') } = {}) {
   checkDocker();
   mkdirSync(LAN_DIR, { recursive: true });
   const state = readState();
-  const ip = chooseAddress(state.ip);
+  const ip = chooseAddress(state);
 
   step('Settings');
   const hadSettings = existsSync(ENV_FILE);
-  const addressChanged = hadSettings && state.ip !== ip;
   if (hadSettings) {
     const settings = readSettings();
-    if (addressChanged) {
+    if (settings.API_PUBLIC_URL !== addressLines(ip).API_PUBLIC_URL) {
       say(
-        `This computer's address is now ${ip} (was ${String(state.ip)}): updating the addresses.`,
+        `This computer's address is now ${ip} (the settings had ${String(settings.API_PUBLIC_URL)}): updating the addresses.`,
       );
     }
     writeSettings({ ...settings, ...addressLines(ip) });
@@ -693,7 +791,7 @@ async function up({ withoutDemo = flag('no-demo') } = {}) {
   ensureProxyNetwork();
   openFirewall();
 
-  startStack({ addressChanged, newSettings: !hadSettings });
+  startStack({ ip, state, newSettings: !hadSettings });
   await waitForApi();
 
   createStaff(state);
@@ -790,6 +888,15 @@ function status() {
     say(
       `API http://${state.ip}:${String(API_PORT)} · public site http://${state.ip}:${String(WEB_PORT)}`,
     );
+    if (state.hotspot === true) {
+      say(`Hotspot mode (${HOTSPOT_ADDRESS}): pnpm lan:up --no-hotspot leaves it.`);
+    }
+    const stale = staleServices(addressLines(state.ip), containerAddresses());
+    if (stale.length > 0) {
+      say(
+        `Still on an older address: ${stale.join(', ')}. Uploads and links fail until pnpm lan:up starts them again.`,
+      );
+    }
   }
 }
 
@@ -1023,7 +1130,7 @@ if (process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(
   const command = COMMANDS[process.argv[2] ?? ''];
   if (command === undefined) {
     say(
-      'Usage: node scripts/lan/lan.mjs up|empty|export <short name>|desktop|code|status|people|down|reset [--ip <address>] [--api <url>] [--no-demo]',
+      'Usage: node scripts/lan/lan.mjs up|empty|export <short name>|desktop|code|status|people|down|reset [--ip <address>] [--hotspot|--no-hotspot] [--api <url>] [--no-demo]',
     );
     process.exit(1);
   }
