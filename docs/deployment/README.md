@@ -288,9 +288,14 @@ or cable (`scripts/lan/lan.mjs`, `deploy/compose.lan.yml`). The first run:
 
 Later runs keep the data and build nothing they do not need: when every
 container runs they go straight on; stopped containers are started without a
-build; a missing one means pulling the images and building them. A changed
-address rebuilds only the public site (its browser files carry the API's
-address). To rebuild after changing the code, `pnpm lan:down` (it removes the containers,
+build; a missing one means pulling the images and building them. Every
+`lan:up` and `lan:empty` also reads, from Docker, the address each container
+was started with: containers still on an older one (the computer moved to
+another network, or an earlier run stopped halfway) are started again with the
+new settings, and the public site is rebuilt only when its last build was for
+another address (its browser files carry the API's address). Until then
+uploads fail, because their links carry the old address; `pnpm lan:status`
+names the containers still on it. To rebuild after changing the code, `pnpm lan:down` (it removes the containers,
 the data stays) and then `pnpm lan:up`. Then
 `pnpm lan:desktop` runs the desktop development build against it at
 `http://localhost:3002` (another computer with the repository:
@@ -313,6 +318,16 @@ made there can go to a server with `pnpm lan:export <short name>`, which writes
 another server" (the server must run the same release or a newer one, and have
 the company's plan).
 Nothing is emailed, so give a person a password with `admin-cli user-password`.
+**Showing it somewhere else** (a client's office): the network's address
+changes there, and restarting the stack takes minutes. Start it at home with
+`pnpm lan:up --hotspot` (or `lan:empty --hotspot`): it uses `192.168.137.1`,
+the address Windows Mobile Hotspot always gives this computer, and keeps it on
+later runs until `--no-hotspot`. On site, turn the hotspot on (Settings >
+Network > Mobile hotspot) and connect the other devices to it; nothing is
+restarted. This computer itself reaches the stack at `localhost` either way.
+The firewall rule covers private networks only: if a device on the hotspot
+cannot connect, check which profile Windows gives the hotspot's network. Try it
+once at home first; some managed laptops block the hotspot.
 The phone app needs a development build pointed at `http://<address>:3000`;
 that is not part of the script. Test secrets only: never copy `deploy/.lan` to a
 server, and never run this on a network you do not trust (no HTTPS).

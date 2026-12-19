@@ -1,7 +1,15 @@
 /* global TextEncoder */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { companyLines, parseComposePs, parsePick, stackPlan, totpCode } from './lan.mjs';
+import {
+  companyLines,
+  parseComposePs,
+  parsePick,
+  stackPlan,
+  staleServices,
+  totpCode,
+  webNeedsBuild,
+} from './lan.mjs';
 
 /** Base32 (RFC 4648, no padding), only to spell the test key below. */
 function base32(text) {
@@ -80,4 +88,42 @@ test("lan:up reads both of compose's ps formats", () => {
   assert.deepEqual(parseComposePs(`${JSON.stringify(one)}\n${JSON.stringify(one)}\n`), [one, one]);
   assert.deepEqual(parseComposePs(JSON.stringify([one])), [one]);
   assert.deepEqual(parseComposePs('  '), []);
+});
+
+const NOW = {
+  API_PUBLIC_URL: 'http://192.168.1.10:3000',
+  AUTH_ISSUER: 'http://192.168.1.10:3000',
+  WEB_APP_URL: 'http://192.168.1.10:3001',
+};
+
+test('lan:up finds the containers still started with an older address', () => {
+  const containers = [
+    {
+      service: 'api',
+      env: { API_PUBLIC_URL: 'http://192.168.1.100:3000', AUTH_ISSUER: NOW.AUTH_ISSUER },
+    },
+    { service: 'worker', env: { API_PUBLIC_URL: 'http://192.168.1.100:3000' } },
+    { service: 'auth', env: { GOTRUE_SITE_URL: 'http://192.168.1.100:3001' } },
+    { service: 'postgres', env: { POSTGRES_PASSWORD: 'x' } },
+    { service: 'web', env: { WEB_APP_URL: NOW.WEB_APP_URL } },
+  ];
+  assert.deepEqual(staleServices(NOW, containers), ['api', 'auth', 'worker']);
+});
+
+test('lan:up leaves containers on the current address alone', () => {
+  assert.deepEqual(
+    staleServices(NOW, [
+      { service: 'api', env: { ...NOW } },
+      { service: 'auth', env: { GOTRUE_SITE_URL: NOW.WEB_APP_URL } },
+    ]),
+    [],
+  );
+});
+
+test('lan:up rebuilds the public site only for a new address', () => {
+  assert.equal(webNeedsBuild('192.168.1.10', '192.168.1.10', ['api']), false);
+  assert.equal(webNeedsBuild('192.168.1.10', '192.168.1.100', []), true);
+  // States from before webBuiltFor: a stale container says the address moved.
+  assert.equal(webNeedsBuild('192.168.1.10', undefined, ['api']), true);
+  assert.equal(webNeedsBuild('192.168.1.10', undefined, []), false);
 });

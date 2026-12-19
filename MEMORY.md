@@ -747,7 +747,14 @@ the end of any piece of work that changes one of them, and date each section.
   a demo company (sign-ins in `deploy/.lan/credentials.txt`). Also `lan:desktop`, `lan:code`
   (TOTP, `lan:check` tests it), `lan:status`, `lan:down`, `lan:reset`. Not run here at the
   owner's request (only the settings and `docker compose config` were checked); the phone
-  app is not covered. Docs: `docs/deployment/README.md`.
+  app is not covered. Docs: `docs/deployment/README.md`. **2026-12-19 (branch
+  `feat/lan-address-check` from `dev`):** `lan:up`/`lan:empty` read each container's address
+  settings from Docker (`staleServices`) instead of trusting `state.json`, which a run that
+  stopped halfway had left ahead of the containers (uploads then failed: their links carried the
+  old address); `state.webBuiltFor` says when the web image needs rebuilding. `--hotspot` uses
+  Windows Mobile Hotspot's fixed `192.168.137.1` (kept until `--no-hotspot`) for demonstrations
+  away from home; the owner chose this over making the API's local upload links follow the
+  request's address.
 - **Monthly forms, P49 (2026-12-16, branch `feat/p49-monthly-forms` from `dev`; migration
   0029), as the owner chose it (D1 (b), D2–D5 and D7 (a), D8 the phone in P49):** a form set
   to "filled once per person per month" (`forms.period = 'month'`) has one sheet per person
