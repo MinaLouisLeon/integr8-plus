@@ -251,6 +251,7 @@ export const copyFormToCompanyRoute = defineRoute({
           createdBy: staff.pid,
           fillRoles: source.form.fillRoles,
           signatureRequired: source.form.signatureRequired,
+          period: source.form.period,
         });
         await tx.forms.createDraft({
           formId: form.id,

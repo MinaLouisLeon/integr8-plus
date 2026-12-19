@@ -36,6 +36,10 @@ const submissionSyncSchema = z.object({
   submittedBy: z.object({ id: z.uuid(), name: z.string() }),
   submittedAt: z.string().nullable(),
   updatedAt: z.string(),
+  /** The submission whose form action opened this one as a next form (P40); null otherwise. */
+  openedFrom: z.uuid().nullable(),
+  /** A monthly form's sheet (P49): the first day of its month, `YYYY-MM-DD`. Null for any other. */
+  periodStart: z.iso.date().nullable(),
 });
 
 export const pullRoute = defineRoute({
@@ -112,6 +116,23 @@ export const pullRoute = defineRoute({
          * on later pages, and when expenses are not open to the caller (ADR-0012).
          */
         expenseCategories: z.array(z.object({ id: z.uuid(), name: z.string() })).nullable(),
+        /**
+         * What a form's calculations read from the company, on the first page
+         * only; null on later pages. `kmRate` is the rate per kilometre as
+         * decimal text, or null while the company has not set one (0027).
+         */
+        companyValues: z.object({ kmRate: z.string().nullable() }).nullable(),
+        /**
+         * The company's time zone (IANA), on the first page only; null on later
+         * pages. A monthly form's sheet is for a month in it (P49).
+         */
+        timezone: z.string().nullable(),
+        /**
+         * The monthly forms the caller may fill (P49), on the first page only;
+         * null on later pages. Each is in `forms`; the caller's sheets of this
+         * month and the last are in `submissions`.
+         */
+        monthlyFormIds: z.array(z.uuid()).nullable(),
       }),
     },
     422: { description: 'A cursor or page token the server did not issue.' },

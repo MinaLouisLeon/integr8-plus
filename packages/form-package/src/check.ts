@@ -4,12 +4,19 @@ import {
   type TemplateDesign,
 } from '@integr8/document-render';
 import {
+  checkFormActions,
   compileDefinition,
   type LocalizedText,
   missingTranslations,
   type TextLocation,
 } from '@integr8/form-engine';
-import { draftDefinition, readDesign, templateName, templatePath } from './contents.js';
+import {
+  draftDefinition,
+  packageActions,
+  readDesign,
+  templateName,
+  templatePath,
+} from './contents.js';
 import { FormPackageError, type PackageProblem } from './errors.js';
 
 /**
@@ -28,6 +35,8 @@ export interface FormPackageCheckInput {
   files?: readonly { id: string }[];
   /** When given, its title is compared with the definition's. */
   manifest?: { form: { title: LocalizedText } };
+  /** The form's actions (package format 2), checked against the form as publishing checks them. */
+  actions?: readonly unknown[] | undefined;
 }
 
 export interface FormPackageCheck {
@@ -127,6 +136,27 @@ export function checkFormPackage(input: FormPackageCheckInput): FormPackageCheck
       return undefined;
     }
   });
+
+  // The actions: their shape as a file carries them, then as publishing checks them.
+  let actions: unknown[] = [];
+  try {
+    actions = packageActions(input.actions ?? []);
+  } catch (error) {
+    problems.push(...problemsOf(error));
+  }
+  if (compiled?.ok === true && actions.length > 0) {
+    const checked = checkFormActions(actions, compiled.form);
+    if (!checked.ok) {
+      problems.push(
+        ...checked.issues.map((issue) => ({
+          entry: 'form.json',
+          path: `actions${issue.path}`,
+          code: issue.code,
+          message: issue.message,
+        })),
+      );
+    }
+  }
 
   if (compiled?.ok === true) {
     designs.forEach((design, index) => {

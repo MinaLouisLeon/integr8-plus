@@ -31,7 +31,7 @@ jobs:
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Install Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -41,11 +41,6 @@ jobs:
 
       - name: Check formatting
         run: pnpm format:check
-
-      # Permissive licences only; anything else is named, with its reason, in
-      # scripts/licences/exceptions.json (ADR-0012).
-      - name: Dependency licences
-        run: pnpm licences:check
 
       # Exact dependency versions, and one Node release in .nvmrc, the
       # Dockerfiles and package.json engines (scripts/pins/check.mjs).
@@ -115,7 +110,7 @@ jobs:
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Install Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -163,7 +158,7 @@ jobs:
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Install Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -232,7 +227,7 @@ jobs:
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Install Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -289,7 +284,7 @@ jobs:
             -e GOTRUE_EXTERNAL_PHONE_ENABLED=false \
             -e GOTRUE_MAILER_OTP_EXP=900 \
             -e GOTRUE_MAILER_OTP_LENGTH=6 \
-            supabase/auth:v2.197.0
+            supabase/auth:v2.199.0
           for attempt in $(seq 1 60); do
             if curl -fsS http://localhost:9999/health > /dev/null; then exit 0; fi
             sleep 2

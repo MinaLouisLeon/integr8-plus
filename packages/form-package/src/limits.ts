@@ -10,7 +10,14 @@ export const FORM_PACKAGE_FORMAT = 'integr8form';
  * refused too (the manifest is strict), so a new manifest field means a new
  * format version.
  */
-export const FORM_PACKAGE_FORMAT_VERSION = 1;
+export const FORM_PACKAGE_FORMAT_VERSION = 2;
+
+/**
+ * Version 2 adds the form's actions to `form.json` (the daily expense form).
+ * A file is written at the lowest version that holds what it has: one with no
+ * actions is still version 1, so an older Integr8 Plus keeps reading it.
+ */
+export const FORM_PACKAGE_ACTIONS_VERSION = 2;
 
 /** The file name's extension. */
 export const FORM_PACKAGE_EXTENSION = '.integr8form';

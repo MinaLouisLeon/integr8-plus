@@ -7,6 +7,7 @@ import {
 } from '@integr8/core';
 import {
   type CarriedOver,
+  type ExpenseClaim,
   type Form,
   type FormVersion,
   type ReportableValueType,
@@ -24,7 +25,6 @@ import {
   type FieldError,
   type FormDefinition,
   isQuestion,
-  mediaReferences,
   type SubmissionIssue,
   validateSubmission,
 } from '@integr8/form-engine';
@@ -43,6 +43,9 @@ import { assertFeatureEnabled } from '../../http/features.js';
 import { planFor } from '../../http/suspension.js';
 import { defineRoute, noSchema, type RequestContext } from '../../http/routes.js';
 import { actionsOf, openNextForms, runFormActions, type NextForm } from '../../forms/actions.js';
+import { companyValuesOf } from '../../forms/company-values.js';
+import { answerPath, mediaProblems } from '../../forms/media-check.js';
+import { currentPeriod, sheetFor } from '../../forms/sheets.js';
 import { readableAsset } from './assets.js';
 import { readableWorkOrder, requireWork } from './operations.js';
 import { iso, isoOrNull } from './schemas.js';
@@ -127,6 +130,13 @@ const submissionSummarySchema = z.object({
   amendedAt: z.string().nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
+  /**
+   * A monthly form's sheet (P49): the first day of the month it is for,
+   * `YYYY-MM-DD`. It stays a draft while the month runs. Null for any other.
+   */
+  periodStart: z.string().nullable(),
+  /** How many answers were missing when the month's end closed the sheet (D3); null otherwise. */
+  missingAtClose: z.number().int().nullable(),
 });
 
 const submissionSchema = submissionSummarySchema.extend({
@@ -173,7 +183,7 @@ export const detailSchema = z.object({
     results: z.array(
       z.object({
         actionId: z.string(),
-        kind: z.enum(['expense_claim', 'open_form']),
+        kind: z.enum(['expense_claim', 'open_form', 'expense_lines']),
         outcome: z.enum(['made', 'skipped', 'failed']),
         reasonCode: z.string().nullable(),
         reason: z.string().nullable(),
@@ -187,6 +197,23 @@ export const detailSchema = z.object({
             currency: z.string(),
           })
           .nullable(),
+        /**
+         * An `expense_lines` action's claims, one per line: each line's
+         * current claim (a changed line shows its newest). Empty for other
+         * kinds, and for those who may not see the claims.
+         */
+        lines: z.array(
+          z.object({
+            entryId: z.string(),
+            claimId: z.uuid(),
+            reference: z.string(),
+            status: z.string(),
+            spentOn: z.string(),
+            amount: z.string(),
+            payableAmount: z.string(),
+            currency: z.string(),
+          }),
+        ),
         followUp: z
           .object({
             submissionId: z.uuid(),
@@ -234,6 +261,11 @@ const listQuery = z.object({
   q: z.string().trim().max(200).optional(),
   /** Filled for this job. */
   workOrderId: z.uuid().optional(),
+  /**
+   * `true`: monthly sheets still open (P49), the caller's own, or everyone's for
+   * a caller with `submission.read_all` (D1). Ignores `status`.
+   */
+  openMonths: z.enum(['true', 'false']).optional(),
   /** Filled for a job at this site. */
   siteId: z.uuid().optional(),
   /** Filled for a job for this customer. */
@@ -255,7 +287,12 @@ export function mayRead(principal: Principal, submission: Submission): boolean {
   if (submission.submittedBy === principal.userId) {
     return true;
   }
-  return submission.status !== 'draft' && holds(principal, 'submission.read_all');
+  // A monthly sheet is read by the office while its month runs (P49 D1), read
+  // only: `mayEdit` still lets only its person change it.
+  return (
+    (submission.status !== 'draft' || submission.periodStart !== null) &&
+    holds(principal, 'submission.read_all')
+  );
 }
 
 export function mayFill(principal: Principal, form: Form): boolean {
@@ -351,6 +388,8 @@ function summaryBody(submission: Submission, known: Lookups) {
     amendedAt: isoOrNull(submission.amendedAt),
     createdAt: iso(submission.createdAt),
     updatedAt: iso(submission.updatedAt),
+    periodStart: submission.periodStart,
+    missingAtClose: submission.missingAtClose,
   };
 }
 
@@ -469,6 +508,19 @@ async function formActionsBody(
                 payableAmount: claim.payableAmount,
                 currency: claim.currency ?? company.currency,
               },
+        lines:
+          result.kind !== 'expense_lines' || !seesClaims
+            ? []
+            : currentLines(claims, result.formActionId).map((line) => ({
+                entryId: line.formEntryId ?? '',
+                claimId: line.id,
+                reference: formatExpenseReference(line.reference),
+                status: line.status,
+                spentOn: line.spentOn,
+                amount: line.amount,
+                payableAmount: line.payableAmount,
+                currency: line.currency,
+              })),
         followUp:
           link === undefined || followUp === undefined
             ? null
@@ -490,6 +542,34 @@ async function formActionsBody(
           },
     canRetry: mayRetryActions(principal) && results.some((result) => result.outcome === 'failed'),
   };
+}
+
+/**
+ * An action's claims, one per line: the newest of each line's versions (a
+ * claim no other claim replaces), in the order the lines were first made.
+ */
+export function currentLines(
+  claims: readonly ExpenseClaim[],
+  formActionId: string,
+): ExpenseClaim[] {
+  const mine = claims.filter(
+    (claim) => claim.formActionId === formActionId && claim.formEntryId !== null,
+  );
+  const replaced = new Set(
+    mine.flatMap((claim) => (claim.replacesClaimId === null ? [] : [claim.replacesClaimId])),
+  );
+  const firstMade = new Map<string, number>();
+  mine.forEach((claim, index) => {
+    if (claim.replacesClaimId === null && claim.formEntryId !== null) {
+      firstMade.set(claim.formEntryId, index);
+    }
+  });
+  return mine
+    .filter((claim) => !replaced.has(claim.id))
+    .sort(
+      (a, b) =>
+        (firstMade.get(a.formEntryId ?? '') ?? 0) - (firstMade.get(b.formEntryId ?? '') ?? 0),
+    );
 }
 
 // ---------------------------------------------------------------------------
@@ -522,16 +602,6 @@ export function resolveToday(claimed: string | undefined, reference: Date = new 
     ]);
   }
   return claimed;
-}
-
-/**
- * Where an answer is in the body: `body.answers.make`, or inside an entry of a
- * repeatable section (P13b), `body.answers.appliances[0192f3a4-…].make`.
- */
-function answerPath(field: string, entry?: { section: string; id: string }): string {
-  return entry === undefined
-    ? `body.answers.${field}`
-    : `body.answers.${entry.section}[${entry.id}].${field}`;
 }
 
 function issueDetail(issue: SubmissionIssue): ErrorDetail {
@@ -582,7 +652,9 @@ export function engineNow(at: Date): string {
  * Everything the server checks before answers become a submission.
  * Returns the answers to store: the engine's, with calculated values its own.
  * A calculation that reads `now` (schema version 2) is worked out at `now`:
- * when the form was submitted, or when the phone recorded it.
+ * when the form was submitted, or when the phone recorded it. One that reads a
+ * company value (the rate per kilometre) uses the company's value now, and the
+ * stored answer keeps the amount, so a later rate never changes it.
  */
 export async function revalidate(
   tx: TenantTransaction,
@@ -591,40 +663,18 @@ export async function revalidate(
   today: string,
   now: Date = new Date(),
 ): Promise<Record<string, unknown>> {
-  const check = validateSubmission(compiled, answers, { today, now: engineNow(now) });
+  const check = validateSubmission(compiled, answers, {
+    today,
+    now: engineNow(now),
+    companyValues: companyValuesOf(await tx.settings.get()),
+  });
   const details = [
     ...check.issues.map(issueDetail),
     ...check.errors.map((error) => errorDetail(compiled, error)),
   ];
 
   if (details.length === 0) {
-    const references = mediaReferences(compiled.definition, check.answers);
-    const stored = new Map(
-      (await tx.files.findMany(references.map((reference) => reference.media.mediaId))).map(
-        (file) => [file.id, file],
-      ),
-    );
-    for (const { field, media, entry } of references) {
-      const found = stored.get(media.mediaId);
-      const section = compiled.elements.get(field)?.entries;
-      const at = answerPath(
-        field,
-        entry === undefined || section === undefined ? undefined : { section, id: entry },
-      );
-      if (found?.deletedAt !== null) {
-        details.push({
-          field: at,
-          code: 'media_not_found',
-          message: `"${field}" refers to a file that was not uploaded.`,
-        });
-      } else if (found.contentType !== media.contentType || found.byteSize !== media.byteSize) {
-        details.push({
-          field: at,
-          code: 'media_mismatch',
-          message: `"${field}" describes its file differently from what was uploaded.`,
-        });
-      }
-    }
+    details.push(...(await mediaProblems(tx, compiled, check.answers)));
   }
 
   if (details.length > 0) {
@@ -708,12 +758,18 @@ async function buildQuery(
   query: z.infer<typeof listQuery>,
 ): Promise<SubmissionQuery> {
   const own = query.mine === 'true' || !holds(principal, 'submission.read_all');
-  const statuses: SubmissionStatus[] =
-    query.status === undefined ? ['submitted', 'reopened'] : [query.status];
+  const openMonths = query.openMonths === 'true';
+  const statuses: SubmissionStatus[] = openMonths
+    ? ['draft']
+    : query.status === undefined
+      ? ['submitted', 'reopened']
+      : [query.status];
   const drafts = statuses.includes('draft');
 
   let submittedBy = query.submittedBy;
-  if (own || drafts) {
+  // Open sheets are read by the office while the month runs (D1); every other
+  // draft stays private to its author.
+  if (own || (drafts && !openMonths)) {
     // Drafts are private to their author, whoever asks.
     if (submittedBy !== undefined && submittedBy !== principal.userId) {
       return { formId: '00000000-0000-0000-0000-000000000000', statuses, limit: 1 };
@@ -777,6 +833,7 @@ async function buildQuery(
       : { submittedBefore: new Date(Date.parse(`${query.to}T00:00:00Z`) + 24 * 60 * 60 * 1000) }),
     ...(query.q === undefined || query.q === '' ? {} : { text: query.q }),
     ...(query.workOrderId === undefined ? {} : { workOrderId: query.workOrderId }),
+    ...(openMonths ? { openSheets: true } : {}),
     ...(query.siteId === undefined ? {} : { siteId: query.siteId }),
     ...(query.customerId === undefined ? {} : { customerId: query.customerId }),
     values,
@@ -875,7 +932,7 @@ export const startSubmissionRoute = defineRoute({
   operationId: 'startSubmission',
   summary: 'Start filling a form',
   description:
-    'Creates a draft against the form’s latest published version. The draft is saved on the server, so it can be finished on another device. Honours `Idempotency-Key`.',
+    'Creates a draft against the form’s latest published version. The draft is saved on the server, so it can be finished on another device. For a monthly form (P49) it opens the caller’s sheet for this month instead: 200 with the sheet when it was already started, 201 when it is made now, 409 `monthly_sheet_sent` when this month’s sheet was sent; a monthly form is never filled for a job or an asset (422 `form_monthly`). Honours `Idempotency-Key`.',
   tags: TAGS,
   security: 'authenticated',
   permission: 'submission.fill',
@@ -894,16 +951,26 @@ export const startSubmissionRoute = defineRoute({
     assetId: z.uuid().optional(),
   }),
   responses: {
+    200: {
+      description: 'A monthly form’s sheet for this month, already started (P49).',
+      schema: detailSchema,
+    },
     201: { description: 'The draft, with the version it is bound to.', schema: detailSchema },
+    422: { description: 'A monthly form named with a job or an asset (`form_monthly`).' },
     409: {
       description:
-        'The job is closed (`work_order_closed`), the form is not one of its forms (`form_not_on_work_order`), the asset is not one of its assets (`asset_not_on_work_order`) or is retired (`asset_retired`), or the plan’s submissions for the month are used up (`submission_limit_reached`).',
+        'This month’s sheet of a monthly form was already sent (`monthly_sheet_sent`), the job is closed (`work_order_closed`), the form is not one of its forms (`form_not_on_work_order`), the asset is not one of its assets (`asset_not_on_work_order`) or is retired (`asset_retired`), or the plan’s submissions for the month are used up (`submission_limit_reached`).',
     },
     403: { description: 'This person’s role may not fill this form.' },
     404: { description: 'No such form, or nothing published to fill.' },
   },
   handler: async ({ body }, context) => {
     const { principal } = context;
+
+    const sheet = await openMonthlySheet(principal, body);
+    if (sheet !== undefined) {
+      return sheet;
+    }
 
     // Checked before the form is opened rather than when it is submitted, so
     // nobody fills in twenty questions only to be told the month is spent. It
@@ -954,13 +1021,82 @@ export const startSubmissionRoute = defineRoute({
   },
 });
 
+/**
+ * A monthly form opens the caller's sheet for this month (P49): the one already
+ * started, wherever, or a new one. Undefined for a form filled each time.
+ */
+async function openMonthlySheet(
+  principal: Principal,
+  body: { formId: string; workOrderId?: string | undefined; assetId?: string | undefined },
+): Promise<{ status: 200 | 201; body: z.infer<typeof detailSchema> } | undefined> {
+  const found = await withTenant(principal.tenantId, async (tx) => {
+    const form = await tx.forms.findForm(body.formId);
+    if (form?.period !== 'month') {
+      return undefined;
+    }
+    const version = await tx.forms.findLatestPublished(form.id);
+    if (version === undefined) {
+      throw notFound('This form does not exist, or has no published version to fill.');
+    }
+    if (!mayFill(principal, form)) {
+      throw forbidden('Your role is not one this form may be filled by.');
+    }
+    if (body.workOrderId !== undefined || body.assetId !== undefined) {
+      throw unprocessable('form_monthly', 'A monthly form is not filled for a job or an asset.', [
+        {
+          field: body.workOrderId === undefined ? 'body.assetId' : 'body.workOrderId',
+          code: 'form_monthly',
+          message: 'Open the form on its own: each person has one sheet a month.',
+        },
+      ]);
+    }
+    const existing = await tx.submissions.findSheet(
+      form.id,
+      principal.userId,
+      await currentPeriod(tx),
+    );
+    if (existing === undefined) {
+      return { kind: 'new' as const, form, version };
+    }
+    if (existing.status !== 'draft') {
+      throw conflict(
+        'monthly_sheet_sent',
+        'This month’s sheet is sent. A new one starts next month.',
+      );
+    }
+    return { kind: 'found' as const, body: await detailBody(tx, principal, existing) };
+  });
+  if (found === undefined) {
+    return undefined;
+  }
+  if (found.kind === 'found') {
+    return { status: 200, body: found.body };
+  }
+  // A new sheet counts like a new form: refused when the month's are used up.
+  await assertSubmissionAllowed({
+    tenantId: principal.tenantId,
+    plan: await planFor(principal.tenantId),
+  });
+  const detail = await withTenant(principal.tenantId, async (tx) => {
+    const { sheet } = await sheetFor(
+      tx,
+      principal.tenantId,
+      found.form,
+      found.version,
+      principal.userId,
+    );
+    return detailBody(tx, principal, sheet);
+  });
+  return { status: 201, body: detail };
+}
+
 export const listSubmissionsRoute = defineRoute({
   method: 'get',
   path: '/v1/submissions',
   operationId: 'listSubmissions',
   summary: 'Find submissions',
   description:
-    'Newest first, a page at a time. Without `status`, lists submitted and reopened submissions; `status=draft` lists the caller’s own drafts. People without `submission.read_all` see only their own.',
+    'Newest first, a page at a time. Without `status`, lists submitted and reopened submissions; `status=draft` lists the caller’s own drafts; `openMonths=true` lists monthly sheets still open (P49), everyone’s for people with `submission.read_all`. People without `submission.read_all` see only their own.',
   tags: TAGS,
   security: 'authenticated',
   permission: 'form.read',
@@ -1353,7 +1489,8 @@ export const submitRoute = defineRoute({
       // company twice for the same piece of work, and refusing one would trap
       // a correction the company has already been asked to make — which is the
       // one thing a limit must never do.
-      if (!amending) {
+      // A monthly sheet holds a month of work: sending it is never refused (P49).
+      if (!amending && submission.periodStart === null) {
         await assertSubmissionAllowed({
           tenantId: principal.tenantId,
           plan: await planFor(principal.tenantId),

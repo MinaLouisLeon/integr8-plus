@@ -36,6 +36,10 @@ const OPEN_TO_TEST_COMPANY_SESSIONS = [
   // and chooses its tabs while it is in setup.
   'POST /v1/platform/companies',
   'PUT /v1/platform/companies/:tenantId/tabs',
+  // P47: the onboarding tool starts a company's app build and watches for its
+  // release while the company is in setup (refused once it is published).
+  'POST /v1/platform/companies/:tenantId/app-builds',
+  'GET /v1/platform/companies/:tenantId/apps',
 ];
 
 const routes = allRoutes(loadApiConfig({}));

@@ -357,3 +357,38 @@ export async function rejectAiAction(proposalId: string) {
   });
   return data!;
 }
+
+// ---------------------------------------------------------------------------
+// Changing one's own expense while it waits (0025)
+// ---------------------------------------------------------------------------
+//
+// Online only: a change withdraws the waiting claim and makes a new one that
+// names it, which only the server can do in one step, and a decision made in
+// the office meanwhile must refuse it there and then rather than later.
+
+export type ClaimDetail = Awaited<ReturnType<typeof fetchClaim>>;
+
+export async function fetchClaim(claimId: string) {
+  await online();
+  const { data } = await client().GET('/v1/expenses/{claimId}', {
+    params: { path: { claimId } },
+  });
+  return data!;
+}
+
+export async function reviseClaim(input: {
+  claimId: string;
+  expectedVersion: number;
+  categoryId: string;
+  spentOn: string;
+  amount: string;
+  description: string;
+}) {
+  await online();
+  const { claimId, ...body } = input;
+  const { data } = await client().POST('/v1/expenses/{claimId}/revise', {
+    params: { path: { claimId }, header: idempotencyKey() },
+    body: { ...body, clientActionId: Crypto.randomUUID() },
+  });
+  return data!;
+}

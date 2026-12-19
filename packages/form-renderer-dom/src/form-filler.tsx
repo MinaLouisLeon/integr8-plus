@@ -1,5 +1,6 @@
 import {
   type Answers,
+  type CompanyValueName,
   type CompiledForm,
   createFormState,
   type FieldError,
@@ -68,6 +69,12 @@ export interface FormFillerProps {
    * unless a test or preview fixes it.
    */
   now?: string;
+  /**
+   * What calculations read from the company (`company_value`, schema version
+   * 2): its rate per kilometre. Left out, the company has set none, and a
+   * calculation reading it shows no value.
+   */
+  companyValues?: Partial<Record<CompanyValueName, string>>;
   /** After every change: everything typed, for autosave. */
   onAnswersChange?: (answers: Record<string, unknown>) => void;
   /** Sends what the engine says to submit: visible answers, no calculated values. */
@@ -97,6 +104,7 @@ export function FormFiller({
   media,
   today,
   now,
+  companyValues,
   onAnswersChange,
   onSubmit,
   correction = false,
@@ -115,9 +123,12 @@ export function FormFiller({
     () => ({
       ...(today === undefined ? {} : { today }),
       now: now ?? localNow(),
+      // Always given while filling, so a calculation is worked out afresh
+      // rather than read back from what was stored.
+      companyValues: companyValues ?? {},
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `state` is what refreshes the clock
-    [today, now, state],
+    [today, now, companyValues, state],
   );
   const [pageIndex, setPageIndex] = useState(0);
   const [reviewing, setReviewing] = useState(false);

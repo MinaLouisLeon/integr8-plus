@@ -36,7 +36,7 @@ Locally: `GUIDE_USERNAME=… GUIDE_PASSWORD=… pnpm guide:site` writes
 | `postgres`  | `postgres:16`                  | The database; `pg_stat_statements` and `auto_explain` (plans over 500 ms)                                    | 1 GB   |
 | `bootstrap` | the API image                  | Creates the roles and Auth's schema, resets their passwords, on every start                                  | 512 MB |
 | `migrate`   | the API image                  | Applies migrations; refuses a 1.x database                                                                   | 512 MB |
-| `auth`      | `supabase/auth:v2.197.0`       | Passwords and sign-in codes; no published port                                                               | 256 MB |
+| `auth`      | `supabase/auth:v2.199.0`       | Passwords and sign-in codes; no published port                                                               | 256 MB |
 | `api`       | built on the machine           | `/v1` on port 3000; Chromium for PDF previews                                                                | 1 GB   |
 | `worker`    | the API image                  | Jobs and scheduled tasks; Chromium for documents                                                             | 1.5 GB |
 | `transfer`  | the API image, profile `tools` | Moving a company between servers; the only service with both the owner's database URL and the API's settings | 1 GB   |
@@ -265,6 +265,57 @@ setup guide's Stage 8 has the steps, including the **store reviewer account**
 (an engineer with one sample job, holding no seat) for each store's "App
 access" form. Template apps may need to go out as unlisted apps (Apple
 guideline 4.2.6). With several companies, move Expo to its Production plan.
+
+### Trying it on your own network
+
+`pnpm lan:up` runs the whole stack in Docker on one computer (Docker Desktop on
+Windows, or Docker anywhere) and opens it to the other devices on the same Wi-Fi
+or cable (`scripts/lan/lan.mjs`, `deploy/compose.lan.yml`). The first run:
+
+1. finds the computer's address on the network (`--ip <address>` when the guess
+   is wrong) and writes `deploy/.lan/.env` with new test secrets (keys from
+   `pnpm --filter @integr8/auth keygen`), `APP_ENV=staging` and every stand-in
+   on: files on disk, no email, no push, no maps, `APP_RELEASES=off`, the
+   assistant answering from the help library;
+2. creates Docker's `proxy` network and, on Windows, a firewall rule for ports
+   3000 and 3001 on private networks (or prints the command to run as
+   administrator);
+3. builds and starts the stack, publishing the API on 3000 and the public site on
+   3001 on every address, and waits for the API;
+4. creates a staff account (`staff@example.com`) and a demo company, a test
+   company with data in every section, and writes their sign-ins to
+   `deploy/.lan/credentials.txt`.
+
+Later runs keep the data and build nothing they do not need: when every
+container runs they go straight on; stopped containers are started without a
+build; a missing one means pulling the images and building them. A changed
+address rebuilds only the public site (its browser files carry the API's
+address). To rebuild after changing the code, `pnpm lan:down` (it removes the containers,
+the data stays) and then `pnpm lan:up`. Then
+`pnpm lan:desktop` runs the desktop development build against it at
+`http://localhost:3002` (another computer with the repository:
+`pnpm lan:desktop --api http://<address>:3000`); `pnpm lan:code` prints the
+staff account's authenticator code; `pnpm lan:status`, `pnpm lan:down` (data
+kept) and `pnpm lan:reset` (everything deleted). It needs `pnpm install` first.
+
+`pnpm lan:people` lists every company in the local database (all of them live in
+the one database, however many times `lan:up` or `lan:empty` ran), then the
+chosen company's people: members with their role, and invitations not yet
+accepted. Passwords are kept hashed, so none can be shown; it offers to give one
+member a new password (`admin-cli user-password`, which signs them out of every
+device), prints it and adds it to `deploy/.lan/credentials.txt`.
+
+`pnpm lan:empty` does the same without the demo company, to onboard a company
+yourself: `pnpm dev-mcp login --api http://localhost:3000` with the staff
+sign-in from `pnpm lan:code`, then `/onboard-company` in Claude Code. A company
+made there can go to a server with `pnpm lan:export <short name>`, which writes
+`deploy/transfers/<short name>.tar.gz` for the import under "Moving a company to
+another server" (the server must run the same release or a newer one, and have
+the company's plan).
+Nothing is emailed, so give a person a password with `admin-cli user-password`.
+The phone app needs a development build pointed at `http://<address>:3000`;
+that is not part of the script. Test secrets only: never copy `deploy/.lan` to a
+server, and never run this on a network you do not trust (no HTTPS).
 
 ### The test box
 

@@ -1,8 +1,8 @@
 import { randomBytes } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { evict } from './eviction.js';
-import { earlierAnswersAtSite, fillSession, jobForms, localMedia } from './forms.js';
-import { applySnapshot } from './snapshot.js';
+import { earlierAnswersAtSite, fillSession, jobForms, localMedia, nextFormsOf } from './forms.js';
+import { applySnapshot, upsertForm } from './snapshot.js';
 
 import {
   applyPushResults,
@@ -248,5 +248,69 @@ describe('autosaving while a save is on its way', () => {
       ['first', { answers: { make: 'W' } }],
       ['submission.submit', { answers: { make: 'Worcester' }, filledOn: '2026-09-15' }],
     ]);
+  });
+});
+
+describe('next forms opened by a form (P40)', () => {
+  it('knows a version opens next forms, and lists those a sync brought, drafts first', async () => {
+    const { db, context, form, today } = await phone();
+    const next = formDetail();
+    next.form.title = 'Site survey';
+    // The live version gains an action that opens the next form; downloading
+    // it again fills that in for a version the phone already held.
+    const opening = {
+      ...form,
+      live: { ...form.live!, actions: [{ id: 'next', kind: 'open_form', form: next.form.id }] },
+    };
+    await db.write(['forms', 'form_versions'], async (sql) => {
+      await upsertForm(sql, opening, NOW.toISOString());
+      await upsertForm(sql, next, NOW.toISOString());
+    });
+
+    const { submissionId } = await recordFormStarted(context, {
+      formId: form.form.id,
+      formVersionId: form.live!.id,
+      workOrderId: today.workOrder.id,
+    });
+    expect(await db.read((sql) => fillSession(sql, submissionId))).toMatchObject({
+      opensNext: true,
+    });
+    expect(await db.read((sql) => nextFormsOf(sql, submissionId))).toEqual([]);
+
+    // What a pull writes for the drafts the server opened from it.
+    await db.write(['submissions'], async (sql) => {
+      for (const [id, status] of [
+        ['sent-one', 'submitted'],
+        ['draft-one', 'draft'],
+      ] as const) {
+        await sql.run(
+          `insert into submissions (id, form_id, form_version_id, work_order_id, status, answers,
+                                    updated_at, opened_from)
+           values (?, ?, ?, ?, ?, '{}', ?, ?)`,
+          [
+            id,
+            next.form.id,
+            next.live!.id,
+            today.workOrder.id,
+            status,
+            NOW.toISOString(),
+            submissionId,
+          ],
+        );
+      }
+    });
+    expect(await db.read((sql) => nextFormsOf(sql, submissionId))).toEqual([
+      { submissionId: 'draft-one', formTitle: 'Site survey', status: 'draft' },
+      { submissionId: 'sent-one', formTitle: 'Site survey', status: 'submitted' },
+    ]);
+
+    const plain = await recordFormStarted(context, {
+      formId: next.form.id,
+      formVersionId: next.live!.id,
+      workOrderId: today.workOrder.id,
+    });
+    expect(await db.read((sql) => fillSession(sql, plain.submissionId))).toMatchObject({
+      opensNext: false,
+    });
   });
 });

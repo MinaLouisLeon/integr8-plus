@@ -45,8 +45,8 @@ beforeAll(async () => {
   limited = await api.platformAdmin('developer', { scope: 'test_companies' });
   testCompany = await onboard(true);
   realCompany = await onboard(false);
-  // A real company in setup is reachable by design (P46); these prove a
-  // published one is not.
+  // A real company in setup is reachable by design (P46); a published (live)
+  // one for its setup only, never its people or business (/edit-company).
   await getPlatformDataSource().tenants.publish(realCompany);
 });
 
@@ -87,31 +87,50 @@ describe('a session limited to test companies', () => {
     limited = { ...limited, accessToken: tokens.accessToken, refreshToken: tokens.refreshToken };
   });
 
-  it('lists test companies and companies in setup, never a published one', async () => {
+  it('lists test companies, companies in setup and live ones', async () => {
     const list = JSON.parse(
       (await api.call(limited.accessToken, { method: 'GET', url: '/v1/platform/companies' })).body,
     ) as { items: { id: string; isTest: boolean; phase: string; setupOpenUntil: string | null }[] };
     expect(list.items.length).toBeGreaterThan(0);
-    expect(
-      list.items.every(
-        (company) => company.isTest || company.phase === 'setup' || company.setupOpenUntil !== null,
-      ),
-    ).toBe(true);
     expect(list.items.map((company) => company.id)).toContain(testCompany);
-    expect(list.items.map((company) => company.id)).not.toContain(realCompany);
+    expect(list.items.map((company) => company.id)).toContain(realCompany);
   });
 
-  it('reads a test company, and is refused a real one', async () => {
+  it('reads a live company’s setup, never its people, outbox or audit', async () => {
     const own = await api.call(limited.accessToken, {
       method: 'GET',
       url: `/v1/platform/companies/${testCompany}`,
     });
     expect(own.statusCode).toBe(200);
+    const live = await api.call(limited.accessToken, {
+      method: 'GET',
+      url: `/v1/platform/companies/${realCompany}`,
+    });
+    expect(live.statusCode, live.body).toBe(200);
+    const detail = JSON.parse(live.body) as {
+      invitations: unknown[];
+      owners: unknown[];
+      storeReviewer: unknown;
+      roleCounts: Record<string, number>;
+    };
+    expect(detail.invitations).toEqual([]);
+    expect(detail.owners).toEqual([]);
+    expect(detail.storeReviewer).toBeNull();
+    expect(typeof detail.roleCounts).toBe('object');
+    // Full staff still see the people.
+    const fullView = JSON.parse(
+      (
+        await api.call(full.accessToken, {
+          method: 'GET',
+          url: `/v1/platform/companies/${realCompany}`,
+        })
+      ).body,
+    ) as { invitations: unknown[] };
+    expect(fullView.invitations.length).toBeGreaterThan(0);
     for (const url of [
-      `/v1/platform/companies/${realCompany}`,
-      `/v1/platform/companies/${realCompany}/impersonations`,
       `/v1/platform/companies/${realCompany}/test-outbox`,
       `/v1/platform/companies/${realCompany}/test-audit`,
+      `/v1/platform/companies/${realCompany}/website-keys`,
       `/v1/platform/companies/${randomUUID()}`,
     ]) {
       const refused = await api.call(limited.accessToken, { method: 'GET', url });
@@ -121,9 +140,22 @@ describe('a session limited to test companies', () => {
     const acting = await api.call(limited.accessToken, {
       method: 'POST',
       url: `/v1/platform/companies/${realCompany}/impersonate`,
-      payload: { reason: 'Developer MCP: trying to reach a real company' },
+      payload: { reason: 'Developer MCP: editing a live company’s forms' },
     });
-    expect(acting.statusCode).toBe(403);
+    expect(acting.statusCode, acting.body).toBe(201);
+    const seat = (JSON.parse(acting.body) as { tokens: { accessToken: string } }).tokens
+      .accessToken;
+    expect((await api.call(seat, { method: 'GET', url: '/v1/forms' })).statusCode).toBe(200);
+    // Open to the session; a module the company has switched off still answers so.
+    for (const url of ['/v1/expenses/categories', '/v1/settings/website-access']) {
+      const open = await api.call(seat, { method: 'GET', url });
+      expect(errorCode(open.body), url).not.toBe('session_scope');
+    }
+    for (const url of ['/v1/members', '/v1/customers', '/v1/submissions', '/v1/expenses']) {
+      const refused = await api.call(seat, { method: 'GET', url });
+      expect(refused.statusCode, url).toBe(403);
+      expect(errorCode(refused.body), url).toBe('session_scope');
+    }
   });
 
   it('is refused on every platform route outside the open list', async () => {

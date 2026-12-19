@@ -365,6 +365,7 @@ async function render(
   // 4. Store it, within the company's allowance (D5).
   try {
     await assertUploadFits({
+      tenantId: tenantId,
       plan: await planFor(tenantId),
       usage: await withTenant(tenantId, (tx) => tx.files.usage()),
       incomingBytes: pdf.bytes.byteLength,
@@ -816,6 +817,7 @@ async function storeReprint(
 ): Promise<{ id: string; byteSize: number; sha256: string }> {
   try {
     await assertUploadFits({
+      tenantId: tenantId,
       plan: await planFor(tenantId),
       usage: await withTenant(tenantId, (tx) => tx.files.usage()),
       incomingBytes: bytes.byteLength,

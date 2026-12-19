@@ -58,6 +58,8 @@ import {
   ExpenseClaimScreen,
   ExpenseClaimsScreen,
   ExpenseCategoriesScreen,
+  ExpenseMonthScreen,
+  ExpenseMonthsScreen,
   PayRunsScreen,
   PayRunScreen,
   PayrollRulesScreen,
@@ -216,6 +218,8 @@ export function OperationsScreens({ children }: { children: ReactNode }) {
         expenseClaims: '/hr/claims',
         expenseClaim: (id) => `/hr/expenses/${id}`,
         expenseCategories: '/hr/claims/categories',
+        expenseMonths: '/hr/claims/months',
+        expenseMonth: (month) => `/hr/claims/months/${month}`,
         payRuns: '/hr/pay-runs',
         payRun: (id) => `/hr/pay-runs/${id}`,
         payrollRules: '/hr/payroll-rules',
@@ -529,14 +533,14 @@ export function JobTypesRoute() {
 }
 
 /**
- * The company's own roles (ADR-0013). The desktop has no People screen, so
- * the roles have their own tab here and no way back to people; they are given
- * to people on the web.
+ * The company's own roles (ADR-0013). Since P42 the desktop has the People
+ * screen where roles are given out, so the intro points there, not to a web
+ * app that no longer exists.
  */
 export function CompanyRolesRoute() {
   return (
     <OperationsScreens>
-      <CompanyRolesScreen peopleOnWeb />
+      <CompanyRolesScreen />
     </OperationsScreens>
   );
 }
@@ -1041,6 +1045,24 @@ export function ExpenseCategoriesRoute() {
   return (
     <OperationsScreens>
       <ExpenseCategoriesScreen />
+    </OperationsScreens>
+  );
+}
+
+/** HR: expense months, reviewed and closed (the daily expense form, 0025). */
+export function ExpenseMonthsRoute() {
+  return (
+    <OperationsScreens>
+      <ExpenseMonthsScreen />
+    </OperationsScreens>
+  );
+}
+
+export function ExpenseMonthRoute() {
+  const { month = '' } = useParams();
+  return (
+    <OperationsScreens>
+      <ExpenseMonthScreen key={month} month={month} />
     </OperationsScreens>
   );
 }

@@ -4,9 +4,11 @@ import { assertProductionReady, loadApiConfig, startupWarnings } from '../config
 import { createLogger } from '../http/logger.js';
 import { flushSentry, initialiseSentry } from '../observability/sentry.js';
 import { runMediaMaintenance } from '../media/maintenance.js';
+import { checkCompanyAccounts, runMoves } from '../media/company-moves.js';
 import { runMetering } from '../media/metering.js';
 import { runAiReconciliation } from '../ai/reconcile.js';
 import { runQualificationExpiry } from '../qualifications/expiry.js';
+import { runCloseMonths } from '../forms/monthly.js';
 import {
   runDeadlineAlerts,
   runMaintenancePlans,
@@ -146,7 +148,59 @@ async function main(): Promise<void> {
                 reconciled: metered.reconciled,
                 drifted: metered.drifted.length,
                 retired: metered.retired,
+                statements: metered.statements,
                 failures: metered.failures.length,
+              });
+            }
+          },
+        },
+        {
+          // Files moving to or from a company's own Cloudflare account (P48):
+          // a batch per company each minute, claimed in the database so two
+          // workers do not copy the same files.
+          name: 'Storage moves',
+          run: async () => {
+            const moved = await runMoves({ media: services.media, logger, workerId: worker.id });
+            if (moved.copied > 0 || moved.finished > 0 || moved.failures.length > 0) {
+              logger.info('Storage moves turned', {
+                moves: moved.moves,
+                copied: moved.copied,
+                finished: moved.finished,
+                failures: moved.failures.length,
+              });
+            }
+          },
+        },
+        {
+          // Companies' own Cloudflare keys, checked once a night (P48 D6).
+          name: 'Company storage accounts',
+          run: async () => {
+            const checked = await checkCompanyAccounts({
+              media: services.media,
+              email: services.email,
+              logger,
+              workerId: worker.id,
+            });
+            if (checked.checked > 0) {
+              logger.info('Company storage accounts checked', {
+                checked: checked.checked,
+                failing: checked.failing.length,
+                recovered: checked.recovered,
+              });
+            }
+          },
+        },
+        {
+          // Monthly forms (P49): sheets whose month has ended in their
+          // company's time zone are closed as their person, once an hour.
+          name: 'Monthly sheets',
+          run: async () => {
+            const closing = await runCloseMonths({ logger, workerId: worker.id });
+            if (closing.closed + closing.failures.length > 0) {
+              logger.info('Monthly sheets closed', {
+                closed: closing.closed,
+                waitingForFiles: closing.waiting,
+                failures: closing.failures.length,
               });
             }
           },

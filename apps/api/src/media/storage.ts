@@ -172,6 +172,29 @@ export interface MediaStorage {
 
   /** Removes every object and upload in the bucket, then the bucket. Idempotent. */
   destroy(bucket: string): Promise<void>;
+
+  /**
+   * The same provider reached with a company's own key, for a company that
+   * keeps its files in its own Cloudflare account (P48). The key opens that
+   * one bucket and nothing else.
+   */
+  forAccount(account: CompanyAccountKeys): MediaStorage;
+
+  /**
+   * Which of `origins` a browser could not upload to the bucket from, by its
+   * CORS rules: asked the way a browser asks, with a preflight. Empty when
+   * every origin is answered.
+   */
+  corsRefusals(bucket: string, origins: readonly string[]): Promise<string[]>;
+}
+
+/** Where a company's own Cloudflare account is, and its key (P48). Opened only on the server. */
+export interface CompanyAccountKeys {
+  accountId: string;
+  accessKeyId: string;
+  secretAccessKey: string;
+  /** `eu` and `fedramp` buckets answer on their own endpoints. */
+  jurisdiction: 'default' | 'eu' | 'fedramp';
 }
 
 /** Where the original of an upload lives in its company's bucket. */

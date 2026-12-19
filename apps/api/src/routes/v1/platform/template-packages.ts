@@ -94,7 +94,10 @@ export const importTemplateRoute = defineRoute({
       }),
     },
     413: { description: 'The file is larger than the limit (`body_too_large`).' },
-    422: { description: 'The file is not one this server reads, or its form would not publish.' },
+    422: {
+      description:
+        'The file is not one this server reads, its form would not publish, or it carries form actions (`library_template_has_actions`).',
+    },
   },
   handler: async ({ query }, context) => {
     const { unpacked, check } = readUpload(context.fileBody);
@@ -103,6 +106,14 @@ export const importTemplateRoute = defineRoute({
         'form_package_not_publishable',
         'A library template must be a form that publishes; fix the problems listed in the form builder, export it again and import that file.',
         problemDetails(check.problems),
+      );
+    }
+    if (unpacked.actions.length > 0) {
+      // A library template holds a definition only; dropping the actions
+      // would make a different form from the one in the file.
+      throw unprocessable(
+        'library_template_has_actions',
+        'A library template cannot carry form actions such as expense lines. Import the file into a company instead.',
       );
     }
     const library = getPlatformDataSource().formTemplates;

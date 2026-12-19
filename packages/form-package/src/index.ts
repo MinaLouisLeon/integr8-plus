@@ -36,6 +36,7 @@ export {
   sniffImage,
 } from './images.js';
 export {
+  FORM_PACKAGE_ACTIONS_VERSION,
   FORM_PACKAGE_APPS,
   FORM_PACKAGE_EXTENSION,
   FORM_PACKAGE_FORMAT,
@@ -53,3 +54,6 @@ export {
   TEMPLATE_NAME_MAX,
 } from './schema.js';
 export { type UnpackedFormPackage, type UnpackOptions, unpackFormPackage } from './unpack.js';
+// The ZIP writer and strict reader, for other ZIP-based files the server makes
+// and checks (the expense month's Excel workbook).
+export { listZip, readEntry, writeZip, type ZipEntryInput, type ZipRecord } from './zip.js';

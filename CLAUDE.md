@@ -44,7 +44,7 @@ staff from the staff desktop app; there is no public sign-up.
 ## Commands
 
 ```bash
-pnpm install                     # Node 22.22.1 or newer 22.x (22.23.4 recommended, see .nvmrc)
+pnpm install                     # Node 22.22.1 or newer 22.x (22.24.0 recommended, see .nvmrc)
 pnpm build | lint | typecheck | test     # whole workspace; add --filter @integr8/<pkg>
 pnpm test:integration            # needs a disposable Postgres (see below)
 pnpm format:check                # Prettier, what CI runs

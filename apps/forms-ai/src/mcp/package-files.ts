@@ -138,6 +138,8 @@ export function titleOf(definition: unknown): string {
 
 export interface SaveInput {
   definition: unknown;
+  /** The form's actions (package format 2 when there are any). */
+  actions?: readonly unknown[] | undefined;
   settings?: Partial<FormPackageSettings> | undefined;
   templates?: readonly { name: string; design: unknown }[] | undefined;
   pictures?: readonly PictureInput[] | undefined;
@@ -169,10 +171,16 @@ export class FileExistsError extends Error {
 export function savePackage(input: SaveInput): SaveResult {
   const pictures = (input.pictures ?? []).map(loadPicture);
   const templates = input.templates ?? [];
-  const check = checkFormPackage({ form: input.definition, templates, files: pictures });
+  const check = checkFormPackage({
+    form: input.definition,
+    templates,
+    files: pictures,
+    ...(input.actions === undefined ? {} : { actions: input.actions }),
+  });
   const bytes = packFormPackage({
     createdBy: { app: 'integr8-forms-ai', version: VERSION },
     definition: input.definition,
+    ...(input.actions === undefined ? {} : { actions: input.actions }),
     source: input.source ?? 'draft',
     ...(input.settings === undefined ? {} : { settings: input.settings }),
     templates,
@@ -225,6 +233,7 @@ export interface OpenedPicture {
 export interface OpenResult {
   manifest: UnpackedFormPackage['manifest'];
   definition: UnpackedFormPackage['form'];
+  actions: UnpackedFormPackage['actions'];
   settings: FormPackageSettings;
   templates: { name: string; design: unknown }[];
   pictures: OpenedPicture[];
@@ -280,10 +289,12 @@ export function openPackage(path: string, scratch: string): OpenResult {
     templates: unpacked.templates,
     files: unpacked.files,
     manifest: unpacked.manifest,
+    actions: unpacked.actions,
   });
   return {
     manifest: unpacked.manifest,
     definition: unpacked.form,
+    actions: unpacked.actions,
     settings: unpacked.settings,
     templates: unpacked.templates.map((template) => ({
       name: template.name,

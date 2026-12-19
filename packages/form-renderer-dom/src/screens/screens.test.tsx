@@ -87,6 +87,8 @@ const summary = {
   submittedBy: PERSON,
   submittedAt: '2026-10-01T12:00:00.000Z',
   amendedAt: null,
+  periodStart: null,
+  missingAtClose: null,
   createdAt: '2026-10-01T11:00:00.000Z',
   updatedAt: '2026-10-01T12:00:00.000Z',
 };
@@ -140,6 +142,8 @@ describe('the submission screen', () => {
           can: { edit: false, reopen: false },
           asset: null,
           carriedOver: null,
+          formActions: { results: [], openedFrom: null, canRetry: false },
+          nextForms: [],
         },
       }),
     });
@@ -192,6 +196,8 @@ describe('the submission screen', () => {
           can: { edit: true, submit: true, reopen: false },
           asset: { id: JOB, reference: 'AS-000012', name: 'Chiller' },
           carriedOver: { fromSubmissionId: SUBMISSION, fields: ['refrigerant'] },
+          formActions: { results: [], openedFrom: null, canRetry: false },
+          nextForms: [],
         },
       }),
     });

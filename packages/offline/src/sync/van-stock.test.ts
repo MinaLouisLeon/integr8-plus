@@ -49,6 +49,9 @@ const page = (cursor: string, vanStock: PullPage['vanStock']): PullPage => ({
   assetSiteIds: [],
   assets: [],
   expenseCategories: null,
+  companyValues: null,
+  timezone: null,
+  monthlyFormIds: null,
   myQualifications: null,
 });
 

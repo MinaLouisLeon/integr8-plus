@@ -269,5 +269,9 @@ function sample(field: Field, variant: Variant): unknown {
       ];
     case 'gps':
       return { latitude: '30.0444', longitude: '31.2357', accuracyMeters: '5' };
+    case 'job':
+      return { id: '00000000-0000-4000-8000-0000000000a1', label: 'WO-000101' };
+    case 'customer':
+      return { id: '00000000-0000-4000-8000-0000000000c1', label: 'Nile Towers' };
   }
 }

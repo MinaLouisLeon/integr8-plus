@@ -20,6 +20,7 @@
 import { apiErrorsEn } from './api-errors.en.js';
 import { legalEn } from './legal.en.js';
 import { formsAiWindowEn } from './forms-ai-window.en.js';
+import { onboardingWindowEn } from './onboarding-window.en.js';
 import { siteEn } from './site.en.js';
 
 export const en = {
@@ -337,6 +338,15 @@ export const en = {
       submissionsUsed: '{{used}} of {{allowance}}',
       submissionsUncapped: '{{used}} — no limit',
       storage: 'Storage',
+      // P48: what the company's file storage costs, in dollars at Cloudflare's rates.
+      fileStorage: {
+        title: 'File storage',
+        body: 'Your files are kept in a storage space of your own. Integr8 invoices what it costs each month: the space your files take, averaged over the month, and the reads and writes, at Cloudflare’s rates plus your plan’s margin.',
+        own: 'Your files are kept in your company’s own Cloudflare account, so Cloudflare bills you for them directly. Integr8 adds nothing for storage.',
+        thisMonth: 'This month so far',
+        lastMonth: 'Last statement ({{month}})',
+        amount: '{{amount}} · {{gbMonths}} GB-months',
+      },
       uncapped: 'No limit',
       manage: 'Manage billing',
       manageHint: 'Update your card or cancel, on our payment provider’s own page.',
@@ -530,6 +540,11 @@ export const en = {
       dayEnds: 'Day ends',
       workingDays: 'Working days',
       closed: 'Closed — no working days selected.',
+      expenses: 'Expenses',
+      kmRate: 'Rate per kilometre',
+      kmRateHint:
+        'What the company pays for each kilometre, in its currency. Every form that works out mileage uses it; amounts already submitted keep the rate they had. Leave it empty until you pay mileage.',
+      kmRateInvalid: 'Enter an amount above zero, with up to 3 decimal places, such as 2.5.',
       save: 'Save settings',
       saved: 'Saved.',
       websiteAccess: {
@@ -904,6 +919,10 @@ export const en = {
   // own computer while an AI tool builds a form. In its own file.
   formsAiWindow: formsAiWindowEn,
 
+  // The onboarding window (P47), served by the developer MCP server on a staff
+  // member's own computer while an AI tool sets a company up. In its own file.
+  onboardingWindow: onboardingWindowEn,
+
   states: {
     emptyTitle: 'Nothing here yet',
     emptyBody: 'When there is something to show, it will appear here.',
@@ -1011,6 +1030,7 @@ export const en = {
         sum: 'sum([Section], [Question]): the total across its entries; or sum(a, b, …)',
         today: 'today: the date the form is filled',
         now: 'now: the date and time the form is worked out',
+        km_rate: 'km_rate: the company’s rate per kilometre, from Company settings',
       },
       kind: {
         number: 'number',
@@ -1184,6 +1204,115 @@ export const en = {
       },
     },
 
+    actions: {
+      intro:
+        'What the form does when it is sent: expense claims for the person who sent it, and forms to fill next for the same job.',
+      draftNote: 'Saved with the draft: they take effect when the form is published.',
+      readOnly: 'Only staff who manage forms change actions.',
+      others_one:
+        'This form has {{count}} other action, made with the AI tools. It is kept as it is.',
+      others_other:
+        'This form has {{count}} other actions, made with the AI tools. They are kept as they are.',
+      claimsTitle: 'Expense claims',
+      claimsIntro:
+        'One claim from one amount of the form, such as a trip’s total, for the person who sent it.',
+      addClaim: 'Add an expense claim',
+      claimLabel: 'Claim {{number}}',
+      removeClaim: 'Remove claim {{number}}',
+      claimNeedsNumber:
+        'Add a number question or calculation outside any repeating section first: it is the claim’s amount.',
+      category: 'Expense category',
+      categoryHint:
+        'By name. If the company has no category by this name, publishing offers to create it.',
+      claimAmount: 'Amount',
+      claimAmountHint: 'A number question or calculation outside repeating sections.',
+      claimDescriptionHint:
+        'The claim’s description. It may name {{job}}, {{title}}, {{form}} and {{date}}.',
+      conditionKept: 'Made only when a condition holds, set with the AI tools. It is kept.',
+      followTitle: 'Next forms',
+      followIntro: 'A form to fill next for the same job, offered once this one is sent.',
+      addFollow: 'Add a next form',
+      followLabel: 'Next form {{number}}',
+      removeFollow: 'Remove next form {{number}}',
+      followForm: 'Form',
+      followFormHint: 'It must be published when this form is.',
+      followUnpublishedHint:
+        'Not published yet: publish it before this form, or publishing this one is refused.',
+      followMissing: 'A form this company no longer has',
+      notPublished: '{{title}} (not published yet)',
+      noForms: 'The company has no other form yet.',
+      followRequired: 'Remind them to fill it',
+      followRequiredHint:
+        'It is listed on the job as a form to fill. It never stops the job from being completed.',
+      issueOf: '{{action}}: {{issue}}',
+      linesTitle: 'Expense lines',
+      add: 'Add expense lines',
+      remove: 'Remove expense lines',
+      needsRepeat:
+        'Add a repeating section first, such as “Expenses”: each of its entries becomes one expense line.',
+      section: 'Repeating section',
+      sectionHint: 'Each entry of this section becomes one claim.',
+      type: 'Type of expense',
+      typeHint:
+        'A dropdown or choice question in the section. The English name of each choice is an expense category.',
+      amount: 'Amount',
+      amountHint:
+        'Number questions in the section; the first one answered is the amount. Tick a typed amount and a kilometres × rate calculation, each shown only for its type.',
+      date: 'Date spent',
+      dateHint: 'Optional. Without it, the day the form is sent.',
+      receipts: 'Receipts',
+      receiptsHint:
+        'Optional. Photos or files attached to the claim. To require one for a type, make the question “required when” that type is chosen.',
+      note: 'Note',
+      noteHint: 'Optional. Shown in the claim’s description.',
+      job: 'Job question',
+      jobHint:
+        'Optional. A job question of the section: the claim is for that job and its customer.',
+      customer: 'Customer question',
+      customerHint: 'Optional. A customer question of the section: the claim is for that customer.',
+      none: 'None',
+      choose: 'Choose a question',
+      descriptionEn: 'Description (English)',
+      descriptionAr: 'Description (Arabic)',
+      descriptionHint:
+        'Each claim’s description. {{type}} is the line’s type and {{note}} its note.',
+      types: 'Expense categories it makes',
+      typesHint: 'Any the company does not have yet are added when the form is published.',
+      noTypes: 'The type question has no choices yet.',
+      save: 'Save actions',
+      saving: 'Saving…',
+      saved: 'Actions saved with the draft.',
+      unsaved: 'Not saved yet.',
+      issuesTitle: 'Fix these before saving',
+      issues: {
+        invalid_actions: 'Something in the actions is missing or not allowed.',
+        duplicate_action_id: 'Two actions share a name.',
+        unknown_field: 'A question it names is not in the form.',
+        not_a_number: 'The amount must be a number question or calculation.',
+        inside_repeat: 'A question it names is inside a repeating section.',
+        invalid_condition: 'Its condition cannot be worked out.',
+        unknown_placeholder: 'The description uses a placeholder that does not exist.',
+        opens_itself: 'A form cannot open itself.',
+        not_repeatable: 'The section does not repeat.',
+        not_in_section: 'A question it names is not in the chosen section.',
+        wrong_field_type: 'A question it names is not of the right kind.',
+        type_name_too_long: 'A choice’s English name is too long for a category.',
+        duplicate_type_name: 'Two choices have the same English name.',
+      },
+    },
+    actionIssues: {
+      title: 'What the form does on submit',
+      unknownCategory:
+        'A claim it makes is for “{{name}}”, an expense category this company does not have. Create it, or use one the company has.',
+      formUnavailable: 'A next form it opens is archived, missing or not published yet.',
+      needsModule:
+        'It makes expense claims, which need the HR module. Switch HR on for the company.',
+      create: 'Create “{{name}}”',
+      or: 'or',
+      useLabel: 'An expense category the company has',
+      choose: 'Choose a category…',
+      use: 'Use this one',
+    },
     builder: {
       back: 'All forms',
       tabs: {
@@ -1192,6 +1321,7 @@ export const en = {
         changes: 'Changes',
         history: 'History',
         settings: 'Settings',
+        actions: 'Actions',
         translations: 'Translations',
       },
       save: {
@@ -1258,6 +1388,8 @@ export const en = {
       photo: 'Photos',
       file: 'Files',
       gps: 'GPS location',
+      job: 'A job',
+      customer: 'A customer',
     },
 
     canvas: {
@@ -1530,6 +1662,7 @@ export const en = {
       progress: '{{answered}} of {{total}} required questions answered',
       calculated: 'Worked out automatically',
       onDevice: 'Captured on the device',
+      sampleRecord: 'A sample from the company’s list',
       simulate: 'Simulate one',
       simulated: 'Simulated',
       clear: 'Clear',
@@ -1696,6 +1829,11 @@ export const en = {
       jobTypesHint:
         'A job of these types cannot be completed until this form is submitted for it. Applies to jobs created from now on.',
       jobTypesNone: 'No job types yet. Add them under Job types.',
+      period: 'How it is filled',
+      periodEach: 'Each time: every filling is its own record',
+      periodMonth: 'Once per person per month',
+      periodMonthHint:
+        'Each person has one sheet a month. Every time they open the form they add to it, from the desktop or the phone; the office can read it as it grows. It closes by itself at midnight at the end of the month, company time. A monthly form is never one of a job’s forms.',
       save: 'Save settings',
       saved: 'Settings saved.',
     },
@@ -1835,6 +1973,16 @@ export const en = {
       within: 'to within {{meters}} m',
       clear: 'Clear location',
     },
+    record: {
+      search: 'Search',
+      searchJob: 'Search by job number, title or customer',
+      searchCustomer: 'Search by name',
+      none: 'Nothing matches.',
+      unavailable: 'The list could not be loaded. Try again.',
+      clear: 'Clear',
+      change: 'Change',
+      notOnPhone: 'Only the jobs and customers this phone holds are offered.',
+    },
     loadingMedia: 'Loading…',
   },
 
@@ -1852,6 +2000,18 @@ export const en = {
       drafts: 'Carry on where you left off',
       noDrafts: 'No unfinished forms.',
       lastSaved: 'Last saved {{when}}',
+      openMonth: 'Open this month’s sheet',
+      monthly: 'Once a month',
+    },
+    month: {
+      sheet: 'Sheet for {{month}}',
+      openUntil: 'Open until {{day}}. Add to it as the month goes; it closes by itself.',
+      sendNow: 'Send it now to close it before the month ends.',
+      closed: 'Closed at the month’s end.',
+      missing_one: 'Closed at the month’s end with {{count}} answer missing.',
+      missing_other: 'Closed at the month’s end with {{count}} answers missing.',
+      readOnly: 'Its person is still filling it in. It can be read, not changed, until it closes.',
+      openMonths: 'Open months',
     },
     list: {
       title: 'Submissions',
@@ -1901,6 +2061,35 @@ export const en = {
       gt: 'is more than',
       gte: 'is at least',
       contains: 'contains',
+    },
+    actions: {
+      title: 'What this form did',
+      openedFrom: 'Opened from',
+      waiting_one: 'A next form is waiting for you',
+      waiting_other: '{{count}} next forms are waiting for you',
+      open: 'Open',
+      openNamed: 'Open {{form}}',
+      required: 'Required',
+      optional: 'Optional',
+      opened: 'Opened the next form',
+      claimMade: 'Made an expense claim',
+      claimsMade_one: 'Made {{count}} expense claim',
+      claimsMade_other: 'Made {{count}} expense claims',
+      notVisible: 'You cannot see it.',
+      claim: 'Claim',
+      date: 'Date',
+      amount: 'Amount',
+      approved: 'Approved amount',
+      status: 'Status',
+      failed: {
+        expense_claim: 'The expense claim could not be made',
+        expense_lines: 'The expense claims could not be made',
+        open_form: 'The next form could not be opened',
+      },
+      failedNoReason: 'Something went wrong.',
+      retry: 'Make it now',
+      retryHint:
+        'Runs the actions that could not be done again. What was already made is not made twice.',
     },
     detail: {
       forAsset: 'For asset {{asset}}',
@@ -5160,7 +5349,7 @@ export const en = {
       cost_unknown:
         'Some of this stock has no cost recorded. Write the lines out with the amounts to post it.',
       period_locked:
-        'Its month is locked. Post it on a date in an open month, or ask the owner to unlock the month.',
+        'Its month is locked. Post it on a date in an open month, or ask the owner or the accountant to unlock the month.',
       waits_for_invoice:
         'It posts after the invoice it follows. Post or set aside that invoice first.',
       failed:
@@ -5433,7 +5622,7 @@ export const en = {
     periods: {
       title: 'Months and years',
       intro:
-        'Nothing posts into a locked month. Lock a month once it is closed; only the owner unlocks one, saying why.',
+        'Nothing posts into a locked month. Lock a month once it is closed; only the owner or the accountant unlocks one, saying why.',
       years: 'Fiscal years',
       noYears: 'No fiscal year yet.',
       yearRange: '{{from}} to {{to}}',
@@ -5447,7 +5636,7 @@ export const en = {
       closeIntro:
         'Closing the year from {{from}} to {{to}} posts a closing journal on its last day that brings every income and expense account to zero against retained earnings.',
       closeLocks:
-        'Every month of the year is locked. Only the owner can reopen the year, with a reason.',
+        'Every month of the year is locked. Only the owner or the accountant can reopen the year, with a reason.',
       reopen: 'Reopen',
       reopenTitle: 'Reopen this fiscal year',
       reopenIntro:
@@ -5883,6 +6072,103 @@ export const en = {
       restore: 'Bring back',
       restoreLabel: 'Bring back {{name}}',
     },
+    months: {
+      open: 'Months',
+      title: 'Expense months',
+      intro:
+        'Each month’s claims, by person and by type. Decide what waits, then close the month to keep its Excel file.',
+      back: 'Expense months',
+      previousYear: 'Previous year',
+      nextYear: 'Next year',
+      yearLabel: 'Year {{year}}',
+      monthColumn: 'Month',
+      linesColumn: 'Lines',
+      claimedColumn: 'Claimed',
+      waitingColumn: 'Waiting',
+      approvedColumn: 'Approved',
+      paidColumn: 'Paid back',
+      rejectedColumn: 'Rejected',
+      stateColumn: 'State',
+      closed: 'Closed',
+      openState: 'Open',
+      empty: 'No claims',
+      closedBy: 'Closed by {{name}} on {{date}}.',
+      reopenedBy: 'Reopened by {{name}} on {{date}}: {{reason}}',
+      totals: 'This month',
+      byEmployee: 'By person',
+      byType: 'By type',
+      person: 'Person',
+      type: 'Type',
+      waitingCount_one: '{{count}} line',
+      waitingCount_other: '{{count}} lines',
+      noneWaiting: 'Nothing is waiting for a decision.',
+      waitingTitle: 'Waiting for a decision',
+      waitingIntro:
+        'Tick lines to approve or reject them together. Open a line to correct its amount.',
+      selectPerson: 'Select all of {{name}}’s lines',
+      selectLine: 'Select {{reference}}',
+      ownLine: 'Your own line: somebody else decides it.',
+      selected_one: '{{count}} line selected',
+      selected_other: '{{count}} lines selected',
+      approveSelected: 'Approve selected',
+      rejectSelected: 'Reject selected',
+      clearSelection: 'Clear',
+      approveTitle_one: 'Approve {{count}} line',
+      approveTitle_other: 'Approve {{count}} lines',
+      approveIntro: 'Each is approved at the amount claimed. In all:',
+      rejectTitle_one: 'Reject {{count}} line',
+      rejectTitle_other: 'Reject {{count}} lines',
+      rejectIntro: 'Each person sees the reason with their line.',
+      moreWaiting: 'Only the first {{count}} waiting lines are shown. Decide these, then reload.',
+      download: 'Download Excel',
+      downloadDraft: 'Download draft',
+      downloading: 'Preparing…',
+      close: 'Close the month',
+      closing: 'Closing…',
+      closeTitle: 'Close {{month}}',
+      closeIntro:
+        'No claim can then be made, changed or decided in this month until it is reopened. The Excel file is kept with the month.',
+      closeBlocked: 'Decide every waiting line before closing the month.',
+      reopen: 'Reopen',
+      reopening: 'Reopening…',
+      reopenTitle: 'Reopen {{month}}',
+      reopenIntro:
+        'Claims can then be made, changed and decided in it again. The kept files stay; closing again keeps a new one.',
+      reopenReason: 'Reason',
+      reopenReasonHint: 'Such as a late receipt. It is recorded with the month.',
+      reopenReasonRequired: 'Say why the month is reopened.',
+      files: 'Kept files',
+      noFiles: 'A file is kept each time the month is closed.',
+      fileMade: 'Made by {{name}} on {{date}}',
+      reload: 'Reload',
+    },
+    revise: {
+      action: 'Change',
+      title: 'Change {{reference}}',
+      intro:
+        'The claim is replaced by a new one with these values; both stay in the history. Its receipts carry over.',
+      submit: 'Save the change',
+      pending: 'Saving…',
+      replaced: 'Replaced by {{reference}}',
+      replaces: 'Replaces an earlier version',
+      openReplacement: 'Open {{reference}}',
+    },
+    correct: {
+      toggle: 'Approve a different amount',
+      amount: 'Approved amount ({{currency}})',
+      amountHint: 'What will be paid back, if it differs from the claim.',
+      note: 'Why it differs',
+      noteHint: 'The claimant sees it with the claim.',
+      noteRequired: 'Say why the approved amount differs.',
+      approvedAmount: 'Approved amount',
+      amountNote: 'Why it differs',
+    },
+    line: {
+      customer: 'Customer',
+      noCustomer: 'None',
+      fromForm: 'From a form',
+      openSubmission: 'Open the form',
+    },
     errors: {
       self_approval: 'Somebody other than the person who claimed decides a claim.',
       name_taken: 'Another category already has this name.',
@@ -6232,6 +6518,17 @@ export const en = {
   },
 
   mobile: {
+    monthly: {
+      title: 'Monthly forms',
+      intro:
+        'Forms you fill once a month. Each opens your sheet for this month; add to it as the month goes. It closes by itself at the month’s end.',
+      empty: 'There are no monthly forms for you.',
+      notStarted: 'Not started this month',
+      open_one: '{{month}}: {{count}} entry, open',
+      open_other: '{{month}}: {{count}} entries, open',
+      sent: '{{month}}: sent',
+      sendNow: 'Send it now',
+    },
     qualifications: {
       title: 'My qualifications',
       intro:
@@ -6609,6 +6906,12 @@ export const en = {
       submittedTitle: 'Submitted',
       submittedBody: 'This form is submitted. It reaches the office with the next sync.',
       correcting: 'You are correcting a submitted form.',
+      next: {
+        title: 'Next forms',
+        waiting: 'The next form appears here once the phone has synced.',
+        fill: 'Tap to fill it now',
+        sent: 'Sent',
+      },
       dictation: 'To speak your answer, tap the microphone on the keyboard.',
       start: {
         title: 'Start from earlier answers?',
@@ -6854,6 +7157,19 @@ export const en = {
         'There is nothing to claim for yet, or the phone has not heard what is. Sync with signal, or ask the office to set up expense categories.',
       sentLater: 'Somebody in the office approves it, and you see the answer here.',
       failed: 'The claim could not be saved',
+      fromForm: 'From {{title}}',
+      approvedAt: 'Approved at {{amount}}',
+      tapToChange: 'Tap to change it while it waits',
+      change: {
+        title: 'Change this expense',
+        intro:
+          'Needs a connection. The office sees the changed expense in place of this one, and both are kept.',
+        save: 'Save the change',
+        saving: 'Saving…',
+        kept: 'Its receipts stay with it.',
+        failed: 'The change could not be saved',
+        decided: 'The office has already decided this expense, so it can no longer be changed.',
+      },
     },
     // Screens that work only with a connection (ADR-0012): nothing on them is
     // kept on the phone to send later.
@@ -8401,6 +8717,58 @@ export const en = {
     },
   },
 
+  // The Excel file of a month's expense claims (the daily expense form), in the
+  // company's language. Read by the API through `@integr8/i18n/core`.
+  expenseExport: {
+    linesSheet: 'Expense lines',
+    summarySheet: 'Summary',
+    columns: {
+      reference: 'Claim',
+      employee: 'Employee',
+      spentOn: 'Spent on',
+      type: 'Type',
+      description: 'Description',
+      job: 'Job',
+      customer: 'Customer',
+      amount: 'Amount claimed',
+      approvedAmount: 'Approved amount',
+      amountNote: 'Why the amount changed',
+      payable: 'Amount to pay',
+      currency: 'Currency',
+      status: 'Status',
+      rejectReason: 'Why rejected',
+      settleVia: 'Paid back through',
+      paidVia: 'Paid by',
+      form: 'Form',
+      replaces: 'Replaces claim',
+    },
+    summary: {
+      title: 'Expenses of {{month}}',
+      closed: 'Closed on {{date}}',
+      open: 'Open: figures may still change',
+      byEmployee: 'By employee',
+      byType: 'By type',
+      employee: 'Employee',
+      type: 'Type',
+      lines: 'Lines',
+      claimed: 'Claimed',
+      approved: 'Approved to pay',
+      waiting: 'Waiting',
+      rejected: 'Rejected',
+      paid: 'Paid back',
+      total: 'Total',
+    },
+    status: {
+      submitted: 'Waiting',
+      approved: 'Approved',
+      rejected: 'Rejected',
+      withdrawn: 'Withdrawn',
+      paid: 'Paid back',
+    },
+    settleVia: { direct: 'Directly', payroll: 'Payslip' },
+    paidVia: { cash: 'Cash', bank_transfer: 'Bank transfer', payroll: 'Payslip' },
+  },
+
   // What the server writes to people on its own: push notifications, in the
   // phone's language, and reminder emails and banners, in the company's.
   // Read by the API through `@integr8/i18n/core`; `{{…}}` is filled there.
@@ -9196,6 +9564,52 @@ export const en = {
       lastFinished: 'Last finished',
       neverFinished: 'Did not finish',
       // Low 2: companies past their allowance on a plan that allows it, for invoicing.
+      // P48: each company's own bucket cost, month by month.
+      statements: {
+        title: 'Monthly statements',
+        description:
+          'What each company’s files cost in the month: its own bucket’s GB-months and operations at Cloudflare’s rates, plus its plan’s margin. A month closes on the 2nd of the next and its statements never change. Test companies and companies on their own Cloudflare account have none.',
+        month: 'Month',
+        download: 'Download CSV',
+        closed: 'Closed',
+        soFar: 'So far',
+        rateLine:
+          'At ${{storage}} per GB-month, ${{classA}} per million Class A and ${{classB}} per million Class B operations.',
+        none: 'No company has a statement for this month.',
+        company: 'Company',
+        gbMonths: 'GB-months',
+        storageUsd: 'Storage',
+        operationsUsd: 'Operations',
+        margin: 'Margin',
+        totalUsd: 'Total (USD)',
+        totalLocal: 'In its currency',
+        noRate: 'No {{currency}} rate',
+        total: 'Total',
+        exchangeTitle: 'Exchange rates for {{month}}',
+        exchangeHint:
+          'How many of each currency one US dollar bought in the month, for invoicing in the company’s own currency. Kept per month.',
+        perUsd: '{{currency}} per US dollar',
+        saveRate: 'Save rate',
+      },
+      rates: {
+        title: 'Cloudflare’s rates',
+        description:
+          'What Cloudflare charges, in US dollars. A change applies from a month on, this month or later: a closed month keeps the rates it was written with.',
+        change: 'Change the rates',
+        from: 'From',
+        always: 'From the start',
+        storage: 'Per GB-month',
+        classA: 'Per million Class A',
+        classB: 'Per million Class B',
+        note: 'Note',
+        save: 'Save rates',
+      },
+      failing: {
+        title: 'Company storage accounts not working',
+        description:
+          'These companies keep their files in their own Cloudflare account, and its key stopped working. Their uploads are refused until it works again; their owners and admins were emailed.',
+        badge: 'Not working',
+      },
       overAllowance: {
         title: 'Over allowance',
         description:
@@ -9433,6 +9847,10 @@ export const en = {
       overageAllow: 'Keep accepting, and bill',
       warnAt: 'Warn at',
       storageGb: 'Storage (GB)',
+      storageMargin: 'Storage margin',
+      storageMarginPct: 'Storage margin (%)',
+      storageMarginHint:
+        'Added on top of what the company’s files cost at Cloudflare’s rates, from the next statement on. 0 charges the cost alone.',
       warnAtPercent: 'Warn at (%)',
       edit: 'Change',
       save: 'Save',
@@ -9449,6 +9867,23 @@ export const en = {
       providerPriceHint:
         'The price id from the payment provider. A plan with neither cannot be bought.',
       unpriced: 'Not for sale',
+      // Plans staff make (0026): add, rename, and delete one no company ever had.
+      add: 'Add a plan',
+      addTitle: 'A new plan',
+      create: 'Add the plan',
+      nameEn: 'Name (English)',
+      nameAr: 'Name (Arabic)',
+      nameArHint: 'Leave empty to show the English name in Arabic too.',
+      key: 'Key',
+      keyHint:
+        'Made from the English name and never changed, so invoices and history keep pointing at the plan.',
+      builtIn: 'Came with Integr8',
+      companies_one: '{{count}} company on it',
+      companies_other: '{{count}} companies on it',
+      usedNote: 'A company has been on this plan, so it can be renamed but not deleted.',
+      builtInNote: 'One of the four plans Integr8 came with: it can be renamed but not deleted.',
+      delete: 'Delete',
+      deleteConfirm: 'Delete the plan “{{name}}”? No company has ever been on it.',
     },
     support: {
       title: 'Support',
@@ -9458,6 +9893,79 @@ export const en = {
       resetSyncBody: 'Every device downloads everything again. Nothing waiting to be sent is lost.',
       resetSyncDone: 'Done. Their phones will download everything again on the next sync.',
       reason: 'Reason',
+    },
+    // P48: a company's file storage on its page, and its own Cloudflare account.
+    companyStorage: {
+      title: 'File storage',
+      description:
+        'Where the company’s files are kept and what they cost. By default a bucket of its own in Integr8’s Cloudflare account, charged at cost plus its plan’s margin; a company that asks can use its own Cloudflare account instead.',
+      where: 'Kept in',
+      integr8Account: 'Integr8’s account',
+      ownAccount: 'Its own Cloudflare account',
+      stored: 'Stored',
+      thisMonth: 'This month so far',
+      gbMonths: 'GB-months so far',
+      ownNoCharge:
+        'Cloudflare bills the company directly, so it gets no storage statement and no storage limit.',
+      statements: 'Statements',
+      account: {
+        title: 'Its own Cloudflare account',
+        none: 'Not in use. The company’s files are in Integr8’s account.',
+        accountId: 'Cloudflare account ID',
+        bucket: 'Bucket',
+        jurisdiction: 'Jurisdiction',
+        key: 'Key',
+        keyEnding: 'Ending {{hint}}',
+        status: 'Status',
+        checked: 'Last checked',
+        problem: 'Cloudflare answered: {{problem}}',
+        keyMissing:
+          'This server has no STORAGE_CREDENTIALS_KEY, so it cannot keep a company’s key. Add it to the server’s settings first.',
+        useOwn: 'Use the company’s own account',
+        checkNow: 'Check now',
+        replaceKey: 'Replace the key',
+        goBack: 'Go back to Integr8’s account',
+        goBackHint:
+          'New uploads go to a new bucket in Integr8’s account at once, and the files are copied back. The company’s own bucket is emptied, not deleted, and its key is forgotten.',
+        accessKeyId: 'Access key ID',
+        secretAccessKey: 'Secret access key',
+        analyticsToken: 'Analytics token',
+        analyticsHint:
+          'Optional: a token with Account Analytics Read, to check the company’s numbers against Cloudflare.',
+        reason: 'Reason',
+        moveHint:
+          'The key is checked first: nothing changes if it fails. Then new uploads go to the company’s bucket at once, and the existing files are copied there in the background.',
+        replaceHint: 'The new key is checked first; the old one keeps working if it fails.',
+        checkAndMove: 'Check and move the files',
+        saveKey: 'Check and save the key',
+      },
+      jurisdiction: {
+        default: 'Automatic',
+        eu: 'European Union',
+        fedramp: 'FedRAMP',
+      },
+      status: {
+        active: 'Working',
+        failing: 'Not working',
+        leaving: 'Moving away',
+      },
+      move: {
+        running:
+          'Moving the files from {{from}} to {{to}}: {{moved}} of {{total}} so far ({{bytes}}).',
+        done: 'Files moved to {{to}}, {{when}}.',
+        lastError: 'Last problem: {{error}}',
+      },
+      instructions: {
+        title: 'What the company does in its Cloudflare account',
+        bucket: 'Create an R2 bucket named {{bucket}} (or another name, entered below).',
+        cors: 'In the bucket’s settings, add the CORS policy below, so the apps can upload.',
+        token:
+          'Create an R2 API token with Object Read & Write for this bucket only, and send its access key ID and secret to Integr8.',
+        analytics: 'Optionally, an API token with Account Analytics Read.',
+        billing: 'Keep a payment method on the Cloudflare account: Cloudflare bills it directly.',
+        copyCors: 'Copy the CORS policy',
+        copied: 'Copied',
+      },
     },
     phoneApps: {
       installers: {
@@ -9506,33 +10014,63 @@ export const en = {
     testTwin: {
       title: 'Test twin',
       description:
-        'A new test company with this company’s setup (settings, branding, modules, tabs, roles, job types, forms and PDF templates) and none of its business: no customers, people, jobs, submissions, money or HR. The developer MCP server builds there; finished forms are copied back to this company from the form screen, as drafts.',
+        'A new test company with this company’s setup (settings, branding, modules, tabs, roles, job types, forms and PDF templates) and none of its business: no customers, people, jobs, submissions, money or HR. The developer MCP server builds there; the twin’s page then sends the whole setup back to this company, forms as drafts.',
       reason: 'Reason (whose build this is for)',
       make: 'Make a test twin',
       making: 'Making the twin…',
-      made: 'Made {name} ({slug}).',
+      made: 'Made {{name}} ({{slug}}).',
       open: 'Open the twin',
       copied:
-        'Copied — forms: {forms}, PDF templates: {templates}, job types: {jobTypes}, company roles: {roles}. Its made-up people, one per role, cannot sign in.',
+        'Copied — forms: {{forms}}, PDF templates: {{templates}}, job types: {{jobTypes}}, company roles: {{roles}}. Its made-up people, one per role and per company role, cannot sign in.',
       droppedActions:
-        '“Open the next form” steps left out because their form is archived: {steps}.',
-      storageProblem: 'The pictures were left out (logo, app icon and PDF templates): {problem}',
+        '“Open the next form” steps left out because their form is archived: {{steps}}.',
+      storageProblem: 'The pictures were left out (logo, app icon and PDF templates): {{problem}}',
+      chartOfAccounts:
+        'Copy the chart of accounts too (its accounts and ledger settings; never a journal or balance)',
+      sendBack: {
+        title: 'Send the setup back',
+        description:
+          'Sends this test twin’s setup back to the real company it was made from. It adds and updates and never removes; forms arrive as drafts that somebody publishes there. People, business, the currency, the website and e-invoicing are never sent.',
+        loading: 'Reading what would change…',
+        to: 'To {{name}} ({{slug}}):',
+        nothing: 'Nothing to send: the real company already has this setup.',
+        reason: 'Reason (what is being sent back)',
+        send: 'Send the setup back',
+        sending: 'Sending…',
+        sent: 'Sent to {{name}}.',
+        settings: 'Settings: {{list}}',
+        modules: 'Modules: {{list}}',
+        on: '{{key}} on',
+        off: '{{key}} off',
+        rolesAdded: 'New company roles: {{list}}',
+        rolesUpdated: 'Company roles updated: {{list}}',
+        rolesSkipped: 'Left as they are (their base role differs): {{list}}',
+        qualificationTypes: 'New qualification types: {{list}}',
+        jobTypesAdded: 'New job types: {{list}}',
+        jobTypesUpdated: 'Job types updated: {{list}}',
+        deadlineRules: 'The deadline rules are replaced.',
+        expenseCategories: 'New expense categories: {{list}}',
+        ledgerAccounts: 'New ledger accounts: {{list}}',
+        formsAdded: 'New forms, as drafts: {{list}}',
+        formsDrafted: 'New drafts of forms it has: {{list}}',
+        documentTemplates: 'New PDF templates: {{list}}',
+      },
     },
     setup: {
       title: 'Setup',
       inSetup:
         'In setup. The developer MCP server may set this company up, and the people added to it are not invited yet.',
-      published: 'Published on {when}. The developer MCP server cannot reach it.',
-      held: 'Invitations waiting to be sent: {count}',
+      published: 'Published on {{when}}. The developer MCP server cannot reach it.',
+      held: 'Invitations waiting to be sent: {{count}}',
       note: 'Note for the audit log (optional)',
       publish: 'Publish',
       publishing: 'Publishing…',
       publishHint:
         'Publishing sends every waiting invitation and ends the developer MCP server’s access. The company’s own desktop app must be built first.',
-      sent: 'Published. Invitations sent: {sent} of {count}.',
-      notSent: 'Not sent to {email}: {problem}',
+      sent: 'Published. Invitations sent: {{sent}} of {{count}}.',
+      notSent: 'Not sent to {{email}}: {{problem}}',
       openUntil:
-        'Reopened for setup until {when}: the developer MCP server may change its settings, roles, job types and forms, and nothing else.',
+        'Reopened for setup until {{when}}: the developer MCP server may change its settings, roles, job types and forms, and nothing else.',
       reason: 'Reason (what is being set up)',
       hours: 'Hours',
       reopen: 'Reopen setup',

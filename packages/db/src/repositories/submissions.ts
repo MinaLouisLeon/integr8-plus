@@ -1,3 +1,4 @@
+import { toDayString } from './crm-leads.js';
 import { type TenantId, type UserId, toTenantId, toUserId } from '@integr8/core';
 import { type ExpressionBuilder, type Selectable, sql } from 'kysely';
 import type {
@@ -37,6 +38,10 @@ export interface Submission {
   submittedAfterClose: boolean;
   /** The name given when it was submitted (0076); null means the form's title. */
   title: string | null;
+  /** A monthly form's sheet (0029, P49): the first day of its month, `YYYY-MM-DD`. */
+  periodStart: string | null;
+  /** How many answers were missing when the month's end closed the sheet (0029, D3). */
+  missingAtClose: number | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -70,6 +75,17 @@ export interface StartDraftInput {
   assetId?: string;
   /** Answers in `answers` taken from the asset's last submission of the form. */
   carriedOver?: CarriedOver;
+}
+
+/** A person's sheet of a monthly form (0029, P49). */
+export interface StartSheetInput {
+  /** `monthlySheetId` from @integr8/core: the same on every device. */
+  id: string;
+  formVersionId: string;
+  submittedBy: UserId | string;
+  /** The first day of the month, in the company's time zone. */
+  periodStart: string;
+  answers?: Record<string, unknown>;
 }
 
 /** Why a write did not happen, so the API can say the right thing. */
@@ -113,6 +129,11 @@ export interface SubmissionQuery {
   customerId?: string;
   /** All must match. A value filter needs `formId`: field ids mean something only within a form. */
   values?: readonly ValueFilter[];
+  /**
+   * Only sheets of monthly forms still open (0029, P49), whoever fills them.
+   * The caller decides who may see others' (the API's D1 rule).
+   */
+  openSheets?: boolean;
   /** `submitted` sorts by first submission, `updated` by last change — what a drafts list wants. */
   order?: 'submitted' | 'updated';
   /** The last row of the previous page. */
@@ -190,6 +211,128 @@ export class SubmissionsRepository extends TenantScopedRepository {
       .returningAll()
       .executeTakeFirstOrThrow();
     return toDomain(row);
+  }
+
+  /**
+   * A person's sheet of a monthly form for a month, made if it is not there yet.
+   * Two devices asking at once get the same row: the insert gives way to the
+   * unique index, then the sheet is read back.
+   */
+  async startSheet(input: StartSheetInput): Promise<{ sheet: Submission; created: boolean }> {
+    const inserted = await this.db
+      .insertInto('submissions')
+      .values({
+        id: input.id,
+        tenant_id: this.tenantId,
+        form_id: this.#formOf(input.formVersionId),
+        form_version_id: input.formVersionId,
+        status: 'draft',
+        answers: input.answers ?? {},
+        submitted_by: toUserId(input.submittedBy),
+        last_actor: toUserId(input.submittedBy),
+        period_start: input.periodStart,
+      })
+      .onConflict((conflict) => conflict.doNothing())
+      .returningAll()
+      .executeTakeFirst();
+    if (inserted !== undefined) {
+      return { sheet: toDomain(inserted), created: true };
+    }
+    const formId = await this.db
+      .selectFrom('form_versions')
+      .select('form_id')
+      .where('tenant_id', '=', this.tenantId)
+      .where('id', '=', input.formVersionId)
+      .executeTakeFirstOrThrow();
+    const sheet = await this.findSheet(formId.form_id, input.submittedBy, input.periodStart);
+    if (sheet === undefined) {
+      // The id was taken by something that is not this person's sheet.
+      throw new SheetIdTakenError(input.id);
+    }
+    return { sheet, created: false };
+  }
+
+  /** A person's sheet of a monthly form for a month, if it was started. */
+  async findSheet(
+    formId: string,
+    userId: UserId | string,
+    periodStart: string,
+  ): Promise<Submission | undefined> {
+    const row = await this.#scoped()
+      .selectAll()
+      .where('form_id', '=', formId)
+      .where('submitted_by', '=', toUserId(userId))
+      .where('period_start', '=', periodStart)
+      .executeTakeFirst();
+    return row === undefined ? undefined : toDomain(row);
+  }
+
+  /** This person's sheets from `sincePeriod` on, open or not: what the phone keeps. */
+  async sheetsOf(userId: UserId | string, sincePeriod: string): Promise<Submission[]> {
+    return (
+      await this.#scoped()
+        .selectAll()
+        .where('submitted_by', '=', toUserId(userId))
+        .where('period_start', '>=', sincePeriod)
+        .orderBy('period_start', 'desc')
+        .execute()
+    ).map(toDomain);
+  }
+
+  /** This person's sheets still open, for the phone and the Fill list. */
+  async openSheetsOf(userId: UserId | string): Promise<Submission[]> {
+    return (
+      await this.#scoped()
+        .selectAll()
+        .where('submitted_by', '=', toUserId(userId))
+        .where('period_start', 'is not', null)
+        .where('status', '=', 'draft')
+        .orderBy('period_start', 'desc')
+        .execute()
+    ).map(toDomain);
+  }
+
+  /** Open sheets whose month started before `periodStart`: those the month's end closes. */
+  async openSheetsBefore(periodStart: string, limit = 200): Promise<Submission[]> {
+    return (
+      await this.#scoped()
+        .selectAll()
+        .where('period_start', '<', periodStart)
+        .where('status', '=', 'draft')
+        .orderBy('period_start')
+        .orderBy('id')
+        .limit(limit)
+        .execute()
+    ).map(toDomain);
+  }
+
+  /**
+   * Closes an open sheet at its month's end (0029, D3): submitted as its person,
+   * with the answers the engine kept and how many it still needed. With a
+   * reason, closes again a sheet reopened for entries a phone recorded before
+   * the month closed and sent after.
+   */
+  async closeSheet(
+    submissionId: string,
+    answers: Record<string, unknown>,
+    expectedRevision: number,
+    actor: UserId | string,
+    missing: number,
+    reason?: string,
+  ): Promise<WriteResult> {
+    return this.#write(
+      submissionId,
+      expectedRevision,
+      reason === undefined ? ['draft'] : ['reopened'],
+      {
+        answers,
+        status: 'submitted',
+        last_actor: toUserId(actor),
+        last_reason: reason ?? null,
+        submit_location: null,
+        missing_at_close: missing,
+      },
+    );
   }
 
   async findById(submissionId: string): Promise<Submission | undefined> {
@@ -273,6 +416,7 @@ export class SubmissionsRepository extends TenantScopedRepository {
       submit_location?: SubmitLocation | null;
       submitted_after_close?: boolean;
       title?: string;
+      missing_at_close?: number;
     },
   ): Promise<WriteResult> {
     const row = await this.db
@@ -379,6 +523,11 @@ export class SubmissionsRepository extends TenantScopedRepository {
     }
     if (query.workOrderId !== undefined) {
       select = select.where('submissions.work_order_id', '=', query.workOrderId);
+    }
+    if (query.openSheets === true) {
+      select = select
+        .where('submissions.period_start', 'is not', null)
+        .where('submissions.status', '=', 'draft');
     }
     if (query.siteId !== undefined || query.customerId !== undefined) {
       const { siteId, customerId } = query;
@@ -507,6 +656,8 @@ function toDomain(row: Selectable<SubmissionsTable>): Submission {
     submitLocation: row.submit_location,
     submittedAfterClose: row.submitted_after_close,
     title: row.title,
+    periodStart: toDayString(row.period_start),
+    missingAtClose: row.missing_at_close,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -522,4 +673,12 @@ function toEvent(row: Selectable<SubmissionEventsTable>): SubmissionEvent {
     location: row.location,
     occurredAt: row.occurred_at,
   };
+}
+
+/** A sheet's id belongs to some other submission (0029): never this person's sheet. */
+export class SheetIdTakenError extends Error {
+  constructor(readonly submissionId: string) {
+    super(`The id ${submissionId} belongs to another submission`);
+    this.name = 'SheetIdTakenError';
+  }
 }

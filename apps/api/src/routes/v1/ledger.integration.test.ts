@@ -12,7 +12,7 @@ import {
  * switch, who reads and who posts, setting up with the default chart, the
  * chart's rules, manual journals approved by a second person, self-approval
  * the owner's to allow, months locked by owners and admins and unlocked only
- * by the owner with a reason, reversals once, and the opening balances.
+ * by the owner or the accountant with a reason, reversals once, and the opening balances.
  */
 
 let api: ApiHarness;
@@ -21,6 +21,7 @@ let owner: Member;
 let admin: Member;
 let dispatcher: Member;
 let viewer: Member;
+let accountant: Member;
 const tokens = new Map<Member, string>();
 let customerId: string;
 
@@ -148,6 +149,7 @@ beforeAll(async () => {
   admin = await api.member('admin', 'lg-admin');
   dispatcher = await api.member('dispatcher', 'lg-dispatcher');
   viewer = await api.member('viewer', 'lg-viewer');
+  accountant = await api.member('accountant', 'lg-accountant');
   const customer = await call(owner, 'POST', '/v1/customers', {
     name: 'Riverside Housing',
     address: { line1: '1 River Road', city: 'Cairo', countryCode: 'EG' },
@@ -408,7 +410,7 @@ describe('manual journals', () => {
 });
 
 describe('months', () => {
-  it('are locked by owners and admins, unlocked only by the owner with a reason', async () => {
+  it('are locked by owners and admins, unlocked only by the owner or accountant with a reason', async () => {
     const waiting = await draft(admin, rent(), { entryDate: NEXT_MONTH });
     expect(
       (await call(dispatcher, 'POST', `/v1/ledger/periods/${NEXT_MONTH}/lock`)).statusCode,
@@ -459,6 +461,18 @@ describe('months', () => {
       ['unlocked', 'Late supplier bill', owner.userId],
       ['locked', null, admin.userId],
     ]);
+
+    // The accountant unlocks too (owner's decision, 2026-12-14).
+    expect((await call(admin, 'POST', `/v1/ledger/periods/${NEXT_MONTH}/lock`)).statusCode).toBe(
+      204,
+    );
+    expect(
+      (
+        await call(accountant, 'POST', `/v1/ledger/periods/${NEXT_MONTH}/unlock`, {
+          reason: 'Bank charge found late',
+        })
+      ).statusCode,
+    ).toBe(204);
   });
 
   it('take nothing dated before the ledger starts', async () => {

@@ -2,6 +2,7 @@ import { ApiRequestError, type Integr8Client, type paths } from '@integr8/api-cl
 import type { MediaReference } from '@integr8/form-engine';
 import { createContext, useContext } from 'react';
 import type { MediaAdapter } from '../media.js';
+import type { RecordAdapter } from '../records.js';
 import type { LinkOpener } from './open-link.js';
 
 /**
@@ -28,6 +29,8 @@ export interface ScreensConfig {
     workOrder?: (id: string) => string;
     /** A PDF document. When set, a document made from a submission links to it (docs/documents). */
     document?: (id: string) => string;
+    /** An expense claim. When set, a claim a form's actions made links to it (P40). */
+    expenseClaim?: (id: string) => string;
   };
   /** Saves a file the person asked for, such as a CSV export. */
   download: (blob: Blob, filename: string) => void;
@@ -129,6 +132,37 @@ export function problemsOf(
       ? { field: path, message: detail.message }
       : { field: inEntry[2], entry: inEntry[1]!, message: detail.message };
   });
+}
+
+/**
+ * The company's jobs and customers for a job or customer question, from the
+ * same lists the office searches: up to twenty, the newest jobs first. A job is
+ * named by its reference and title, so the answer reads well on paper too.
+ */
+export function apiRecordAdapter(client: Integr8Client): RecordAdapter {
+  return {
+    async search(kind, text, signal) {
+      const q = text === '' ? {} : { q: text };
+      if (kind === 'job') {
+        const { data } = await client.GET('/v1/work-orders', {
+          params: { query: { ...q, limit: 20 } },
+          signal,
+        });
+        return (data?.items ?? []).map((job) => ({
+          id: job.id,
+          label: `${job.referenceLabel} · ${job.title}`.slice(0, 300),
+        }));
+      }
+      const { data } = await client.GET('/v1/customers', {
+        params: { query: { ...q, limit: 20 } },
+        signal,
+      });
+      return (data?.items ?? []).map((customer) => ({
+        id: customer.id,
+        label: customer.name.slice(0, 300),
+      }));
+    },
+  };
 }
 
 /**

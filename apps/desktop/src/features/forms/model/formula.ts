@@ -36,6 +36,8 @@ import { say } from './text';
  * - **Functions** are in English in both languages, like a spreadsheet's:
  *   see {@link FUNCTIONS}.
  * - **Dates and times** written in quotes: `"2026-01-31"`, `"08:30"`.
+ * - **The company's rate per kilometre** is `km_rate`, read from Company
+ *   settings when the form is filled, so a new rate needs no new form.
  *
  * Every formula prints back to the same tree it parsed from, so a calculation
  * written with the old chain editor — worked out left to right — opens here
@@ -64,6 +66,7 @@ export const FUNCTIONS = [
   'sum',
   'today',
   'now',
+  'km_rate',
 ] as const;
 export type FormulaFunction = (typeof FUNCTIONS)[number];
 
@@ -87,6 +90,7 @@ export const FUNCTION_TEMPLATES: Readonly<Record<FormulaFunction, string>> = {
   sum: 'sum(, )',
   today: 'today',
   now: 'now',
+  km_rate: 'km_rate',
 };
 
 export type FormulaProblem =
@@ -502,6 +506,11 @@ class Resolver {
 
   #call(node: Extract<Node, { kind: 'call' }>): { expression: Expression; type: FormulaType } {
     const name = node.name;
+    if (name === 'km_rate') {
+      // The company's rate per kilometre, kept in its settings (0027).
+      this.#arity(node, 0);
+      return { expression: { kind: 'company_value', name: 'km_rate' }, type: 'number' };
+    }
     if (name === 'today' || name === 'now') {
       this.#arity(node, 0);
       return name === 'today'
@@ -749,6 +758,8 @@ export function printFormula(
         return atom('today');
       case 'now':
         return atom('now');
+      case 'company_value':
+        return atom(node.name);
       case 'count':
         return atom(`count(${sectionReference(node.section)})`);
       case 'aggregate':

@@ -5,8 +5,16 @@ import {
   holds,
   positiveQuantitySchema,
   type Principal,
+  periodStartOf,
 } from '@integr8/core';
-import { type Submission, type TenantTransaction, type WorkOrder, withTenant } from '@integr8/db';
+import {
+  type Form,
+  type FormVersion,
+  type Submission,
+  type TenantTransaction,
+  type WorkOrder,
+  withTenant,
+} from '@integr8/db';
 import { z } from 'zod';
 import { ApiError, type ErrorDetail } from '../http/errors.js';
 import { isFeatureEnabled } from '../http/features.js';
@@ -45,6 +53,8 @@ import {
 } from '../routes/v1/submissions.js';
 import { audit as auditWorkOrder, completionBlockedMessage } from '../routes/v1/work-orders.js';
 import { runFormActions } from '../forms/actions.js';
+import { addLateEntries, lateForClosedSheet } from '../forms/monthly.js';
+import { sheetIdOf } from '../forms/sheets.js';
 import { mergeAnswers, sameValue } from './merge.js';
 
 /**
@@ -136,6 +146,11 @@ export const mutationSchema = z.discriminatedUnion('kind', [
         })
         .nullable()
         .optional(),
+      /**
+       * A monthly form's sheet (P49): the first day of the month, in the
+       * company's time zone. The entity id is then `monthlySheetId` of it.
+       */
+      periodStart: dateSchema.optional(),
     }),
   }),
   z.object({
@@ -1440,11 +1455,19 @@ async function access(
 async function startSubmission(
   tx: TenantTransaction,
   mutation: Extract<Mutation, { kind: 'submission.start' }>,
-  { context, recordedAt }: PushContext,
+  push: PushContext,
 ): Promise<Outcome> {
+  const { context, recordedAt } = push;
   const { principal } = context;
   const { formId, formVersionId, workOrderId } = mutation.payload;
   const existing = await tx.submissions.findById(mutation.entityId);
+  // A sheet started on another device has the same id (P49): it is this
+  // person's, whatever version that device started it on.
+  if (existing?.periodStart !== null && existing !== undefined) {
+    return existing.submittedBy === principal.userId && existing.formId === formId
+      ? applied(existing.revision, true, existing.answers)
+      : rejected('submission_id_taken', 'This form id belongs to another submission.');
+  }
   if (existing !== undefined) {
     return existing.submittedBy === principal.userId && existing.formVersionId === formVersionId
       ? applied(existing.revision, true, existing.answers)
@@ -1460,6 +1483,9 @@ async function startSubmission(
   }
   if (!mayFill(principal, form)) {
     return rejected('forbidden', 'Your role is not one this form may be filled by.');
+  }
+  if (form.period === 'month') {
+    return startSheet(tx, mutation, form, version, push);
   }
   if (workOrderId !== null) {
     const job = await jobFor(tx, principal, workOrderId);
@@ -1505,6 +1531,83 @@ async function startSubmission(
       : { carriedOver }),
   });
   return applied(draft.revision, false, draft.answers);
+}
+
+/**
+ * A monthly form's sheet started on a phone (P49). Its id names the person's
+ * sheet for the month, so two phones starting it offline name the same row; the
+ * month is the one the phone was in when it started, or the server's now.
+ */
+async function startSheet(
+  tx: TenantTransaction,
+  mutation: Extract<Mutation, { kind: 'submission.start' }>,
+  form: Form,
+  version: FormVersion,
+  { context, recordedAt }: PushContext,
+): Promise<Outcome> {
+  const { principal } = context;
+  const { periodStart } = mutation.payload;
+  if (mutation.payload.workOrderId !== null || periodStart === undefined) {
+    return rejected('form_monthly', 'A monthly form is filled on its own, once a month.');
+  }
+  const settings = await tx.settings.get();
+  const months = new Set([
+    periodStartOf(recordedAt(mutation), settings.timezone),
+    periodStartOf(new Date(), settings.timezone),
+  ]);
+  if (
+    !months.has(periodStart) ||
+    mutation.entityId !== sheetIdOf(principal.tenantId, form.id, principal.userId, periodStart)
+  ) {
+    return rejected('sheet_id_mismatch', 'This sheet’s id does not name this month’s sheet.');
+  }
+  const { sheet } = await tx.submissions.startSheet({
+    id: mutation.entityId,
+    formVersionId: version.id,
+    submittedBy: principal.userId,
+    periodStart,
+  });
+  return applied(sheet.revision, false, sheet.answers);
+}
+
+/**
+ * Entries a phone recorded before the month's end closed its sheet, arriving
+ * after (P49): merged onto the sheet, which is reopened and closed again.
+ */
+async function lateEntries(
+  tx: TenantTransaction,
+  submission: Submission,
+  mutation: Extract<Mutation, { kind: 'submission.answers' | 'submission.submit' }>,
+  push: PushContext,
+): Promise<Outcome | undefined> {
+  if (
+    submission.submittedBy !== push.context.principal.userId ||
+    !lateForClosedSheet(submission, push.recordedAt(mutation))
+  ) {
+    return undefined;
+  }
+  const plan = answersToWrite(submission, mutation.base, mutation.payload.answers);
+  if ('outcome' in plan) {
+    return plan;
+  }
+  if (!plan.changed) {
+    return applied(submission.revision, true, submission.answers);
+  }
+  const written = await addLateEntries(
+    tx,
+    submission,
+    plan.answers,
+    push.context.principal.userId,
+    push.recordedAt(mutation),
+  );
+  return written === undefined
+    ? {
+        outcome: 'retry',
+        code: 'submission_changed',
+        message: 'Changed while applying.',
+        retryAfterSeconds: 1,
+      }
+    : applied(written.revision, false, written.answers);
 }
 
 async function ownSubmission(tx: TenantTransaction, principal: Principal, id: string) {
@@ -1569,14 +1672,18 @@ function answersToWrite(
 async function saveAnswers(
   tx: TenantTransaction,
   mutation: Extract<Mutation, { kind: 'submission.answers' }>,
-  { context }: PushContext,
+  push: PushContext,
 ): Promise<Outcome> {
-  const { principal } = context;
+  const { principal } = push.context;
   const submission = await ownSubmission(tx, principal, mutation.entityId);
   if (submission === undefined) {
     return rejected('submission_unavailable', 'This form is not yours to change.');
   }
   if (submission.status === 'submitted') {
+    const late = await lateEntries(tx, submission, mutation, push);
+    if (late !== undefined) {
+      return late;
+    }
     return sameValue(submission.answers, mutation.payload.answers)
       ? applied(submission.revision, true, submission.answers)
       : alreadySubmitted(tx, submission);
@@ -1611,14 +1718,19 @@ async function saveAnswers(
 async function submit(
   tx: TenantTransaction,
   mutation: Extract<Mutation, { kind: 'submission.submit' }>,
-  { context, recordedAt, phoneTime }: PushContext,
+  push: PushContext,
 ): Promise<Outcome> {
+  const { context, recordedAt, phoneTime } = push;
   const { principal } = context;
   const submission = await ownSubmission(tx, principal, mutation.entityId);
   if (submission === undefined) {
     return rejected('submission_unavailable', 'This form is not yours to submit.');
   }
   if (submission.status === 'submitted') {
+    const late = await lateEntries(tx, submission, mutation, push);
+    if (late !== undefined) {
+      return late;
+    }
     return submission.submittedBy === principal.userId &&
       sameValue(submission.answers, mutation.payload.answers)
       ? applied(submission.revision, true, submission.answers)

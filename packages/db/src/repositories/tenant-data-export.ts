@@ -166,6 +166,7 @@ export const EXPORTED_TABLES = [
   'hr_employees',
   'hr_expense_categories',
   'hr_expense_claims',
+  'expense_months',
   'hr_payroll_rule_sets',
   'hr_pay_terms',
   'hr_payroll_runs',
@@ -214,7 +215,10 @@ export const WITHHELD_COLUMNS: Readonly<Partial<Record<ExportedTable, readonly s
  * Platform tables that carry a company's id, and so are a company's rows as
  * far as the catalogue is concerned, though the company never reads them.
  */
-type PlatformTableWithCompany = Extract<PlatformTable, 'announcements' | 'website_keys'>;
+type PlatformTableWithCompany = Extract<
+  PlatformTable,
+  'announcements' | 'website_keys' | 'tenant_storage_accounts' | 'storage_moves'
+>;
 
 /**
  * Every company table that is not in {@link EXPORTED_TABLES}, and why.
@@ -251,6 +255,8 @@ export const NOT_EXPORTED_TABLES: Readonly<
   asset_reference_counters: 'The next asset number.',
   assembly_reference_counters: 'The next assembly order number.',
   expense_reference_counters: 'The next expense claim number.',
+  expense_month_exports:
+    'Excel files made when an expense month closed; made again from hr_expense_claims, which is exported.',
   service_contract_counters: 'The next contract number.',
   // Derived from rows that are exported.
   erp_stock_balances: 'Derived from erp_stock_movements, which is exported.',
@@ -273,6 +279,10 @@ export const NOT_EXPORTED_TABLES: Readonly<
   tenant_storage_usage: 'Storage metering, kept by trigger from files.',
   tenant_storage_samples: 'Daily storage metering for billing.',
   storage_reconciliations: "Comparisons of our ledger with Cloudflare's bill.",
+  storage_statements: "What the company's bucket cost each month: Integr8's invoicing record.",
+  tenant_storage_accounts:
+    "The company's own Cloudflare key, sealed: a credential, never exported.",
+  storage_moves: 'Moving files between buckets: our infrastructure.',
   announcements: 'Banners Integr8 wrote; the runtime role cannot read them.',
   eta_schemas:
     "A cached copy of the Tax Authority's published JSON Schema, fetched again when needed.",

@@ -16,7 +16,7 @@ import {
   suggestSlug,
 } from '~/lib/platform-format';
 import { platformClient } from '~/features/platform/session';
-import { planLabel } from '~/lib/plans';
+import { PlanSelect, usePlanNameOf } from '~/features/platform/plan-list';
 
 /**
  * The company directory, and onboarding (P15).
@@ -30,6 +30,7 @@ import { planLabel } from '~/lib/plans';
  */
 export function CompaniesRoute() {
   const { t } = useTranslation();
+  const nameOf = usePlanNameOf();
   const [search, setSearch] = useState('');
   const [includeCancelled, setIncludeCancelled] = useState(false);
   // Test companies (P38) are listed with the rest unless filtered.
@@ -160,7 +161,7 @@ export function CompaniesRoute() {
                       deletionScheduledFor={company.deletionScheduledFor}
                     />
                   </td>
-                  <td className="py-2">{planLabel(t, company.plan)}</td>
+                  <td className="py-2">{nameOf(company.plan)}</td>
                   <td className="py-2 text-end tabular-nums">
                     {company.seats === null
                       ? company.activeMembers
@@ -230,7 +231,7 @@ function OnboardForm({ onDone }: { onDone: () => void }) {
         body: {
           name: name.trim(),
           slug: effectiveSlug,
-          plan: plan as 'trial' | 'starter' | 'standard' | 'enterprise',
+          plan: plan,
           seats: seats.trim() === '' ? null : Number(seats),
           ownerEmail: ownerEmail.trim(),
           websiteUrl: website.trim() === '' ? null : website.trim(),
@@ -334,19 +335,7 @@ function OnboardForm({ onDone }: { onDone: () => void }) {
           }}
           {...(slugProblem === undefined ? {} : { error: slugProblem })}
         />
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium text-content">{t('platform.onboard.plan')}</span>
-          <select
-            value={plan}
-            onChange={(event) => setPlan(event.target.value)}
-            className="rounded-md border border-border-subtle bg-surface px-3 py-2 text-content"
-          >
-            <option value="trial">{t('common.plan.trial')}</option>
-            <option value="starter">{t('common.plan.starter')}</option>
-            <option value="standard">{t('common.plan.standard')}</option>
-            <option value="enterprise">{t('common.plan.enterprise')}</option>
-          </select>
-        </label>
+        <PlanSelect label={t('platform.onboard.plan')} value={plan} onChange={setPlan} />
         <Field
           label={t('platform.onboard.seats')}
           hint={t('platform.onboard.seatsHint')}

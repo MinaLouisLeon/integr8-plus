@@ -5,7 +5,7 @@ import {
   PLAY_TRACKS,
   SUBSCRIPTION_STATUSES,
   TENANT_EXPORT_STATUSES,
-  TENANT_PLANS,
+  PLAN_KEY_PATTERN,
   TENANT_STATUSES,
 } from '@integr8/db';
 import { PLATFORM_SESSION_SCOPES } from '@integr8/core';
@@ -59,7 +59,7 @@ export const platformSignInResponseSchema = z.object({
   platformUser: platformUserSchema,
 });
 
-export const planSchema = z.enum(TENANT_PLANS);
+export const planSchema = z.string().regex(PLAN_KEY_PATTERN);
 export const statusSchema = z.enum(TENANT_STATUSES);
 
 /** One row of the company directory. */
@@ -208,6 +208,9 @@ export const companyDetailSchema = companySummarySchema.extend({
   companyApp: z.enum(['ready', 'apps_off', 'not_built', 'unavailable']),
   featureFlags: z.record(z.string(), z.boolean()),
   members: z.number().int(),
+  /** Active people per role, without names: all a limited staff session sees of a live company's people. */
+  roleCounts: z.record(z.string(), z.number().int()),
+  /** Empty for a limited staff session on a live company, like `invitations` and `storeReviewer`. */
   owners: z.array(
     z.object({ userId: z.uuid(), email: z.string(), role: z.string(), status: z.string() }),
   ),

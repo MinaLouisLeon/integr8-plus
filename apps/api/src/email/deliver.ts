@@ -8,6 +8,7 @@ import {
   invitationEmail,
   passwordChangedEmail,
   signInCodeEmail,
+  storageAccountFailingEmail,
 } from './messages.js';
 import type { EmailSender } from './sender.js';
 import { isTestCompany, keepTestEmail, onlyTestCompanies } from '../test-companies/outbox.js';
@@ -190,6 +191,29 @@ export function deliverPasswordChanged(input: {
     input.logger,
     passwordChangedEmail({ to: input.email, changedAt: input.changedAt, locale: input.locale }),
     { kind: 'password_changed', tenantId: input.tenantId },
+  );
+}
+
+/** Tells an owner or admin their own Cloudflare storage stopped working (P48). */
+export function deliverStorageAccountFailing(input: {
+  sender: EmailSender;
+  logger: Logger;
+  tenantId: string;
+  email: string;
+  companyName: string;
+  problem: string;
+  locale: EmailLocale;
+}): Promise<Delivery> {
+  return post(
+    input.sender,
+    input.logger,
+    storageAccountFailingEmail({
+      to: input.email,
+      companyName: input.companyName,
+      problem: input.problem,
+      locale: input.locale,
+    }),
+    { kind: 'storage_account_failing', tenantId: input.tenantId },
   );
 }
 

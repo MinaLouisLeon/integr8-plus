@@ -34,8 +34,8 @@ import { FormFiller } from './form-filler';
  *
  * React Native itself is replaced by a stand-in that draws its components as
  * DOM (`src/testing/react-native.tsx`), and the parts that need a device —
- * camera, files, location, signature pad, media storage — by empty ones. So
- * this proves which questions, words, required marks and errors the phone's
+ * camera, files, location, the phone's own records, signature pad, media
+ * storage — by empty ones. So this proves which questions, words, required marks and errors the phone's
  * components produce; it cannot prove how they look on a real screen (pixels,
  * fonts, native pickers). See docs/form-engine/README.md, "Behaviour check".
  */
@@ -67,6 +67,7 @@ vi.mock('./media', () => ({
 }));
 vi.mock('./widgets/files', () => ({ FilesWidget: () => null, references: () => [] }));
 vi.mock('./widgets/gps', () => ({ GpsWidget: () => null }));
+vi.mock('./widgets/record', () => ({ RecordWidget: () => null }));
 vi.mock('./widgets/signature', () => ({ SignatureWidget: () => null }));
 
 afterEach(() => {

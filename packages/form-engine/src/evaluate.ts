@@ -14,7 +14,12 @@ import {
   subtract,
 } from './decimal.js';
 import { ENTRY_ID, type Entry, LIMITS } from './definition.js';
-import type { ComparisonOperator, Expression } from './expression.js';
+import {
+  type CompanyValueName,
+  type ComparisonOperator,
+  type Expression,
+  readsCompanyValue,
+} from './expression.js';
 import {
   calculationOf,
   type Field,
@@ -94,6 +99,17 @@ export interface EvaluationContext {
    * filler passes its own clock; the server, when the submission was made.
    */
   now?: string;
+  /**
+   * The company's values, such as its rate per kilometre as decimal text: what
+   * `company_value` reads (schema version 2). Filling a form and submitting it
+   * pass the company's current values; a value the company has not set is left
+   * out, and a calculation reading it has no value.
+   *
+   * Left out altogether, the form is being read back after it was submitted: a
+   * calculation that reads a company value then keeps the value stored with the
+   * submission, so a rate changed since never changes an earlier claim.
+   */
+  companyValues?: Partial<Record<CompanyValueName, string>>;
 }
 
 export type Answers = Readonly<Record<string, unknown>>;
@@ -172,6 +188,8 @@ export function toRuleValue(field: Field, answer: unknown): RuleValue | undefine
     case 'photo':
     case 'file':
     case 'gps':
+    case 'job':
+    case 'customer':
       return { type: 'opaque' };
   }
 }
@@ -222,6 +240,11 @@ export function evaluateExpression(expression: Expression, scope: Scope): RuleVa
       return scope.context.now === undefined
         ? undefined
         : temporal('datetime', parseDatetime(scope.context.now));
+    case 'company_value': {
+      const text = scope.context.companyValues?.[expression.name];
+      const parsed = text === undefined ? undefined : parseDecimal(text);
+      return parsed === undefined ? undefined : { type: 'number', value: parsed };
+    }
     case 'answer':
       return scope.value(expression.field);
     case 'answered':
@@ -631,7 +654,11 @@ export function evaluateForm(
     stored: Answers,
     into: { values: Map<ElementId, unknown>; ruleValues: Map<ElementId, RuleValue> },
   ) => {
-    const value = isCalculated(field) ? calculate(field, within) : answerOf(field, stored);
+    const value = isCalculated(field)
+      ? context.companyValues === undefined && readsStoredCompanyValue(field)
+        ? answerOf(field, stored)
+        : calculate(field, within)
+      : answerOf(field, stored);
     if (value === undefined) {
       return;
     }
@@ -797,6 +824,12 @@ export function ownAnswer(answers: Answers, id: ElementId): unknown {
 
 function answerOf(field: Field, answers: Answers): unknown {
   return ownAnswer(answers, field.id);
+}
+
+/** A calculation reading a company value, so read back as it was stored. */
+function readsStoredCompanyValue(field: Field): boolean {
+  const calculation = calculationOf(field);
+  return calculation !== undefined && readsCompanyValue(calculation);
 }
 
 /**

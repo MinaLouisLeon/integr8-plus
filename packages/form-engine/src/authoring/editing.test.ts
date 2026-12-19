@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { compileDefinition } from '../compile.js';
-import type { FormDefinition } from '../definition.js';
+import { type FormDefinition, requiredSchemaVersion } from '../definition.js';
 import { FIELD_TYPES, type FieldType } from '../field-types.js';
 import {
   answer,
@@ -534,7 +534,9 @@ describe('any sequence of edits', () => {
           expect(new Set(now).size).toBe(now.length);
         }
 
-        const compiled = compileDefinition(form);
+        // Saved as the API saves a draft: at the lowest format that has everything
+        // it uses (a job or customer question needs version 2).
+        const compiled = compileDefinition({ ...form, schemaVersion: requiredSchemaVersion(form) });
         expect(compiled.ok || !compiled.issues.some((issue) => issue.code === 'duplicate_id')).toBe(
           true,
         );

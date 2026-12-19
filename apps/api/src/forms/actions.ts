@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { formatWorkOrderReference, type UserId } from '@integr8/core';
 import type {
+  ExpenseCategory,
   FormVersion,
   Submission,
   SubmissionActionResult,
@@ -8,15 +9,19 @@ import type {
 } from '@integr8/db';
 import {
   compileDefinition,
+  expenseTypesOf,
   fillActionText,
   formActionsSchema,
   planFormActions,
+  type CompiledForm,
   type ExpenseClaimAction,
+  type ExpenseLinesAction,
   type FormAction,
   type OpenFormAction,
   type PlannedAction,
 } from '@integr8/form-engine';
 import { isFeatureEnabled } from '../http/features.js';
+import { sheetFor } from './sheets.js';
 
 /**
  * Form actions (P40): what a submit does beyond saving the answers. Called in
@@ -139,9 +144,11 @@ export async function runFormActions(
     }
     const attempt = await tx.formActions.attempt(
       (): Promise<{ claimId?: string; linkId?: string } | Failure> =>
-        'amount' in step
-          ? makeClaim(tx, submission, step, actorId)
-          : openFollowUp(tx, submission, step.action, nextForms),
+        'lines' in step
+          ? makeLines(tx, submission, step, actorId)
+          : 'amount' in step
+            ? makeClaim(tx, submission, step, actorId)
+            : openFollowUp(tx, submission, step.action, nextForms),
     );
     const outcome: { claimId?: string; linkId?: string } | Failure = attempt.ok
       ? attempt.value
@@ -236,6 +243,197 @@ async function makeClaim(
   return { claimId: claim.id };
 }
 
+/** The namespace of the claim ids expense lines make (a fixed, random UUID). */
+const LINE_NAMESPACE = '9a3f1d52-6c0b-4e7a-8d21-4b5c6e7f8a90';
+
+/** The same entry of the same submission's action is one claim, however often it is sent. */
+export function lineClaimId(submissionId: string, formActionId: string, entryId: string): string {
+  return nameBasedUuid(LINE_NAMESPACE, `${submissionId}:${formActionId}:${entryId}`);
+}
+
+/**
+ * The company's category for each name, made when there is none in use by that
+ * name (matched ignoring case). An expense form's types are its categories, so
+ * nobody has to match them by hand; a category renamed or archived later is
+ * made again by the next form that names it.
+ */
+export async function ensureExpenseCategories(
+  tx: TenantTransaction,
+  names: readonly string[],
+  by: UserId | string,
+): Promise<{ byName: Map<string, ExpenseCategory>; created: ExpenseCategory[] }> {
+  const byName = new Map(
+    (await tx.hrExpenses.categories()).map((category) => [
+      category.name.toLocaleLowerCase('en'),
+      category,
+    ]),
+  );
+  const created: ExpenseCategory[] = [];
+  for (const name of names) {
+    const key = name.toLocaleLowerCase('en');
+    if (name === '' || byName.has(key)) {
+      continue;
+    }
+    const made = await tx.hrExpenses.createCategory({ name, accountId: null }, by);
+    if (made !== 'name_taken') {
+      byName.set(key, made);
+      created.push(made);
+    }
+  }
+  return { byName, created };
+}
+
+/** The names an `expense_lines` action's types need as categories. */
+export function expenseTypeNames(form: CompiledForm, actions: readonly FormAction[]): string[] {
+  return actions
+    .filter((action): action is ExpenseLinesAction => action.kind === 'expense_lines')
+    .flatMap((action) => expenseTypesOf(form, action).map((type) => type.name));
+}
+
+/**
+ * One claim per expense line, for the person who submitted. Lines already made
+ * are found again by their ids, so "Make it now" makes only the missing ones.
+ * A line dated in a closed month is not made, and says so; the others are.
+ */
+async function makeLines(
+  tx: TenantTransaction,
+  submission: Submission,
+  step: Extract<PlannedAction, { due: true; action: ExpenseLinesAction }>,
+  actorId: UserId | string,
+): Promise<Record<string, never> | Failure> {
+  const { action } = step;
+  if (!(await isFeatureEnabled(submission.tenantId, 'hr'))) {
+    return fail('hr_off', 'Expense claims are switched off for this company.');
+  }
+  const [settings, job, formRecord] = await Promise.all([
+    tx.settings.get(),
+    submission.workOrderId === null ? undefined : tx.workOrders.find(submission.workOrderId),
+    tx.forms.findForm(submission.formId),
+  ]);
+  const { byName, created } = await ensureExpenseCategories(
+    tx,
+    [...new Set(step.lines.map((line) => line.type.name))],
+    actorId,
+  );
+  for (const category of created) {
+    await auditLine(tx, actorId, 'expense.category_created', 'expense_category', category.id, {
+      name: category.name,
+      submissionId: submission.id,
+    });
+  }
+
+  const submitDay = dayIn(settings.timezone, submission.submittedAt ?? new Date());
+  const closed = new Set<string>();
+  const failedMonths = new Set<string>();
+  for (const line of step.lines) {
+    const spentOn = line.date ?? submitDay;
+    const month = `${spentOn.slice(0, 7)}-01`;
+    const clientActionId = lineClaimId(submission.id, action.id, line.entryId);
+    if (await tx.hrExpenses.findByClientAction(clientActionId)) {
+      continue;
+    }
+    if (!closed.has(month) && (await tx.expenseMonths.find(month))?.closedAt) {
+      closed.add(month);
+    }
+    if (closed.has(month)) {
+      failedMonths.add(spentOn.slice(0, 7));
+      continue;
+    }
+    const category = byName.get(line.type.name.toLocaleLowerCase('en'));
+    if (category === undefined) {
+      return fail(
+        'category_missing',
+        `There is no expense category called "${line.type.name}" in use, and it could not be made.`,
+      );
+    }
+    const typeLabel = line.type.label[settings.locale] ?? line.type.label.en ?? line.type.name;
+    // A line may name its own job or customer (both optional): a job picked
+    // for the line wins over the form's job, and its customer comes with it
+    // unless a customer was picked too. A record that is not this company's
+    // (gone since, or never was) is left off rather than refusing the line.
+    const lineJob =
+      line.workOrderId === undefined ? undefined : await tx.workOrders.find(line.workOrderId);
+    const claimJob = lineJob ?? job;
+    const lineCustomer =
+      line.customerId === undefined ? undefined : await tx.customers.find(line.customerId);
+    const description = fillActionText(action.description, settings.locale, {
+      ...(claimJob === undefined
+        ? {}
+        : {
+            'job.reference': formatWorkOrderReference(claimJob.reference),
+            'job.title': claimJob.title,
+          }),
+      'form.title': submission.title ?? formRecord?.title ?? '',
+      'submission.date': submitDay,
+      'line.type': typeLabel,
+      ...(line.note === undefined ? {} : { 'line.note': line.note }),
+    }).slice(0, 1000);
+
+    const { claim, created: made } = await tx.hrExpenses.submit({
+      claimantId: submission.submittedBy,
+      categoryId: category.id,
+      workOrderId: claimJob?.id ?? null,
+      customerId: lineCustomer?.id ?? claimJob?.customerId ?? null,
+      spentOn,
+      amount: line.amount,
+      currency: settings.currency,
+      description: description === '' ? typeLabel : description,
+      clientActionId,
+      submissionId: submission.id,
+      formActionId: action.id,
+      formEntryId: line.entryId,
+    });
+    if (!made) {
+      continue;
+    }
+    for (const receipt of line.receipts) {
+      await tx.attachments.add(
+        { expenseClaimId: claim.id },
+        {
+          fileId: receipt.mediaId,
+          title: 'Receipt',
+          kind: receipt.contentType.startsWith('image/') ? 'photo' : 'other',
+        },
+        submission.submittedBy,
+      );
+    }
+    await auditLine(tx, actorId, 'expense.submitted', 'expense_claim', claim.id, {
+      amount: claim.amount,
+      claimantId: claim.claimantId,
+      submissionId: submission.id,
+      formActionId: action.id,
+      formEntryId: line.entryId,
+    });
+  }
+
+  if (failedMonths.size > 0) {
+    return fail(
+      'expense_month_closed',
+      `The expenses of ${[...failedMonths].sort().join(', ')} are closed, so lines dated then were not claimed. Ask a reviewer to reopen the month, then make them now.`,
+    );
+  }
+  return {};
+}
+
+async function auditLine(
+  tx: TenantTransaction,
+  actorId: UserId | string,
+  action: string,
+  resourceType: string,
+  resourceId: string,
+  metadata: Record<string, unknown>,
+): Promise<void> {
+  await tx.auditLog.append({
+    actorKind: 'tenant_user',
+    actorId: String(actorId),
+    actorLabel: String(actorId),
+    action,
+    resourceType,
+    resourceId,
+    metadata,
+  });
+}
+
 async function openFollowUp(
   tx: TenantTransaction,
   submission: Submission,
@@ -252,25 +450,42 @@ async function openFollowUp(
   if (target === undefined || version === undefined) {
     return fail('form_unavailable', 'The next form is archived or has nothing published to fill.');
   }
+  if (target.period === 'month') {
+    // A monthly form is opened as the person's sheet for this month, made if
+    // needed, never as a second filling (P49 D4). Several forms may lead to it.
+    const { sheet } = await sheetFor(tx, tx.tenantId, target, version, submission.submittedBy);
+    if (sheet.status !== 'draft') {
+      return fail('monthly_sheet_sent', 'This month’s sheet of the next form is already sent.');
+    }
+    const link = await tx.formActions.createLink({
+      fromSubmissionId: submission.id,
+      toSubmissionId: sheet.id,
+      formActionId: action.id,
+      required: action.required,
+    });
+    nextForms.push({
+      submissionId: sheet.id,
+      formId: target.id,
+      formTitle: target.title,
+      required: action.required,
+    });
+    return { linkId: link.id };
+  }
   if (submission.workOrderId !== null) {
     const job = await tx.workOrders.find(submission.workOrderId);
     if (job !== undefined && ['complete', 'reviewed', 'cancelled'].includes(job.state)) {
       return fail('work_order_closed', 'The job is closed, so the next form was not opened.');
     }
     // A job's submissions are for its own forms, so the next form joins the
-    // job's list: phones show it there, and a required one holds the job open
-    // like a required form of its type. One already on the job is never made
-    // optional by this.
+    // job's list, where phones show it. It joins as optional even when the
+    // action marks it required: a required follow-up is a reminder, never a
+    // reason the job cannot be completed (the owner's decision, 2026-12-14).
+    // One already on the job keeps what its job type says.
     const listed = (await tx.workOrders.listForms(submission.workOrderId)).find(
       (entry) => entry.formId === target.id,
     );
-    if (listed === undefined || (action.required && !listed.required)) {
-      await tx.workOrders.addForm(
-        submission.workOrderId,
-        target.id,
-        action.required,
-        submission.submittedBy,
-      );
+    if (listed === undefined) {
+      await tx.workOrders.addForm(submission.workOrderId, target.id, false, submission.submittedBy);
     }
   }
   const draft = await tx.submissions.startDraft({

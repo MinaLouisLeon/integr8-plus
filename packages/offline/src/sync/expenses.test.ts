@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import type { PullPage, PushResult } from '../api-types.js';
 import {
+  companyValues,
   expenseCategories,
   expensesEnabled,
   saveExpenseCategories,
@@ -325,6 +326,9 @@ describe('the categories the phone keeps', () => {
     assetSiteIds: [],
     assets: [],
     expenseCategories: null,
+    companyValues: null,
+    timezone: null,
+    monthlyFormIds: null,
     myQualifications: null,
     ...overrides,
   });
@@ -408,5 +412,29 @@ describe('the categories the phone keeps', () => {
     await pullChanges(db, pulling(older as PullPage).api, clock, policy);
     expect(await db.read(expensesEnabled)).toBe(true);
     expect(await db.read(expenseCategories)).toHaveLength(2);
+  });
+
+  it("keeps the company's rate per kilometre from the first page of a pull", async () => {
+    const { db } = await phone();
+    expect(await db.read(companyValues)).toEqual({});
+    await pullChanges(
+      db,
+      pulling(page({ cursor: 'v2.1', companyValues: { kmRate: '2.5' } })).api,
+      clock,
+      policy,
+    );
+    expect(await db.read(companyValues)).toEqual({ km_rate: '2.5' });
+
+    const { companyValues: _omitted, ...older } = page({ cursor: 'v2.2' });
+    await pullChanges(db, pulling(older as PullPage).api, clock, policy);
+    expect(await db.read(companyValues)).toEqual({ km_rate: '2.5' });
+
+    await pullChanges(
+      db,
+      pulling(page({ cursor: 'v2.3', companyValues: { kmRate: null } })).api,
+      clock,
+      policy,
+    );
+    expect(await db.read(companyValues)).toEqual({});
   });
 });

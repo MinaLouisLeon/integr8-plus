@@ -51,7 +51,7 @@ import { iso, isoOrNull } from './schemas.js';
  * Closing a fiscal year posts a journal on its last day moving income and
  * expenses into retained earnings, and locks its months. Only the owner
  * reopens a year, with a reason; the closing journal is then reversed and
- * the months stay locked until the owner unlocks the ones that need work.
+ * the months stay locked until the owner or the accountant unlocks the ones that need work.
  */
 
 const accountRefSchema = z.object({

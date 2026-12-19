@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { requiredSchemaVersion } from './definition.js';
 import {
   answerSchemaFor,
   choiceValues,
@@ -408,5 +409,25 @@ describe('field configuration, checked at publish', () => {
     expect(isCalculated(field('number', 'n', { calculation: num('1') }))).toBe(true);
     expect(isCalculated(field('number', 'n'))).toBe(false);
     expect(isCalculated(field('text', 't'))).toBe(false);
+  });
+});
+
+describe('job and customer questions (schema version 2)', () => {
+  const job = { id: 'for_job', type: 'job', label: { en: 'Job' } } as const;
+  const reference = { id: '2b6f8c1d-3e4a-4b5c-9d6e-7f8091a2b3c4', label: 'WO-000123' };
+
+  it('takes an id with its name, and nothing else', () => {
+    expect(validateAnswer(job, reference)).toEqual([]);
+    expect(validateAnswer(job, { id: 'not-a-uuid', label: 'x' })[0]?.code).toBe('invalid');
+    expect(validateAnswer(job, { id: reference.id, label: '' })[0]?.code).toBe('invalid');
+    expect(validateAnswer(job, reference.id)[0]?.code).toBe('invalid');
+  });
+
+  it('needs format 2', () => {
+    expect(
+      requiredSchemaVersion({
+        pages: [{ sections: [{ fields: [{ id: 'c', type: 'customer' }] }] }],
+      }),
+    ).toBe(2);
   });
 });
