@@ -310,8 +310,12 @@ accepted. Passwords are kept hashed, so none can be shown; it offers to give one
 member a new password (`admin-cli user-password`, which signs them out of every
 device), prints it and adds it to `deploy/.lan/credentials.txt`.
 
-`pnpm lan:empty` does the same without the demo company, to onboard a company
-yourself: `pnpm dev-mcp login --api http://localhost:3000` with the staff
+`pnpm lan:empty` does the same with no company at all, to onboard one
+yourself. It first deletes whatever an earlier run left (the database with every
+company in it, the staff account and the files; the settings and the built images
+stay), so it always starts empty, and makes a new staff account: sign in to the
+developer server again. To start the stack again keeping what you onboarded, use
+`pnpm lan:up --no-demo`. Then: `pnpm dev-mcp login --api http://localhost:3000` with the staff
 sign-in from `pnpm lan:code`, then `/onboard-company` in Claude Code. A company
 made there can go to a server with `pnpm lan:export <short name>`, which writes
 `deploy/transfers/<short name>.tar.gz` for the import under "Moving a company to
