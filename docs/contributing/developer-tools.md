@@ -42,7 +42,7 @@ checks them with `--check-assets`); it needs `form-renderer-dom`, `i18n` and
 `tokens` built first. Its strings are `formsAiWindow.*`. Release builds come from
 `build-release-artifacts.yml`.
 
-## The developer MCP server (58 tools)
+## The developer MCP server (59 tools)
 
 Lets an AI tool in this repository try a feature on a running API as the people
 of a **test company**: find a route, call it as an engineer or the owner, read
@@ -115,6 +115,16 @@ it is filled each time or once per person per month, P49), expenses (a daily or 
 monthly expense form), people, check, website, and hand-over; the window marks monthly
 forms.
 
+**No defaults.** Nothing is chosen for the company: the AI asks about everything
+and assumes nothing. `create_company` makes it with no job types and no switchable
+menu tab shown (only the dashboard, forms and branding, which cannot be hidden),
+and the plan is asked, never taken as trial. Field work is not fixed: each of its
+tabs is asked like any other. The settings the API gives a new company because
+the database needs a value (Africa/Cairo, EGP, Sunday to Thursday, 08:00 to
+17:00, system theme) are not answers: each is asked and written. `/edit-company`
+works the same way: a value the company holds now is shown as its current value,
+never as the answer.
+
 The **website** stage (skipped when the company shows no documents on a website)
 asks where the company's website repository is on this computer, whether it
 already has a search and a document page to connect or needs new ones, and builds
@@ -125,10 +135,13 @@ makes its website key only when you agree. The window's **Website** tab then lis
 what the website's host needs (Vercel's Environment Variables, for example):
 `INTEGR8_API_URL` with its value, and `INTEGR8_WEBSITE_KEY` with the file to copy
 it from yourself, never the key itself (the window refuses a secret's value). It says what it will do and waits for your yes before every change,
-never invents the company's data and never publishes. Where it stands is kept on
-this computer, one file per company (`<data folder>/onboarding/<slug>.json`,
-`0600`, no password, code or key: a note that reads like one is refused, tokens
-are hidden), so `/onboard-company <slug>` carries on where you stopped.
+never invents the company's data and never publishes. Where it stands is kept in
+a folder **you choose**: the first question of `/onboard-company` and
+`/edit-company` is where to save it (a full folder path; there is no default), and
+`set_onboarding_folder` sets it for the session, warning when it is inside a git
+repository. One file per company (`<folder>/<slug>.json`, `0600`, no password, code or key: a note that reads like one is refused, tokens
+are hidden), so `/onboard-company <slug>` with the same folder carries on where
+you stopped.
 
 **Changing a company later.** `/edit-company [short name]`
 (`.claude/commands/edit-company.md`, the server's prompt `edit_company`) says

@@ -108,6 +108,10 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
           },
         ],
       });
+    case 'POST /v1/platform/companies':
+      return reply(response, 201, {
+        company: { id: '66666666-6666-4666-8666-666666666666', name: 'Delta Co', slug: 'delta-co' },
+      });
     case `POST /v1/platform/companies/${TENANT}/impersonate`:
       return reply(response, 201, {
         grantId: '44444444-4444-4444-8444-444444444444',
@@ -393,6 +397,32 @@ describe('the developer tools', () => {
     expect(invitation.text).toMatch(/not in its outbox/u);
     // Nothing reached the API but the outbox read.
     expect(seen.slice(before).every((entry) => entry.path.endsWith('/test-outbox'))).toBe(true);
+  });
+
+  it('creates a company with nothing the person did not choose', async () => {
+    const made = await call('create_company', {
+      name: 'Delta Co',
+      slug: 'delta-co',
+      ownerEmail: 'owner@delta.example',
+      plan: 'standard',
+    });
+    expect(made.error).toBe(false);
+    const sent = seen.filter(
+      (entry) => entry.method === 'POST' && entry.path === '/v1/platform/companies',
+    );
+    expect(sent.at(-1)?.body).toMatchObject({
+      plan: 'standard',
+      tabs: [],
+      jobTypes: [],
+      isTest: false,
+    });
+    // No plan is taken for granted.
+    const noPlan = await call('create_company', {
+      name: 'Delta Co',
+      slug: 'delta-co',
+      ownerEmail: 'owner@delta.example',
+    });
+    expect(noPlan.error).toBe(true);
   });
 
   it('refuses staff routes through call_api', async () => {
