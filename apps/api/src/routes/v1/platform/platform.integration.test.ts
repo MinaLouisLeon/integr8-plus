@@ -390,7 +390,13 @@ describe('exporting and deleting a company', () => {
     const created = await api.call(admin.accessToken, {
       method: 'POST',
       url: '/v1/platform/companies',
-      payload: { slug: name, name: 'Doomed Ltd', ownerEmail: `owner@${name}.example` },
+      payload: {
+        slug: name,
+        name: 'Doomed Ltd',
+        ownerEmail: `owner@${name}.example`,
+        // A company starts with none; one here proves its rows reach the export.
+        jobTypes: [{ name: 'Repair', code: 'REPAIR' }],
+      },
     });
     const tenantId = (JSON.parse(created.body) as { company: { id: string } }).company.id;
 
