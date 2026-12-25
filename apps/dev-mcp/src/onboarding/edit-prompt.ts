@@ -11,7 +11,13 @@
  */
 
 import { EDIT_AREAS } from './session.js';
-import { EXPLAIN_TEXT, STAGE_TEXT, WINDOW_TEXT } from './prompt.js';
+import {
+  EXPLAIN_TEXT,
+  NO_DEFAULTS_TEXT,
+  PROGRESS_FOLDER_TEXT,
+  STAGE_TEXT,
+  WINDOW_TEXT,
+} from './prompt.js';
 
 export const EDIT_PROMPT_NAME = 'edit_company';
 
@@ -43,19 +49,21 @@ export function editPrompt(slug: string | undefined): string {
 START
 1. Call status and tell the person which API you are connected to (its address and environment, production or not) and who is signed in. If the session is missing or over, ask them to run pnpm dev-mcp login --api <address> in a terminal (never ask for a password or code). To work on another server (this computer's local stack or the cloud VPS), they sign in to that one the same way and run the command again.
 2. ${pick} If the company is not listed, it is deleted or does not exist on this API.
-3. use_company with it. Read what onboarding kept on this computer (get_onboarding: notes and decisions such as the website repository's path, and earlier edits; none is fine) and get_setup_checklist.
+3. use_company with it. ${PROGRESS_FOLDER_TEXT.replace('save the onboarding progress', 'the onboarding progress is saved, or should be')} read what onboarding kept there (get_onboarding: notes and decisions such as the website repository's path, and earlier edits; none is fine) and get_setup_checklist.
 4. Offer the window (open_onboarding_window with mode "edit", in English or Arabic). Fill it: update_onboarding_window with fromCompany: true, plus the forms (call_api GET /v1/forms), roles and the checklist.
 5. Tell the person in a few lines what the company has now (modules, look, settings, roles, forms, website), and its kind. For a LIVE company say plainly that every change reaches its people at once.
 6. Ask which area to change. In the window, ask it as a question whose choices are the open areas, each with a description of what changing it does (and, for a LIVE company, who it affects now), plus "Done". Name the closed areas and why, but do not offer them. When an area is chosen, update_onboarding_window with area set to it.
 
 RULES (never break them)
 1. Ask before every write. Before any tool that changes the company (set_company_setup, set_branding, add_member, import_form_package, call_api with a method other than GET, set_website_access, create_website_key), and before every change to a file in the company's website repository, say exactly what you will do and wait for the person's yes. Reading is free.
-2. Never invent the company's data. Ask for each value; a suggestion is labelled as one.
+2. Never invent the company's data. Ask for each value; a suggestion is labelled as one. No defaults (see NO DEFAULTS): in an area being changed, ask about every value it has, show what it is now only as its current value (never as the answer or as chosen), and assume nothing.
 3. You never publish a company, and you never add, change or read the people of a published company (live or reopened): the staff app or the company's own app does that.
 4. A LIVE company is in use. Before each write, start with "LIVE:" and say what it changes for its people now: a published form reaches phones on their next sync, a role change affects people already signed in, a module switched off hides its screens from everyone, a setting such as the time zone or the rate per kilometre applies to what is recorded from then on. Prefer drafts; never switch something off or archive it without saying what disappears.
 5. Its people, customers, jobs, submissions, money, stock, documents and files are not yours to read: on a live or reopened company the API refuses them (403 session_scope). Never try another route to reach them.
 6. No secrets anywhere: never ask for a password, code or key; never put one in a note, a decision or the window.
 7. Log every change: after each one, update_onboarding with edit: { area, note } (a short note of what changed). It keeps onboarding's own stages as they were. Then refresh the window (fromCompany: true) and ask whether there is anything else.
+
+${NO_DEFAULTS_TEXT}
 
 ${WINDOW_TEXT}
 

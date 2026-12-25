@@ -6,8 +6,10 @@
  *
  *   pnpm lan:up        start everything (the first run also makes the settings,
  *                      a staff account and a demo company with data)
- *   pnpm lan:empty     the same without the demo company, to onboard one yourself
- *                      with /onboard-company and the developer MCP server
+ *   pnpm lan:empty     the same with no company at all, to onboard one yourself
+ *                      with /onboard-company and the developer MCP server: an
+ *                      earlier run's data (every company, the staff account,
+ *                      the files) is deleted first; lan:up --no-demo keeps it
  *   pnpm lan:desktop   the desktop app (development build) against it
  *   pnpm lan:code      the staff account's current authenticator code
  *   pnpm lan:status    what is running, and the addresses
@@ -801,8 +803,32 @@ async function up({ withoutDemo = flag('no-demo') } = {}) {
   summary(state, ip, withoutDemo);
 }
 
-/** `pnpm lan:empty`: everything `up` does except the demo company. */
+/**
+ * What `lan:empty` keeps of the state once the database is gone: the address
+ * choices and the web build, not the staff account or the demo company, which
+ * lived in the deleted database.
+ */
+export function emptiedState(state) {
+  return Object.fromEntries(
+    Object.entries(state).filter(([key]) => key !== 'staff' && key !== 'demo'),
+  );
+}
+
+/**
+ * `pnpm lan:empty`: no company at all. A stack that ran before (lan:up's demo
+ * company, or one onboarded since) is cleared first: its database and files
+ * are deleted and a new staff account is made, so nothing of any earlier
+ * company is left. The settings and the built images are kept. To start it
+ * again keeping the data, use `pnpm lan:up --no-demo`.
+ */
 async function empty() {
+  checkDocker();
+  if (existsSync(ENV_FILE)) {
+    step('Clearing the earlier data (every company, the staff account and the files)');
+    run('docker', [...COMPOSE, 'down', '-v']);
+    writeState(emptiedState(readState()));
+    rmSync(CREDENTIALS_FILE, { force: true });
+  }
   await up({ withoutDemo: true });
 }
 

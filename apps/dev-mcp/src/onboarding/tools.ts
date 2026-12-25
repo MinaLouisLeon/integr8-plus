@@ -10,10 +10,14 @@ import { redact } from '../redact.js';
 import { pictureProblem } from '../setup.js';
 import {
   applyUpdate,
+  checkProgressFolder,
   describeProgress,
   newProgress,
+  prepareProgressFolder,
   ProgressError,
+  progressSlugs,
   readProgress,
+  repositoryAround,
   SLUG_PATTERN,
   writeProgress,
 } from './progress.js';
@@ -108,6 +112,17 @@ export function registerOnboardingTools(
 ): OnboardingTools {
   const { guarded, needCompany, describeAnswer } = deps;
   let window: Window | undefined;
+  /** Where progress files go, as the person said (set_onboarding_folder); no default. */
+  let progressFolder: string | undefined;
+
+  const needFolder = (): string => {
+    if (progressFolder === undefined) {
+      throw new ProgressError(
+        'No folder was chosen for the onboarding progress, and there is no default. Ask the person where on this computer to save it (a full folder path), then call set_onboarding_folder.',
+      );
+    }
+    return progressFolder;
+  };
 
   const local = (work: () => CallToolResult | Promise<CallToolResult>) => async () => {
     try {
@@ -166,20 +181,58 @@ export function registerOnboardingTools(
   // ---------------------------------------------------------------------------
 
   server.registerTool(
+    'set_onboarding_folder',
+    {
+      title: 'Choose where the onboarding progress is saved',
+      description:
+        'Sets the folder on this computer where the progress files go (one per company, <short name>.json), for this session. There is no default: ask the person for the folder first, every session, before get_onboarding, update_onboarding or open_onboarding_window. The folder is made if it is missing. The files hold real names, emails and decisions, so a folder inside a git repository is warned about. Lists the companies already saved there.',
+      inputSchema: {
+        folder: z
+          .string()
+          .min(1)
+          .max(1024)
+          .describe('The full folder path the person gave, on this computer.'),
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+    },
+    (input) =>
+      local(() => {
+        const folder = checkProgressFolder(input.folder);
+        prepareProgressFolder(folder);
+        progressFolder = folder;
+        const saved = progressSlugs(folder);
+        const repository = repositoryAround(folder);
+        return text(
+          [
+            `Onboarding progress is saved in ${folder} for this session.`,
+            saved.length === 0
+              ? 'No company has progress saved there yet.'
+              : `Progress saved there: ${saved.join(', ')}.`,
+            ...(repository === undefined
+              ? []
+              : [
+                  `Warning: this folder is inside the git repository ${repository}. The files hold real names and emails: make sure git ignores them, or choose another folder.`,
+                ]),
+          ].join('\n'),
+        );
+      })(),
+  );
+
+  server.registerTool(
     'get_onboarding',
     {
       title: 'Where a company’s onboarding stands',
       description:
-        'Reads the onboarding progress kept on this computer for a company (stages, notes, decisions), so a run picks up where the last stopped. Says so when none was started; start at stage 1 then.',
+        'Reads the onboarding progress kept in the folder chosen with set_onboarding_folder for a company (stages, notes, decisions), so a run picks up where the last stopped. Says so when none was started; start at stage 1 then.',
       inputSchema: { slug: slugInput },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     (input) =>
       local(() => {
-        const progress = readProgress(input.slug);
+        const progress = readProgress(input.slug, needFolder());
         return text(
           progress === undefined
-            ? `No onboarding of ${input.slug} was started on this computer. Start at stage 1 (company); update_onboarding keeps the progress.`
+            ? `No onboarding of ${input.slug} is saved in ${needFolder()}. Start at stage 1 (company); update_onboarding keeps the progress.`
             : describeProgress(progress),
         );
       })(),
@@ -190,7 +243,7 @@ export function registerOnboardingTools(
     {
       title: 'Keep the onboarding’s progress',
       description:
-        'Records progress for a company on this computer: the stage being worked on, a stage’s status (todo, doing, done, skipped), a short note of what was done or decided, and short decisions by key (an empty value removes one). Never put a password, code or key in it: such a note is refused. Starts the file on first use. The window, if open for this company, follows it.',
+        'Records progress for a company in the folder chosen with set_onboarding_folder: the stage being worked on, a stage’s status (todo, doing, done, skipped), a short note of what was done or decided, and short decisions by key (an empty value removes one). Never put a password, code or key in it: such a note is refused. Starts the file on first use. The window, if open for this company, follows it.',
       inputSchema: {
         slug: slugInput,
         stage: z.enum(STAGE_KEYS).optional().describe('Move to this stage.'),
@@ -216,7 +269,8 @@ export function registerOnboardingTools(
     (input) =>
       guarded((context) => {
         try {
-          const current = readProgress(input.slug) ?? newProgress(input.slug);
+          const folder = needFolder();
+          const current = readProgress(input.slug, folder) ?? newProgress(input.slug);
           const next = applyUpdate(current, {
             ...(input.stage === undefined ? {} : { stage: input.stage }),
             ...(input.status === undefined ? {} : { status: input.status }),
@@ -229,7 +283,7 @@ export function registerOnboardingTools(
             ...(input.edit === undefined ? {} : { edit: input.edit }),
             api: context.connection.api,
           });
-          writeProgress(next);
+          writeProgress(next, folder);
           if (window?.session.slug === input.slug) {
             if (input.name !== undefined) {
               window.session.preview.companyName = next.name ?? input.slug;
@@ -269,7 +323,7 @@ export function registerOnboardingTools(
     },
     (input) =>
       local(async () => {
-        const progress = readProgress(input.slug) ?? newProgress(input.slug);
+        const progress = readProgress(input.slug, needFolder()) ?? newProgress(input.slug);
         if (input.language !== undefined) {
           progress.language = input.language;
         }
@@ -658,7 +712,7 @@ export function registerOnboardingTools(
     {
       title: 'Close the onboarding window',
       description:
-        'Stops the window’s page server; the browser tab shows it was closed. The progress stays on this computer.',
+        'Stops the window’s page server; the browser tab shows it was closed. The progress stays in its folder.',
       inputSchema: {},
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
     },

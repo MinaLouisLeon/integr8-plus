@@ -105,13 +105,13 @@ describe('onboarding a company', () => {
     expect(body.ownerInvitation.email).toBe(`owner@${name}.example`);
     expect(body.storage.bucket).not.toBe('');
 
-    // No manual step: the job types, the invitation and the bucket are all
-    // there without anybody opening a terminal.
+    // No manual step: the invitation and the bucket are there without anybody
+    // opening a terminal. No job types: a company starts with none.
     const inside = await withTenant(body.company.id, async (tx) => ({
       jobTypes: (await tx.jobTypes.list()).length,
       invitations: (await tx.invitations.listPending()).length,
     }));
-    expect(inside.jobTypes).toBeGreaterThan(0);
+    expect(inside.jobTypes).toBe(0);
     expect(inside.invitations).toBe(1);
 
     const bucket = await getPlatformDataSource().storage.find(body.company.id);
@@ -390,7 +390,13 @@ describe('exporting and deleting a company', () => {
     const created = await api.call(admin.accessToken, {
       method: 'POST',
       url: '/v1/platform/companies',
-      payload: { slug: name, name: 'Doomed Ltd', ownerEmail: `owner@${name}.example` },
+      payload: {
+        slug: name,
+        name: 'Doomed Ltd',
+        ownerEmail: `owner@${name}.example`,
+        // A company starts with none; one here proves its rows reach the export.
+        jobTypes: [{ name: 'Repair', code: 'REPAIR' }],
+      },
     });
     const tenantId = (JSON.parse(created.body) as { company: { id: string } }).company.id;
 

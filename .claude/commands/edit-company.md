@@ -9,7 +9,8 @@ Get the `edit_company` prompt from the `integr8-dev` MCP server (in Claude Code 
 `/mcp__integr8-dev__edit_company`) with `slug` set to "$ARGUMENTS" (leave it out when empty),
 and follow it exactly: say which API you are connected to, list the companies it lets you reach,
 read the chosen one, open the window in edit mode, then change one area at a time, asking before
-every write and never inventing the company's data. `docs/contributing/developer-tools.md`
+every write and never inventing the company's data. No defaults: ask about every value
+in the area being changed, and assume nothing (a value the company holds now is not an answer). `docs/contributing/developer-tools.md`
 ("Changing a company later") describes it.
 
 A live company is reached for its setup only: never its people, website keys, app builds or

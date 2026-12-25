@@ -1,13 +1,22 @@
-import { chmodSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { configDir, currentHostInfo, type HostInfo } from '../paths.js';
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
+import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { redact } from '../redact.js';
 import { STAGE_KEYS, type StageKey, type StageStatus } from './stages.js';
 
 /**
  * Where an onboarding stands, one file per company (P47):
- * `<data folder>/onboarding/<slug>.json`, so `/onboard-company <slug>` picks
- * up where the last run stopped, on this computer.
+ * `<folder>/<slug>.json` in the folder the person chose for the session
+ * (`set_onboarding_folder`; there is no default), so `/onboard-company <slug>`
+ * picks up where the last run stopped.
  *
  * The file holds what was decided and what was done, never a secret: every
  * note and decision goes through `redact` (tokens, website keys and signed
@@ -85,17 +94,68 @@ export interface ProgressUpdate {
 
 export class ProgressError extends Error {}
 
-export function onboardingFolder(host: HostInfo = currentHostInfo()): string {
-  return join(configDir(host), 'onboarding');
+/**
+ * The folder progress files go in, as the person gave it. There is no default
+ * (2026-12-19, the owner's choice): the AI asks where to keep them, because
+ * they hold real companies' names, emails and decisions.
+ */
+export function checkProgressFolder(folder: string): string {
+  if (folder.trim() === '' || !isAbsolute(folder)) {
+    throw new ProgressError(
+      `"${folder}" is not a full folder path on this computer (for example C:\\Users\\you\\Documents\\Integr8 onboarding).`,
+    );
+  }
+  const resolved = resolve(folder);
+  if (existsSync(resolved) && !statSync(resolved).isDirectory()) {
+    throw new ProgressError(`${resolved} is a file, not a folder.`);
+  }
+  return resolved;
 }
 
-export function progressFile(slug: string, host: HostInfo = currentHostInfo()): string {
+/** Makes the folder (private to the user where the system allows it). */
+export function prepareProgressFolder(folder: string): void {
+  mkdirSync(folder, { recursive: true, mode: 0o700 });
+  try {
+    chmodSync(folder, 0o700);
+  } catch {
+    // Windows keeps its own rights.
+  }
+}
+
+/** The git repository a folder is inside, or undefined. */
+export function repositoryAround(folder: string): string | undefined {
+  let current = folder;
+  for (;;) {
+    if (existsSync(join(current, '.git'))) {
+      return current;
+    }
+    const parent = dirname(current);
+    if (parent === current) {
+      return undefined;
+    }
+    current = parent;
+  }
+}
+
+/** The short names with a progress file in the folder. */
+export function progressSlugs(folder: string): string[] {
+  if (!existsSync(folder)) {
+    return [];
+  }
+  return readdirSync(folder)
+    .filter((name) => name.endsWith('.json'))
+    .map((name) => name.slice(0, -'.json'.length))
+    .filter((slug) => SLUG_PATTERN.test(slug))
+    .sort();
+}
+
+export function progressFile(slug: string, folder: string): string {
   if (!SLUG_PATTERN.test(slug)) {
     throw new ProgressError(
       `"${slug}" is not a company short name (lower case letters, digits and hyphens).`,
     );
   }
-  return join(onboardingFolder(host), `${slug}.json`);
+  return join(folder, `${slug}.json`);
 }
 
 export function newProgress(slug: string, now: Date = new Date()): OnboardingProgress {
@@ -115,13 +175,10 @@ export function newProgress(slug: string, now: Date = new Date()): OnboardingPro
 }
 
 /** The company's progress, or undefined when none was started on this computer. */
-export function readProgress(
-  slug: string,
-  host: HostInfo = currentHostInfo(),
-): OnboardingProgress | undefined {
+export function readProgress(slug: string, folder: string): OnboardingProgress | undefined {
   let raw: string;
   try {
-    raw = readFileSync(progressFile(slug, host), 'utf8');
+    raw = readFileSync(progressFile(slug, folder), 'utf8');
   } catch (error) {
     if (error instanceof ProgressError) {
       throw error;
@@ -224,18 +281,9 @@ export function applyUpdate(
 }
 
 /** Writes the file: the folder `0700`, the file `0600`, replaced whole. */
-export function writeProgress(
-  progress: OnboardingProgress,
-  host: HostInfo = currentHostInfo(),
-): string {
-  const file = progressFile(progress.slug, host);
-  const folder = onboardingFolder(host);
-  mkdirSync(folder, { recursive: true, mode: 0o700 });
-  try {
-    chmodSync(folder, 0o700);
-  } catch {
-    // Windows keeps its own rights; the user's profile folder is private there.
-  }
+export function writeProgress(progress: OnboardingProgress, folder: string): string {
+  const file = progressFile(progress.slug, folder);
+  prepareProgressFolder(folder);
   const temporary = `${file}.${String(process.pid)}.tmp`;
   writeFileSync(temporary, `${JSON.stringify(progress, null, 2)}\n`, { mode: 0o600 });
   renameSync(temporary, file);

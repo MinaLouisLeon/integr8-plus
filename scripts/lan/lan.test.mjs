@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   companyLines,
+  emptiedState,
   parseComposePs,
   parsePick,
   stackPlan,
@@ -126,4 +127,20 @@ test('lan:up rebuilds the public site only for a new address', () => {
   // States from before webBuiltFor: a stale container says the address moved.
   assert.equal(webNeedsBuild('192.168.1.10', undefined, ['api']), true);
   assert.equal(webNeedsBuild('192.168.1.10', undefined, []), false);
+});
+
+test('lan:empty forgets the staff account and the demo company, keeps the address', () => {
+  const state = {
+    ip: '192.168.1.20',
+    hotspot: false,
+    webBuiltFor: '192.168.1.20',
+    staff: { email: 'staff@example.com', password: 'x', totpSecret: 'y' },
+    demo: { slug: 'demo', ownerEmail: 'owner@example.com', password: 'z' },
+  };
+  assert.deepEqual(emptiedState(state), {
+    ip: '192.168.1.20',
+    hotspot: false,
+    webBuiltFor: '192.168.1.20',
+  });
+  assert.deepEqual(emptiedState({}), {});
 });

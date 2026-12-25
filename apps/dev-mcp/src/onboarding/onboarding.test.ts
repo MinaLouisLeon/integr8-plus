@@ -18,13 +18,16 @@ import { createDevServer } from '../server.js';
 import { Trace } from '../trace.js';
 import {
   applyUpdate,
+  checkProgressFolder,
   newProgress,
   progressFile,
   ProgressError,
   readProgress,
+  repositoryAround,
   writeProgress,
 } from './progress.js';
 import { editPrompt } from './edit-prompt.js';
+import { onboardingPrompt } from './prompt.js';
 import { OnboardingSession } from './session.js';
 import { previewMenu, startOnboardingWindow, windowState } from './window.js';
 
@@ -48,7 +51,7 @@ const STAFF_TOKEN = fakeJwt('staff-one');
 const GRANT_TOKEN = fakeJwt('grant-one');
 
 let home: string;
-const host = () => ({ platform: process.platform, home, env: { INTEGR8_DEV_MCP_HOME: home } });
+const saved = () => join(home, 'saved');
 
 beforeAll(() => {
   home = mkdtempSync(join(tmpdir(), 'dev-mcp-onboarding-'));
@@ -59,8 +62,15 @@ afterAll(() => {
 
 describe('progress files', () => {
   it('are named by the short name only', () => {
-    expect(() => progressFile('../etc/passwd', host())).toThrow(ProgressError);
-    expect(progressFile('nile-co', host())).toBe(join(home, 'onboarding', 'nile-co.json'));
+    expect(() => progressFile('../etc/passwd', saved())).toThrow(ProgressError);
+    expect(progressFile('nile-co', saved())).toBe(join(saved(), 'nile-co.json'));
+  });
+
+  it('go only where the person said: a full folder path, no default', () => {
+    expect(() => checkProgressFolder('')).toThrow(ProgressError);
+    expect(() => checkProgressFolder('onboarding')).toThrow(ProgressError);
+    expect(checkProgressFolder(saved())).toBe(saved());
+    expect(repositoryAround(home)).toBeUndefined();
   });
 
   it('refuse a note that gives a password away and hide tokens', () => {
@@ -84,15 +94,15 @@ describe('progress files', () => {
     let progress = newProgress('nile-co');
     progress = applyUpdate(progress, { status: 'done', note: 'Made the company' });
     progress = applyUpdate(progress, { stage: 'modules', decisions: { 'modules.crm': 'yes' } });
-    const file = writeProgress(progress, host());
-    const back = readProgress('nile-co', host());
+    const file = writeProgress(progress, saved());
+    const back = readProgress('nile-co', saved());
     expect(back?.stage).toBe('modules');
     expect(back?.stages.company.status).toBe('done');
     expect(back?.stages.modules.status).toBe('doing');
     expect(back?.decisions['modules.crm']).toBe('yes');
     if (process.platform !== 'win32') {
       expect(statSync(file).mode & 0o777).toBe(0o600);
-      expect(statSync(join(home, 'onboarding')).mode & 0o777).toBe(0o700);
+      expect(statSync(saved()).mode & 0o777).toBe(0o700);
     }
   });
 });
@@ -252,6 +262,20 @@ describe('the onboarding window', () => {
     // The same words as onboarding for each area.
     expect(words).toContain('Always ask how often it is filled');
     expect(editPrompt(undefined)).toContain('list_test_companies');
+  });
+
+  it('chooses nothing for the company in either prompt', () => {
+    for (const words of [onboardingPrompt('nile-co'), editPrompt('nile-co')]) {
+      expect(words).toContain('NO DEFAULTS');
+      expect(words).toContain('A value the company already holds is not an answer');
+      expect(words).toContain('never call a tab, module or stage fixed');
+      expect(words).toContain('set_onboarding_folder');
+      expect(words).toContain('there is no default');
+    }
+    const onboarding = onboardingPrompt(undefined);
+    expect(onboarding).toContain('there is no default plan');
+    expect(onboarding).toContain('field work included');
+    expect(onboarding).toContain('A new company has no job types');
   });
 
   it('draws the owner’s menu from the tabs chosen, in the window’s language', () => {
@@ -464,7 +488,17 @@ describe('the onboarding tools', () => {
     expect(tools.map((tool) => tool.name).filter((name) => name.includes('publish'))).toEqual([]);
   });
 
-  it('keep progress on this computer, with no secret in it', async () => {
+  it('keep progress only in the folder the person chose, with no secret in it', async () => {
+    // No default folder: every progress tool refuses until one is chosen.
+    const noFolder = await call('get_onboarding', { slug: 'nile-co' });
+    expect(noFolder.error).toBe(true);
+    expect(noFolder.text).toContain('set_onboarding_folder');
+    expect((await call('update_onboarding', { slug: 'nile-co', note: 'x' })).error).toBe(true);
+    expect((await call('open_onboarding_window', { slug: 'nile-co' })).error).toBe(true);
+    expect((await call('set_onboarding_folder', { folder: 'relative' })).error).toBe(true);
+    const chosen = await call('set_onboarding_folder', { folder: join(home, 'chosen') });
+    expect(chosen.error).toBe(false);
+    expect(chosen.text).toContain('No company has progress saved there yet');
     expect((await call('get_onboarding', { slug: 'nile-co' })).text).toContain('No onboarding');
     const refused = await call('update_onboarding', {
       slug: 'nile-co',
@@ -478,7 +512,7 @@ describe('the onboarding tools', () => {
       name: 'Nile Co',
     });
     expect(kept.error).toBe(false);
-    const file = readFileSync(join(home, 'tools', 'onboarding', 'nile-co.json'), 'utf8');
+    const file = readFileSync(join(home, 'chosen', 'nile-co.json'), 'utf8');
     expect(file).not.toContain(GRANT_TOKEN);
     expect(file).not.toContain('hunter22');
     expect((await call('get_onboarding', { slug: 'nile-co' })).text).toContain('company: done');

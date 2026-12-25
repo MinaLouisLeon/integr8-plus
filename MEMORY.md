@@ -790,6 +790,21 @@ the end of any piece of work that changes one of them, and date each section.
   drafts, and logs edits in the progress file (`edits`, stages untouched). Run here: the API's
   staff-route integration suites (9 files, 97 tests) on a throwaway Postgres 16, API and dev-mcp
   unit tests; not run: a real Claude Code session through `/edit-company`.
+- **No defaults in onboarding (2026-12-19, branch `fix/onboarding-no-defaults` from `dev`; no
+  migration, no API change), as the owner asked:** `/onboard-company` and `/edit-company` choose
+  nothing for a company (`NO_DEFAULTS_TEXT` in `apps/dev-mcp/src/onboarding/prompt.ts`, in both
+  prompts): no pre-selected choice, no tab or module called fixed (field work included; only the
+  dashboard, forms, branding and the e-invoicing switch cannot be hidden), and the settings the
+  database gives a new company (Africa/Cairo, EGP, Sunday–Thursday, 08:00–17:00, system theme)
+  are asked, never kept. The developer server's `create_company` requires the plan and sends
+  `jobTypes: []` and `tabs: []`. **No company starts with job types** any more, the staff app's
+  included (`onboardCompany` makes only those named in `jobTypes`); the demo seeder passes its own
+  five (`DEMO_JOB_TYPES`, used by `field-service.ts`). Integration suite not run for it here.
+  The onboarding progress has **no default folder** either: both prompts first ask where to save
+  it and call the new `set_onboarding_folder` (59 tools); the progress and window tools refuse
+  until then (before, `%APPDATA%\Integr8\dev-mcp\onboarding`).
+  `pnpm lan:empty` now deletes an earlier run's volumes (every company, the staff account, the
+  files) and starts with no company; `lan:up --no-demo` restarts keeping the data.
 - **The demo seeder goes through the API**, in-process with Fastify's `inject`, as the
   company's own people (plus a staff impersonation for staff-only setup). Direct inserts
   were rejected: they skip numbering, stock, ledger postings and audit, and produce data
