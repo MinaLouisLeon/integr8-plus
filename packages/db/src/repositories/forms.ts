@@ -1,4 +1,5 @@
 import {
+  type FormPeriod,
   type Role,
   roleSchema,
   type TenantId,
@@ -29,6 +30,8 @@ export interface Form {
   fillRoles: Role[];
   /** Whether a signature is mandatory before a job using this form can close. */
   signatureRequired: boolean;
+  /** How often each person fills it (0029, P49): `month` for one sheet a month, null each time. */
+  period: FormPeriod | null;
   clonedFromFormId: string | null;
   sourceTemplateKey: string | null;
 }
@@ -65,6 +68,7 @@ export interface CreateFormInput {
   createdBy: UserId | string;
   fillRoles?: readonly Role[];
   signatureRequired?: boolean;
+  period?: FormPeriod | null;
   clonedFromFormId?: string;
   sourceTemplateKey?: string;
 }
@@ -73,6 +77,8 @@ export interface UpdateFormInput {
   title?: string;
   fillRoles?: readonly Role[];
   signatureRequired?: boolean;
+  /** Refused by the database once the form has submissions, or while it is on a job type or job. */
+  period?: FormPeriod | null;
 }
 
 export interface CreateDraftInput {
@@ -144,6 +150,7 @@ export class FormsRepository extends TenantScopedRepository {
         ...(input.signatureRequired === undefined
           ? {}
           : { signature_required: input.signatureRequired }),
+        ...(input.period === undefined ? {} : { period: input.period }),
         cloned_from_form_id: input.clonedFromFormId ?? null,
         source_template_key: input.sourceTemplateKey ?? null,
       })
@@ -175,6 +182,7 @@ export class FormsRepository extends TenantScopedRepository {
       ...(input.signatureRequired === undefined
         ? {}
         : { signature_required: input.signatureRequired }),
+      ...(input.period === undefined ? {} : { period: input.period }),
     };
     if (Object.keys(changes).length === 0) {
       return this.findForm(formId);
@@ -499,6 +507,7 @@ function toForm(row: Selectable<FormsTable>): Form {
     archivedAt: row.archived_at,
     fillRoles: row.fill_roles.map((role) => roleSchema.parse(role)),
     signatureRequired: row.signature_required,
+    period: row.period,
     clonedFromFormId: row.cloned_from_form_id,
     sourceTemplateKey: row.source_template_key,
   };

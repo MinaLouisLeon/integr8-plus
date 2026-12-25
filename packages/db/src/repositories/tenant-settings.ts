@@ -67,6 +67,11 @@ export interface TenantSettings {
   playTrack: PlayTrack;
   /** The App Store's number for the company's app record, or null (0023). */
   appStoreId: string | null;
+  /**
+   * The amount paid per kilometre, in the company's currency, as decimal text
+   * (`2.5`); what forms read as `km_rate`. Null until it is set (0027).
+   */
+  kmRate: string | null;
 }
 
 export const DEFAULT_SETTINGS: Omit<TenantSettings, 'tenantId'> = {
@@ -101,6 +106,7 @@ export const DEFAULT_SETTINGS: Omit<TenantSettings, 'tenantId'> = {
   phoneDistribution: 'apk',
   playTrack: 'internal',
   appStoreId: null,
+  kmRate: null,
 };
 
 export class TenantSettingsRepository {
@@ -152,6 +158,7 @@ export class TenantSettingsRepository {
     phoneDistribution?: PhoneDistribution | undefined;
     playTrack?: PlayTrack | undefined;
     appStoreId?: string | null | undefined;
+    kmRate?: string | null | undefined;
   }): Promise<TenantSettings> {
     const values = {
       ...(input.logoMediaId === undefined ? {} : { logo_media_id: input.logoMediaId }),
@@ -198,6 +205,7 @@ export class TenantSettingsRepository {
         : { phone_distribution: input.phoneDistribution }),
       ...(input.playTrack === undefined ? {} : { play_track: input.playTrack }),
       ...(input.appStoreId === undefined ? {} : { app_store_id: input.appStoreId }),
+      ...(input.kmRate === undefined ? {} : { km_rate: input.kmRate }),
     };
 
     const row = await this.db
@@ -443,5 +451,11 @@ function toSettings(row: Selectable<TenantSettingsTable>): TenantSettings {
     phoneDistribution: row.phone_distribution,
     playTrack: row.play_track,
     appStoreId: row.app_store_id,
+    kmRate: row.km_rate === null ? null : plainDecimal(row.km_rate),
   };
+}
+
+/** `2.500` as `2.5`: Postgres pads a numeric to its scale. */
+function plainDecimal(text: string): string {
+  return text.includes('.') ? text.replace(/0+$/, '').replace(/\.$/, '') : text;
 }

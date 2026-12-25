@@ -598,7 +598,7 @@ export const saveLedgerSettingsRoute = defineRoute({
   operationId: 'saveLedgerSettings',
   summary: 'Change the ledger settings',
   description:
-    'With `expectedVersion` (409 `version_conflict`). The start date and fiscal year are fixed once a journal is posted (409 `settings_fixed`). Allowing self-approval is the owner’s (`ledger.unlock`). A posting account must be in use.',
+    'With `expectedVersion` (409 `version_conflict`). The start date and fiscal year are fixed once a journal is posted (409 `settings_fixed`). Allowing self-approval is the owner’s and the accountant’s (`ledger.unlock`). A posting account must be in use.',
   tags: LEDGER_TAGS,
   security: 'authenticated',
   permission: 'ledger.manage',
@@ -911,7 +911,7 @@ export const unlockPeriodRoute = defineRoute({
   operationId: 'unlockLedgerPeriod',
   summary: 'Unlock a month, saying why',
   description:
-    'The owner’s (`ledger.unlock`). The reason is kept with the month’s history and audited. A month of a closed fiscal year is unlocked after reopening the year (409 `year_closed`).',
+    'The owner’s and the accountant’s (`ledger.unlock`). The reason is kept with the month’s history and audited. A month of a closed fiscal year is unlocked after reopening the year (409 `year_closed`).',
   tags: LEDGER_TAGS,
   security: 'authenticated',
   permission: 'ledger.unlock',

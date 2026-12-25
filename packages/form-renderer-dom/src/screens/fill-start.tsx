@@ -2,6 +2,7 @@ import { formatDateTime, useTranslation } from '@integr8/i18n';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { buttonClass } from '../widgets/types.js';
 import { keys, useScreens } from './api.js';
+import { monthName } from './month.js';
 import { DashboardBackLink, Failure, Loading } from './parts.js';
 
 /**
@@ -63,6 +64,13 @@ export function FillStartScreen() {
               >
                 <div className="flex flex-col">
                   <span className="text-sm font-medium text-content">{draft.formTitle}</span>
+                  {draft.periodStart === null ? null : (
+                    <span className="text-xs text-content">
+                      {t('submissions.month.sheet', {
+                        month: monthName(draft.periodStart, locale),
+                      })}
+                    </span>
+                  )}
                   <span className="text-xs text-content-muted">
                     {t('submissions.start.lastSaved', {
                       when: formatDateTime(draft.updatedAt, { locale }),
@@ -100,7 +108,14 @@ export function FillStartScreen() {
               key={form.id}
               className="flex items-center justify-between gap-3 rounded-lg border border-border-subtle bg-surface px-4 py-3"
             >
-              <span className="text-sm font-medium text-content">{form.title}</span>
+              <span className="flex flex-col">
+                <span className="text-sm font-medium text-content">{form.title}</span>
+                {form.period === 'month' ? (
+                  <span className="text-xs text-content-muted">
+                    {t('submissions.start.monthly')}
+                  </span>
+                ) : null}
+              </span>
               <button
                 type="button"
                 className={buttonClass.primary}
@@ -108,7 +123,9 @@ export function FillStartScreen() {
                 aria-busy={start.isPending && start.variables === form.id}
                 onClick={() => start.mutate(form.id)}
               >
-                {t('submissions.start.start')}
+                {form.period === 'month'
+                  ? t('submissions.start.openMonth')
+                  : t('submissions.start.start')}
               </button>
             </li>
           ))}

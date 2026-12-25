@@ -929,8 +929,15 @@ function Control(
     case 'photo':
     case 'file':
     case 'gps':
+    case 'job':
+    case 'customer':
       return (
         <div className="flex flex-col gap-2">
+          {value !== undefined && isAnswered(field, value) && field.type !== 'gps' ? (
+            <span className="text-lg text-content">
+              {(value as { label?: string }).label ?? ''}
+            </span>
+          ) : null}
           <Muted>
             {value === undefined || isAnswered(field, value) === false
               ? t('forms.preview.onDevice')
@@ -941,7 +948,7 @@ function Control(
           ) : (
             <ActionButton
               label={t('forms.preview.simulate')}
-              onPress={() => answer(simulated(field))}
+              onPress={() => answer(simulated(field, t('forms.preview.sampleRecord')))}
             />
           )}
         </div>
@@ -949,8 +956,11 @@ function Control(
   }
 }
 
-/** Photos, files, signatures and locations come from the device; the preview makes one up. */
-function simulated(field: Field): unknown {
+/**
+ * Photos, files, signatures and locations come from the device, and a job or
+ * customer from the company's own list; the preview makes one up.
+ */
+function simulated(field: Field, sampleName: string): unknown {
   const media = { mediaId: crypto.randomUUID(), contentType: 'image/jpeg', byteSize: 120_000 };
   switch (field.type) {
     case 'signature':
@@ -964,6 +974,9 @@ function simulated(field: Field): unknown {
           contentType: field.acceptedTypes?.[0]?.replace('*', 'jpeg') ?? 'application/pdf',
         },
       ];
+    case 'job':
+    case 'customer':
+      return { id: crypto.randomUUID(), label: sampleName };
     default:
       return { latitude: '30.0444', longitude: '31.2357', accuracyMeters: '5' };
   }

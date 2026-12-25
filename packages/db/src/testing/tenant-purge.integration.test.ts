@@ -1,5 +1,7 @@
+import { randomUUID } from 'node:crypto';
 import type pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { getPlatformDataSource } from '../connection.js';
 import {
   connectAsOwner,
   connectAsPlatform,
@@ -165,6 +167,41 @@ describe('purging a company', () => {
 
     expect(await rowsPerTable(neighbour.id)).toEqual(neighbourBefore);
     expect(neighbourBefore.form_versions).toBe(1);
+  });
+
+  it('removes a company with a logo and an app icon, its file records first as the worker does', async () => {
+    // The worker empties the bucket and deletes the file records before
+    // purge_tenant(), with every trigger and key live. tenant_settings points at
+    // the logo and icon through (tenant_id, file) keys; before 0030 their
+    // ON DELETE SET NULL cleared tenant_id too and the purge failed.
+    const doomed = await createTenant('purge-branded');
+    await seed(doomed);
+    const [logo, icon] = [randomUUID(), randomUUID()];
+    for (const id of [logo, icon]) {
+      await owner.query(
+        `insert into files (id, tenant_id, bucket, storage_key, byte_size, content_type, category, uploaded_by)
+         values ($1, $2, 'test', $3, 10, 'image/png', 'image', $4)`,
+        [id, doomed.id, `k/${id}`, USER],
+      );
+    }
+    await owner.query(
+      `insert into tenant_settings (tenant_id, logo_media_id, app_icon_media_id) values ($1, $2, $3)
+       on conflict (tenant_id) do update
+         set logo_media_id = excluded.logo_media_id, app_icon_media_id = excluded.app_icon_media_id`,
+      [doomed.id, logo, icon],
+    );
+    await scheduleDeletion(doomed);
+
+    await getPlatformDataSource().storage.purgeRecords(doomed.id);
+    const cleared = await owner.query(
+      'select logo_media_id, app_icon_media_id from tenant_settings where tenant_id = $1',
+      [doomed.id],
+    );
+    expect(cleared.rows).toEqual([{ logo_media_id: null, app_icon_media_id: null }]);
+    await owner.query('select purge_tenant($1)', [doomed.id]);
+
+    const left = Object.entries(await rowsPerTable(doomed.id)).filter(([, n]) => n > 0);
+    expect(left).toEqual([]);
   });
 
   it('runs when the platform role calls it, which cannot suspend triggers itself', async () => {

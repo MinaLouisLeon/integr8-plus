@@ -1,3 +1,4 @@
+import { usePlanNameOf } from '~/features/platform/plan-list';
 import { ApiRequestError } from '@integr8/api-client';
 import { previousMonth, utcMonthOf } from '@integr8/core';
 import { formatCurrency, useTranslation } from '@integr8/i18n';
@@ -8,6 +9,11 @@ import { Badge, Panel } from '~/features/platform/components/platform-bits';
 import { EmptyState, ErrorState, LoadingState } from '~/components/ui';
 import { formatBytes, formatGbMonths, formatWhen } from '~/lib/platform-format';
 import { platformClient } from '~/features/platform/session';
+import {
+  FailingAccountsPanel,
+  StorageRatesPanel,
+  StorageStatementsPanel,
+} from './storage-statements';
 
 /**
  * Storage across the whole platform (P16).
@@ -19,6 +25,7 @@ import { platformClient } from '~/features/platform/session';
  */
 export function StorageRoute() {
   const { t, i18n } = useTranslation();
+  const nameOf = usePlanNameOf();
   const money = (value: number) => formatCurrency(value, 'USD', { locale: i18n.language });
   // The "Over allowance" list covers this month or the last one: the one being
   // invoiced is usually last month, once it is over.
@@ -62,6 +69,8 @@ export function StorageRoute() {
         <p className="text-sm text-content-muted">{t('platform.storage.subtitle')}</p>
       </header>
 
+      <FailingAccountsPanel items={data.failingAccounts} />
+
       <Panel title={t('platform.storage.title')}>
         <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-3">
           <Fact label={t('platform.storage.total')} value={formatBytes(data.totalBytes)} />
@@ -81,6 +90,10 @@ export function StorageRoute() {
           <Fact label={t('platform.storage.totalCost')} value={money(cost.total)} />
         </dl>
       </Panel>
+
+      <StorageStatementsPanel />
+
+      <StorageRatesPanel />
 
       <Panel
         title={t('platform.storage.overAllowance.title')}
@@ -142,7 +155,7 @@ export function StorageRoute() {
                       </Link>
                       <span className="ms-2 font-mono text-xs text-content-muted">{row.slug}</span>
                     </td>
-                    <td className="py-1">{t(`common.plan.${row.plan}`)}</td>
+                    <td className="py-1">{nameOf(row.plan)}</td>
                     <td className="py-1 text-end tabular-nums">
                       {row.overNowBytes > 0 ? (
                         <Badge tone="warning">{formatBytes(row.overNowBytes)}</Badge>

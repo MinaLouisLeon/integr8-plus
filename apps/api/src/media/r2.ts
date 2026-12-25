@@ -21,6 +21,7 @@ import {
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import {
   BUCKET_PATTERN,
+  type CompanyAccountKeys,
   contentDisposition,
   type DownloadRequest,
   type MediaStorage,
@@ -160,6 +161,48 @@ export class R2Storage implements MediaStorage {
         throw error;
       }
     }
+  }
+
+  forAccount(account: CompanyAccountKeys): MediaStorage {
+    const host =
+      account.jurisdiction === 'default'
+        ? `${account.accountId}.r2.cloudflarestorage.com`
+        : `${account.accountId}.${account.jurisdiction}.r2.cloudflarestorage.com`;
+    return new R2Storage({
+      accountId: account.accountId,
+      accessKeyId: account.accessKeyId,
+      secretAccessKey: account.secretAccessKey,
+      bucketPrefix: this.#options.bucketPrefix,
+      corsOrigins: this.#options.corsOrigins,
+      endpoint: `https://${host}`,
+    });
+  }
+
+  async corsRefusals(bucket: string, origins: readonly string[]): Promise<string[]> {
+    // A preflight against a signed upload link, as a browser sends it before
+    // the PUT. R2 answers with the origin only when the bucket's rules allow it.
+    const { url } = await this.open(bucket).createUpload({
+      key: 'integr8-check/cors',
+      contentType: 'text/plain',
+      byteSize: 1,
+      expiresInSeconds: 60,
+    });
+    const refused: string[] = [];
+    for (const origin of origins) {
+      const response = await fetch(url, {
+        method: 'OPTIONS',
+        headers: {
+          origin,
+          'access-control-request-method': 'PUT',
+          'access-control-request-headers': 'content-type',
+        },
+      }).catch(() => undefined);
+      const allowed = response?.headers.get('access-control-allow-origin');
+      if (response === undefined || !response.ok || (allowed !== origin && allowed !== '*')) {
+        refused.push(origin);
+      }
+    }
+    return refused;
   }
 
   /** @internal For the conformance suite, which starts uploads no client would leave behind. */

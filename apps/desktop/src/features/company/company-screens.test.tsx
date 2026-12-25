@@ -43,6 +43,11 @@ const SUBSCRIPTION = {
   readOnlyReason: null,
   entitlements: { seats: 50, storageBytes: 536_870_912_000, submissionsPerMonth: 20_000 },
   usage: { seatsUsed: 7, submissionsThisMonth: 120 },
+  storage: {
+    owner: 'integr8',
+    lastClosed: { month: '2026-11', gbMonths: 3, totalUsd: 4.9995 },
+    thisMonth: { month: '2026-12', gbMonths: 1.5, totalUsd: 2.25 },
+  },
 };
 
 describe('billing', () => {
@@ -51,6 +56,10 @@ describe('billing', () => {
     expect(html).toContain('Standard');
     expect(html).toMatch(/7\D+50/u);
     expect(html).not.toMatch(/checkout|card/iu);
+    // P48: the file storage line, at cost in dollars.
+    expect(html).toContain('Last statement (2026-11)');
+    expect(html).toContain('$5.00');
+    expect(html).toContain('$2.25');
     expect(html).not.toContain('<button');
   });
 
@@ -118,8 +127,35 @@ describe('website access', () => {
 });
 
 describe('getting started', () => {
+  const onboarding = {
+    steps: [
+      { key: 'job_type', done: true },
+      { key: 'form', done: false },
+      { key: 'member', done: false },
+      { key: 'customer', done: false },
+      { key: 'submission', done: false },
+    ],
+    complete: false,
+    demo: { loaded: false, customers: 0, sites: 0, workOrders: 0 },
+  };
+
+  it('does not link the owner to the set-up screens only staff see', () => {
+    const html = render(<GetStartedRoute />, [
+      [['onboarding'], onboarding],
+      [['me'], { userId: 'u-owner', role: 'owner', permissions: ['member.read', 'customer.read'] }],
+    ]);
+    expect(html).not.toContain('href="/settings/job-types"');
+    expect(html).not.toContain('href="/forms"');
+    expect(html).toContain('href="/settings/people"');
+    expect(html).toContain('href="/fill"');
+  });
+
   it('ticks what is done and links each step to the screen that does it', () => {
     const html = render(<GetStartedRoute />, [
+      [
+        ['me'],
+        { userId: 'u-staff', role: 'owner', permissions: ['form.manage', 'job_type.manage'] },
+      ],
       [
         ['onboarding'],
         {
@@ -161,7 +197,7 @@ describe('people', () => {
         },
       ],
       [
-        ['members'],
+        ['members', 'page'],
         {
           items: [
             {

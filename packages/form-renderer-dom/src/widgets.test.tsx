@@ -3,7 +3,15 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { type UserEvent, userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { FormFiller } from './form-filler.js';
-import { accessibilityViolations, formOf, memoryMedia, renderWithI18n } from './testing/render.js';
+import { RecordsProvider } from './records.js';
+import {
+  accessibilityViolations,
+  formOf,
+  MEMORY_RECORDS,
+  memoryMedia,
+  memoryRecords,
+  renderWithI18n,
+} from './testing/render.js';
 
 /**
  * P08's fourth exit criterion: every field type in the registry has a working,
@@ -137,6 +145,19 @@ const cases: Record<FieldType, { answer: Answering; expected: (value: unknown) =
     expected: (value) =>
       expect(value).toEqual([expect.objectContaining({ contentType: 'application/pdf' })]),
   },
+  job: {
+    answer: async (user, name) => {
+      await user.type(screen.getByRole('searchbox', { name }), 'chiller');
+      await user.click(await screen.findByRole('button', { name: /Chiller service/u }));
+    },
+    expected: (value) => expect(value).toEqual(MEMORY_RECORDS.job[0]),
+  },
+  customer: {
+    answer: async (user) => {
+      await user.click(await screen.findByRole('button', { name: 'Nile Towers' }));
+    },
+    expected: (value) => expect(value).toEqual(MEMORY_RECORDS.customer[0]),
+  },
   gps: {
     answer: async (user) => {
       await user.click(screen.getByRole('button', { name: 'Use my current location' }));
@@ -176,13 +197,15 @@ describe('every field type in the registry has a widget', () => {
       const user = userEvent.setup();
       const changes = vi.fn();
       const { container } = renderWithI18n(
-        <FormFiller
-          form={formOf([[fieldFor(type)]])}
-          locale="en"
-          media={memoryMedia()}
-          onAnswersChange={changes}
-          onSubmit={() => Promise.resolve({ ok: true as const })}
-        />,
+        <RecordsProvider adapter={memoryRecords()}>
+          <FormFiller
+            form={formOf([[fieldFor(type)]])}
+            locale="en"
+            media={memoryMedia()}
+            onAnswersChange={changes}
+            onSubmit={() => Promise.resolve({ ok: true as const })}
+          />
+        </RecordsProvider>,
       );
 
       expect(await accessibilityViolations(container)).toEqual([]);

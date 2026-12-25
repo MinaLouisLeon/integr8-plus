@@ -196,17 +196,37 @@ export async function upsertWorkOrder(sql: SqlConnection, detail: WorkOrderDetai
 export async function upsertForm(sql: SqlConnection, detail: FormDetail, at: string) {
   const { form, live } = detail;
   await sql.run(
-    `insert into forms (id, title, live_version_id, downloaded_at) values (?, ?, ?, ?)
+    `insert into forms (id, title, live_version_id, period, downloaded_at) values (?, ?, ?, ?, ?)
      on conflict (id) do update set
-       title = excluded.title, live_version_id = excluded.live_version_id, downloaded_at = excluded.downloaded_at`,
-    [form.id, form.title, live?.id ?? null, at],
+       title = excluded.title, live_version_id = excluded.live_version_id,
+       period = excluded.period, downloaded_at = excluded.downloaded_at`,
+    // A server from before monthly forms (P49) says nothing: filled each time.
+    [form.id, form.title, live?.id ?? null, (form as Partial<typeof form>).period ?? null, at],
   );
   if (live !== null) {
-    // A published version never changes, so one already here is left as it is.
+    // A published version never changes, so its definition already here is
+    // left as it is; the forms it opens next are filled in for a version
+    // downloaded before the phone kept them.
     await sql.run(
-      `insert into form_versions (id, form_id, version_number, definition, downloaded_at)
-       values (?, ?, ?, ?, ?) on conflict (id) do nothing`,
-      [live.id, form.id, live.versionNumber, JSON.stringify(live.definition), at],
+      `insert into form_versions (id, form_id, version_number, definition, next_form_ids, downloaded_at)
+       values (?, ?, ?, ?, ?, ?)
+       on conflict (id) do update set next_form_ids = excluded.next_form_ids`,
+      [
+        live.id,
+        form.id,
+        live.versionNumber,
+        JSON.stringify(live.definition),
+        JSON.stringify(nextFormIdsOf(live.actions)),
+        at,
+      ],
     );
   }
+}
+
+/** The forms a version's actions open next (P40), by id. Anything else in the actions is not the phone's. */
+export function nextFormIdsOf(actions: readonly unknown[] | undefined): string[] {
+  return (actions ?? []).flatMap((action) => {
+    const { kind, form } = action as { kind?: unknown; form?: unknown };
+    return kind === 'open_form' && typeof form === 'string' ? [form] : [];
+  });
 }

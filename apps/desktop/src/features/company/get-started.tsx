@@ -3,6 +3,7 @@ import { useTranslation } from '@integr8/i18n';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { Button, ErrorState, LoadingState } from '~/components/ui';
+import { useMe } from '~/features/forms/api';
 import { session } from '~/lib/session';
 
 /**
@@ -19,7 +20,6 @@ import { session } from '~/lib/session';
  * the benefit is a checklist nobody has to distrust.
  */
 
-// Integr8 builds a company's forms; the forms list shows what exists so far.
 const LINKS: Record<string, string> = {
   job_type: '/settings/job-types',
   form: '/forms',
@@ -28,9 +28,27 @@ const LINKS: Record<string, string> = {
   submission: '/fill',
 };
 
+/**
+ * Integr8 sets up a company's job types and builds its forms, from screens
+ * only staff acting as the company see. For the company's own people those
+ * steps are a tick and a hint, not a link to a screen they do not have.
+ */
+const STAFF_STEPS: Record<string, string> = {
+  job_type: 'job_type.manage',
+  form: 'form.manage',
+};
+
 export function GetStartedRoute() {
   const { t } = useTranslation();
   const queries = useQueryClient();
+  const me = useMe();
+  const linked = (key: string): boolean => {
+    const needs = STAFF_STEPS[key];
+    return (
+      needs === undefined ||
+      (me.data?.permissions as readonly string[] | undefined)?.includes(needs) === true
+    );
+  };
 
   const progress = useQuery({
     queryKey: ['onboarding'],
@@ -98,12 +116,18 @@ export function GetStartedRoute() {
               {step.done ? '✓' : ''}
             </span>
             <div className="flex flex-1 flex-col gap-1">
-              <Link
-                to={LINKS[step.key] ?? '/dashboard'}
-                className="text-base font-medium text-content hover:underline"
-              >
-                {t(`workspace.firstRun.steps.${step.key}`)}
-              </Link>
+              {linked(step.key) ? (
+                <Link
+                  to={LINKS[step.key] ?? '/dashboard'}
+                  className="text-base font-medium text-content hover:underline"
+                >
+                  {t(`workspace.firstRun.steps.${step.key}`)}
+                </Link>
+              ) : (
+                <span className="text-base font-medium text-content">
+                  {t(`workspace.firstRun.steps.${step.key}`)}
+                </span>
+              )}
               <p className="text-sm text-content-muted">
                 {t(`workspace.firstRun.steps.${step.key}Hint`)}
               </p>

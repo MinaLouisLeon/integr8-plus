@@ -15,6 +15,8 @@ export interface FormExample {
   title: LocalizedText;
   description: string;
   definition: FormDefinition | Record<string, unknown>;
+  /** What the form makes when submitted (see the guide's "actions"). */
+  actions?: readonly Record<string, unknown>[];
 }
 
 export interface TemplateExample {
@@ -38,6 +40,151 @@ const equals = (field: string, value: string) => ({
   left: answer(field),
   right: text(value),
 });
+
+const differs = (field: string, value: string) => ({ ...equals(field, value), operator: 'ne' });
+
+/**
+ * The daily expense form (the guide's "actions"): one entry per expense, each
+ * becoming a claim. Mileage is kilometres times the company's rate (`km_rate`,
+ * kept in Company settings); a receipt
+ * is required for everything but mileage.
+ */
+const DAILY_EXPENSES = {
+  schemaVersion: 2,
+  title: t('Daily expenses', 'المصروفات اليومية'),
+  pages: [
+    {
+      id: 'expenses',
+      title: t('Expenses', 'المصروفات'),
+      sections: [
+        {
+          id: 'lines',
+          title: t('What did you spend?', 'ما الذي صرفته؟'),
+          repeat: { minEntries: 1, maxEntries: 30, entryLabel: t('Expense', 'مصروف') },
+          fields: [
+            {
+              id: 'type',
+              type: 'dropdown',
+              label: t('Type', 'النوع'),
+              required: true,
+              options: [
+                { value: 'fuel', label: t('Fuel', 'وقود') },
+                { value: 'meals', label: t('Meals', 'وجبات') },
+                { value: 'parking', label: t('Parking and tolls', 'انتظار ورسوم طرق') },
+                { value: 'parts', label: t('Small parts', 'قطع غيار صغيرة') },
+                { value: 'mileage', label: t('Mileage', 'بدل انتقال') },
+              ],
+            },
+            { id: 'spent_on', type: 'date', label: t('Date', 'التاريخ'), required: true },
+            {
+              id: 'amount',
+              type: 'decimal',
+              label: t('Amount', 'المبلغ'),
+              unit: 'EGP',
+              decimalPlaces: 2,
+              min: '0.01',
+              visibleWhen: differs('type', 'mileage'),
+              requiredWhen: differs('type', 'mileage'),
+            },
+            {
+              id: 'km',
+              type: 'decimal',
+              label: t('Kilometres', 'الكيلومترات'),
+              unit: 'km',
+              decimalPlaces: 1,
+              min: '0.1',
+              visibleWhen: equals('type', 'mileage'),
+              requiredWhen: equals('type', 'mileage'),
+            },
+            {
+              id: 'mileage_amount',
+              type: 'decimal',
+              label: t('Mileage amount (2.50 per km)', 'مبلغ الانتقال (2.50 لكل كم)'),
+              unit: 'EGP',
+              decimalPlaces: 2,
+              visibleWhen: equals('type', 'mileage'),
+              calculation: {
+                kind: 'arithmetic',
+                operator: 'multiply',
+                left: answer('km'),
+                right: { kind: 'company_value', name: 'km_rate' },
+              },
+            },
+            {
+              id: 'receipt',
+              type: 'photo',
+              label: t('Receipt', 'الإيصال'),
+              visibleWhen: differs('type', 'mileage'),
+              requiredWhen: differs('type', 'mileage'),
+            },
+            { id: 'note', type: 'text', label: t('Note', 'ملاحظة') },
+          ],
+        },
+      ],
+    },
+  ],
+};
+
+/** A monthly form (P49): saved with `settings.period: 'month'`, one sheet per person per month. */
+const MONTHLY_EXPENSES = {
+  schemaVersion: 1,
+  title: t('Monthly expenses', 'المصروفات الشهرية'),
+  pages: [
+    {
+      id: 'month',
+      title: t('This month', 'هذا الشهر'),
+      sections: [
+        {
+          id: 'days',
+          title: t('A line for each expense', 'سطر لكل مصروف'),
+          repeat: { maxEntries: 100, entryLabel: t('Expense', 'مصروف') },
+          fields: [
+            { id: 'spent_on', type: 'date', label: t('Date', 'التاريخ'), required: true },
+            { id: 'what', type: 'text', label: t('What for', 'البند'), required: true },
+            {
+              id: 'amount',
+              type: 'decimal',
+              label: t('Amount', 'المبلغ'),
+              unit: 'EGP',
+              decimalPlaces: 2,
+              min: '0.01',
+              required: true,
+            },
+            { id: 'receipt', type: 'photo', label: t('Receipt', 'الإيصال') },
+          ],
+        },
+        {
+          id: 'totals',
+          title: t('Total', 'الإجمالي'),
+          fields: [
+            {
+              id: 'month_total',
+              type: 'decimal',
+              label: t('Total for the month', 'إجمالي الشهر'),
+              unit: 'EGP',
+              decimalPlaces: 2,
+              calculation: { kind: 'aggregate', operator: 'sum', section: 'days', field: 'amount' },
+            },
+          ],
+        },
+      ],
+    },
+  ],
+};
+
+const DAILY_EXPENSES_ACTIONS = [
+  {
+    id: 'lines',
+    kind: 'expense_lines',
+    section: 'lines',
+    type: { field: 'type' },
+    amount: { fields: ['amount', 'mileage_amount'] },
+    date: { field: 'spent_on' },
+    receipts: { field: 'receipt' },
+    note: { field: 'note' },
+    description: t('{{line.type}}: {{line.note}}', '{{line.type}}: {{line.note}}'),
+  },
+];
 
 /** The demo company's report (apps/api/src/demo/sections/forms.ts), with no photos or signatures. */
 const SERVICE_REPORT = {
@@ -584,6 +731,23 @@ export const EXAMPLES: readonly Example[] = [
     description:
       'Every 1.3.0 addition (schema version 2): page and section descriptions, Information blocks (warning, and a tip shown by a rule), time difference, date + months, average of readings, a repeating section with count/some.',
     definition: COOLING_INSPECTION,
+  },
+  {
+    key: 'daily_expenses',
+    kind: 'form',
+    title: DAILY_EXPENSES.title,
+    description:
+      'The daily expense form, with actions: a repeating section of expense lines (type, date, amount or km × rate, receipt required except for mileage, note) that become one expense claim each (an expense_lines action).',
+    definition: DAILY_EXPENSES,
+    actions: DAILY_EXPENSES_ACTIONS,
+  },
+  {
+    key: 'monthly_expenses',
+    kind: 'form',
+    title: MONTHLY_EXPENSES.title,
+    description:
+      'A monthly form: save it with settings.period "month". Each person has one sheet a month with a line per expense and the month’s total; no claims or approvals. It closes by itself at the month’s end.',
+    definition: MONTHLY_EXPENSES,
   },
   {
     key: 'ac_service_certificate',

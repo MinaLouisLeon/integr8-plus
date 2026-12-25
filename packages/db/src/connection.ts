@@ -52,6 +52,7 @@ import { MemberGrantsRepository } from './repositories/member-grants.js';
 import { HrEmployeesRepository } from './repositories/hr-employees.js';
 import { FormActionsRepository } from './repositories/form-actions.js';
 import { HrExpensesRepository } from './repositories/hr-expenses.js';
+import { ExpenseMonthsRepository } from './repositories/expense-months.js';
 import { HrPayrollRepository } from './repositories/hr-payroll.js';
 import { ManufacturingRepository } from './repositories/manufacturing.js';
 import { CustomerTimelineRepository } from './repositories/customer-timeline.js';
@@ -182,6 +183,8 @@ export interface TenantTransaction {
   readonly memberGrants: MemberGrantsRepository;
   readonly hrEmployees: HrEmployeesRepository;
   readonly hrExpenses: HrExpensesRepository;
+  /** Closed months of expense claims and their kept exports (0025). */
+  readonly expenseMonths: ExpenseMonthsRepository;
   /** What submitted forms' actions did: follow-up links and outcomes (P40). */
   readonly formActions: FormActionsRepository;
   readonly hrPayroll: HrPayrollRepository;
@@ -490,6 +493,7 @@ export function buildTenantTransaction(scope: TenantScope): InternalTenantTransa
     memberGrants: new MemberGrantsRepository(scope),
     hrEmployees: new HrEmployeesRepository(scope),
     hrExpenses: new HrExpensesRepository(scope),
+    expenseMonths: new ExpenseMonthsRepository(scope),
     formActions: new FormActionsRepository(scope),
     hrPayroll: new HrPayrollRepository(scope),
     manufacturing: new ManufacturingRepository(scope),

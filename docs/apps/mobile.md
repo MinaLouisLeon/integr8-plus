@@ -28,7 +28,8 @@ src/local/sync-device   files, fetch, network and battery for the engine
 | `customers/[id]`, `sites/[id]`, `sites/access`                   | Customer and site details; correcting access notes                                                                                                    |
 | `assets/*`                                                       | Scan a tag, register an asset, record its condition, link it to a job                                                                                 |
 | `parts/[id]`, `purchases/[id]`, `receive/*`, `van`               | Parts used on a job, buying on a job, receiving deliveries, the van's stock                                                                           |
-| `expenses/*`                                                     | Expense claims with receipts                                                                                                                          |
+| `expenses/*`                                                     | Expense claims with receipts; a waiting one (a daily expense line too) is changed online                                                              |
+| `monthly`                                                        | Monthly forms (P49): opens the person's sheet for this month, shown on the home screen when the company has one                                       |
 | `payslips`, `qualifications`, `documents`                        | The person's payslips, skills and certificates, shared documents                                                                                      |
 | `assistant/*`                                                    | The AI assistant, when on for this seat in the phone app                                                                                              |
 | `sync`, `conflicts/[id]`                                         | What is waiting, uploads, changes that need a decision                                                                                                |
@@ -52,6 +53,15 @@ person's own shifts, van stock, expense categories and qualifications).
   newer than the app is not opened. Every migration is tested against unsent
   work written at each earlier version (`UNSENT_WORK_AT`): unsent work is only
   ever added to or moved, never dropped.
+- **Next forms** (version 12, P40). `form_versions.next_form_ids` holds the forms
+  a version's actions open and `submissions.opened_from` the submission that
+  opened a follow-up draft (from the pull's `openedFrom`). A sent form that opens
+  next forms stays on screen and lists them (`nextFormsOf`) once a sync brings
+  the drafts the server made.
+- **Monthly forms** (version 13, P49). `forms.period`, the company's time zone
+  and its monthly forms come with the pull; a sheet started offline gets the same
+  fixed id the server would give it (`monthlySheetId`), so it merges with the
+  sheet started elsewhere, entry by entry.
 - **Encryption.** SQLCipher (needs a development or release build; Expo Go has
   plain SQLite). The key is 32 random bytes kept in SecureStore with
   `AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY`: never in a backup or on another phone.

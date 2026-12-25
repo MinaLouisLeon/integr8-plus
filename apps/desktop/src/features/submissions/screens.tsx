@@ -33,6 +33,7 @@ function FormScreens({ children }: { children: ReactNode }) {
         submission: (id) => `/submissions/${id}`,
         workOrder: (id) => `/work-orders/${id}`,
         document: (id) => `/documents/${id}`,
+        expenseClaim: (id) => `/hr/expenses/${id}`,
       },
       download: saveFile,
       // The Tauri window opens no tabs: a made PDF opens in the system browser.

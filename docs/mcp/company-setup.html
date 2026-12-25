@@ -44,14 +44,23 @@
 
     <main class="wrap">
       <section class="hero">
-        <div class="eyebrow">Developer MCP server · P46 setup phase · release 2.3.0</div>
+        <div class="eyebrow">
+          Developer MCP server · P46 setup phase · P47 onboarding · release 2.4.1
+        </div>
         <h1>Set up a company <em>with an AI tool</em>, from nothing to published</h1>
         <p class="lead">
           Every step to create a real company, give it its modules, roles, look, people, forms and
           document search on its website, build its own apps, and hand it to its owner. The AI tool
           (Claude Code, connected to the <code>integr8-dev</code> MCP server) does the work; you
-          give it the company's facts, check what it made, and press the two buttons only staff may
-          press: <b>Build apps</b> and <b>Publish</b>.
+          give it the company's facts, check what it made, and press the one button only staff may
+          press: <b>Publish</b>.
+        </p>
+        <p class="lead">
+          <b>Guided:</b> in Claude Code, run <code>/onboard-company</code> (or
+          <code>/onboard-company &lt;short name&gt;</code> to carry on). The AI walks you through
+          the same steps in eleven stages, asks before every change, keeps where you are on this
+          computer, and offers a window in your browser with the questions and a preview of the
+          company's app (<code>docs/contributing/developer-tools.md</code>, “Onboarding a company”).
         </p>
 
         <div class="flow" aria-label="The phases of a company">
@@ -59,7 +68,9 @@
           <div class="on">
             <b>2 · In setup</b>The AI may set it up fully. People are added but not invited.
           </div>
-          <div class="on"><b>3 · Apps built</b>You press Build apps in the staff app.</div>
+          <div class="on">
+            <b>3 · Apps built</b>The AI starts the build when you agree, or you press Build apps.
+          </div>
           <div class="off">
             <b>4 · Published</b>You press Publish. Invitations go out; the AI loses access.
           </div>
@@ -1212,12 +1223,13 @@ pnpm dev-mcp login --api https://api.integr8-media.com --production</pre>
           <section class="stage" id="s10">
             <div class="stage-head">
               <div>
-                <div class="stage-num">Stage 10 · staff app, not the AI</div>
+                <div class="stage-num">Stage 10 · the AI after you agree, or the staff app</div>
                 <h2>Build the company's own apps</h2>
                 <p class="why">
                   Each company gets its own desktop and phone app with its name and icon. Building
-                  uses signing keys and costs build minutes, so the AI's session is refused here:
-                  you press the button. Publishing (stage 11) needs the desktop app to exist.
+                  costs build minutes, so the AI asks you first; it may start the build only while
+                  the company is in setup (<code>start_app_build</code>, P47). Publishing (stage 11)
+                  needs the desktop app to exist.
                 </p>
               </div>
               <div class="stage-tools">
@@ -1246,13 +1258,15 @@ pnpm dev-mcp login --api https://api.integr8-media.com --production</pre>
                 <input type="checkbox" class="check" id="s10-2" aria-labelledby="t-s10-2" />
                 <div>
                   <div class="step-head">
-                    <span class="tag staff">Staff app</span
+                    <span class="tag ai">AI tool</span><span class="tag staff">Staff app</span
                     ><span class="title" id="t-s10-2">Build apps for this company</span>
                   </div>
                   <p>
-                    Company page → <b>Website and apps</b> → <b>Build apps for this company</b> →
-                    Save. With <code>APP_BUILDS=github</code> the build starts at once; otherwise
-                    run <i>Build company apps</i> on GitHub (Actions) for this slug.
+                    Say yes when the AI offers <code>start_app_build</code> (logo, icon and colours
+                    final first), or in the staff app: Company page → <b>Website and apps</b> →
+                    <b>Build apps for this company</b> → Save. With
+                    <code>APP_BUILDS=github</code> the build starts at once; otherwise run
+                    <i>Build company apps</i> on GitHub (Actions) for this slug.
                   </p>
                 </div>
               </li>
@@ -1266,9 +1280,10 @@ pnpm dev-mcp login --api https://api.integr8-media.com --production</pre>
                     >
                   </div>
                   <p>
-                    The build takes a while. When it is done, the company page's
-                    <b>Installers</b> panel lists the desktop installer and the phone APK. Install
-                    the desktop app once yourself and see the company's name and icon.
+                    The build takes a while. When it is done, the AI's
+                    <code>get_app_release</code>, or the company page's <b>Installers</b> panel,
+                    lists the desktop installer and the phone APK. Install the desktop app once
+                    yourself and see the company's name and icon.
                   </p>
                 </div>
               </li>
@@ -1346,12 +1361,17 @@ pnpm dev-mcp login --api https://api.integr8-media.com --production</pre>
                 <div>
                   <div class="step-head">
                     <span class="tag ai">AI tool</span
-                    ><span class="title" id="t-s11-4">Confirm the AI can no longer reach it</span>
+                    ><span class="title" id="t-s11-4">Confirm the AI reaches only its setup</span>
                   </div>
                   <div class="prompt">
-                    List the companies you can reach. Is nile-delta still there?
+                    List the companies you can reach. What kind is nile-delta now? Then try to read
+                    its people.
                   </div>
-                  <p>It must be gone; any call into it answers 403 <code>session_scope</code>.</p>
+                  <p>
+                    It must say LIVE, and reading its people (<code>GET /v1/members</code>) answers
+                    403 <code>session_scope</code>. From now on it is changed with
+                    <code>/edit-company</code>, for its setup only.
+                  </p>
                 </div>
               </li>
             </ol>
@@ -1437,6 +1457,13 @@ pnpm dev-mcp login --api https://api.integr8-media.com --production</pre>
                   </div>
                   <ul>
                     <li>
+                      <b><code>/edit-company</code></b> in Claude Code: the AI lists the companies,
+                      opens the window in edit mode and changes the live company's setup one area at
+                      a time (settings and look, modules and tabs, roles, job types, forms as
+                      drafts, PDF templates, claim categories, website address and switches), saying
+                      <b>LIVE:</b> before every change. Never its people, website keys or business.
+                    </li>
+                    <li>
                       <b>Reopen setup</b> (company page → Setup, a reason, 1 to 24 hours): the AI
                       may again change its settings and look, modules and tabs, roles, job types,
                       qualification types, deadline rules, forms and PDF templates, and nothing
@@ -1462,7 +1489,7 @@ pnpm dev-mcp login --api https://api.integr8-media.com --production</pre>
                   <tr>
                     <th></th>
                     <th>In setup</th>
-                    <th>Published</th>
+                    <th>Published (live)</th>
                     <th>Reopened</th>
                     <th>Test company</th>
                   </tr>
@@ -1471,14 +1498,14 @@ pnpm dev-mcp login --api https://api.integr8-media.com --production</pre>
                   <tr>
                     <td>Settings, look, modules, tabs</td>
                     <td>yes</td>
-                    <td>no</td>
+                    <td>yes</td>
                     <td>yes</td>
                     <td>yes</td>
                   </tr>
                   <tr>
                     <td>Roles, job types, forms, PDF templates</td>
                     <td>yes</td>
-                    <td>no</td>
+                    <td>yes, forms as drafts</td>
                     <td>yes</td>
                     <td>yes</td>
                   </tr>
@@ -1492,8 +1519,8 @@ pnpm dev-mcp login --api https://api.integr8-media.com --production</pre>
                   <tr>
                     <td>Website key and access</td>
                     <td>yes</td>
-                    <td>no</td>
-                    <td>no</td>
+                    <td>access yes, key no</td>
+                    <td>access yes, key no</td>
                     <td>yes</td>
                   </tr>
                   <tr>
@@ -1504,7 +1531,14 @@ pnpm dev-mcp login --api https://api.integr8-media.com --production</pre>
                     <td>yes</td>
                   </tr>
                   <tr>
-                    <td>Build apps, publish, reopen</td>
+                    <td>Switch its apps on, start a build, read its installers (P47)</td>
+                    <td>yes, after you agree</td>
+                    <td>never</td>
+                    <td>never</td>
+                    <td>never (no apps)</td>
+                  </tr>
+                  <tr>
+                    <td>Publish, reopen</td>
                     <td>never</td>
                     <td>never</td>
                     <td>never</td>
@@ -1524,7 +1558,7 @@ pnpm dev-mcp login --api https://api.integr8-media.com --production</pre>
 
     <footer>
       <div class="wrap">
-        Integr8 Plus 2.3.0 · <code>docs/mcp/company-setup.html</code> · Ticks are kept in this
+        Integr8 Plus 2.4.1 · <code>docs/mcp/company-setup.html</code> · Ticks are kept in this
         browser only, per company name. The server setup itself is
         <code>docs/deployment/setup-checklist.html</code>; the tools are described in
         <code>docs/contributing/developer-tools.md</code>.

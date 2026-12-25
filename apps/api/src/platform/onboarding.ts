@@ -17,9 +17,9 @@ import { provisionTenantStorage } from '../media/tenant-storage.js';
  * - **the company row**, with its plan and seat count;
  * - **roles** — nothing to do. Roles are a fixed set in `@integr8/core`, not
  *   rows, so there is no per-company seeding to get wrong;
- * - **job types**, because a company with none cannot raise a job, and an empty
- *   list is the first thing that makes a new customer think the product is
- *   broken;
+ * - **job types** only when the caller names them. A company starts with none
+ *   (2026-12-19, the owner's choice): its job types are asked while it is set
+ *   up, never guessed for it. The demo seeder passes its own;
  * - **the owner's invitation**, which is the only way in: we never create a
  *   password for somebody else;
  * - **the R2 bucket**, so their first upload does not fail.
@@ -62,7 +62,7 @@ export interface OnboardCompanyInput {
    * has already made the account.
    */
   ownerAccess: { kind: 'invitation' } | { kind: 'direct'; userId: string; displayName: string };
-  /** Overrides {@link DEFAULT_JOB_TYPES}; an empty array seeds none. */
+  /** The job types to make with the company; none when absent. */
   jobTypes?: readonly { name: string; code: string }[];
   /**
    * The super admin who onboarded them, or null when nobody did (the demo
@@ -85,21 +85,6 @@ export interface OnboardedCompany {
   storage: { bucket: string | null; created: boolean; error: string | null };
 }
 
-/**
- * The job types a new company starts with.
- *
- * Generic on purpose: these are a starting point a dispatcher renames on day
- * one, not an opinion about anybody's business. The point is that the list is
- * not empty.
- */
-export const DEFAULT_JOB_TYPES: readonly { name: string; code: string }[] = [
-  { name: 'Installation', code: 'INSTALL' },
-  { name: 'Planned maintenance', code: 'PPM' },
-  { name: 'Repair', code: 'REPAIR' },
-  { name: 'Inspection', code: 'INSPECT' },
-  { name: 'Callout', code: 'CALLOUT' },
-];
-
 const OWNER_ROLE: Role = 'owner';
 
 export async function onboardCompany(input: OnboardCompanyInput): Promise<OnboardedCompany> {
@@ -118,7 +103,7 @@ export async function onboardCompany(input: OnboardCompanyInput): Promise<Onboar
   const tenantId = toTenantId(tenant.id);
   const secret = mintInvitationToken(tenantId);
   const expiresAt = new Date(Date.now() + input.invitationTtlSeconds * 1000);
-  const seeds = input.jobTypes ?? DEFAULT_JOB_TYPES;
+  const seeds = input.jobTypes ?? [];
 
   /**
    * Who the first rows are attributed to.

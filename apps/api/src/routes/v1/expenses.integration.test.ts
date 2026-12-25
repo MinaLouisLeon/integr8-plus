@@ -150,7 +150,13 @@ describe('claims', () => {
     const claim = await submit(viewer, '45');
     expect(claim).toMatchObject({ status: 'submitted', amount: '45', currency: 'EGP' });
     expect(claim.reference).toMatch(/^EX-\d{6}$/u);
-    expect(claim.can).toEqual({ attach: true, withdraw: true, decide: false, pay: false });
+    expect(claim.can).toEqual({
+      attach: true,
+      withdraw: true,
+      revise: true,
+      decide: false,
+      pay: false,
+    });
     // A viewer fills no forms, and still uploads a receipt for a claim.
     const fileId = await upload(viewer);
     const attached = await call(viewer, 'POST', '/v1/attachments', {

@@ -1,6 +1,6 @@
 import { getPlatformDataSource, withTenant } from '@integr8/db';
 import type { MediaStorage } from './storage.js';
-import { provisionTenantStorage } from './tenant-storage.js';
+import { getStorage, provisionTenantStorage } from './tenant-storage.js';
 
 /**
  * The media housekeeping the worker runs on a timer.
@@ -81,7 +81,12 @@ export async function runMediaMaintenance(options: {
     if (!wanted(tenantId) || location.provider !== media.provider) {
       continue;
     }
-    const store = media.open(location.bucket);
+    // Through getStorage, so a bucket in the company's own account, or one
+    // its files are moving out of, is reached with the right key (P48).
+    const store = await getStorage(media, tenantId).catch(() => undefined);
+    if (store === undefined) {
+      continue;
+    }
 
     await attempt(tenantId, 'sweep', async () => {
       const expired = await withTenant(tenantId, (tx) => tx.files.listExpiredIntents(now));

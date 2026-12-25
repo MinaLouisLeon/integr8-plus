@@ -56,6 +56,9 @@ const claim = (overrides: Partial<ExpenseClaimDetail> = {}): ExpenseClaimDetail 
   claimant: { id: CLAIMANT, name: 'Karim Adel' },
   category: { id: FUEL, name: 'Fuel' },
   workOrder: null,
+  customer: null,
+  formEntryId: null,
+  replacesClaimId: null,
   spentOn: '2026-10-10',
   amount: '350.75',
   currency: 'EGP',
@@ -76,7 +79,8 @@ const claim = (overrides: Partial<ExpenseClaimDetail> = {}): ExpenseClaimDetail 
   submission: null,
   version: 1,
   receipts: [],
-  can: { attach: true, withdraw: false, decide: true, pay: false },
+  replacedBy: null,
+  can: { attach: true, withdraw: false, revise: false, decide: true, pay: false },
   ...overrides,
 });
 
@@ -435,7 +439,7 @@ describe('one claim', { timeout: 30_000 }, () => {
           decidedBy: { id: USER, name: 'Hala' },
           decidedAt: '2026-10-11T10:00:00.000Z',
           version: 2,
-          can: { attach: true, withdraw: false, decide: false, pay: false },
+          can: { attach: true, withdraw: false, revise: false, decide: false, pay: false },
         }),
       }),
     });
@@ -496,7 +500,7 @@ describe('one claim', { timeout: 30_000 }, () => {
           decidedBy: { id: USER, name: 'Hala' },
           decidedAt: '2026-10-11T10:00:00.000Z',
           version: 2,
-          can: { attach: true, withdraw: false, decide: false, pay: false },
+          can: { attach: true, withdraw: false, revise: false, decide: false, pay: false },
         }),
       }),
     });
@@ -527,7 +531,7 @@ describe('one claim', { timeout: 30_000 }, () => {
       decidedBy: { id: USER, name: 'Hala' },
       decidedAt: '2026-10-11T10:00:00.000Z',
       version: 2,
-      can: { attach: true, withdraw: false, decide: false, pay: true },
+      can: { attach: true, withdraw: false, revise: false, decide: false, pay: true },
     });
     const { client, calls } = fakeApi({
       'GET /v1/me': me(APPROVER),
@@ -541,7 +545,7 @@ describe('one claim', { timeout: 30_000 }, () => {
           paidAt: '2026-10-12T10:00:00.000Z',
           paymentReference: 'Petty cash 17',
           version: 3,
-          can: { attach: true, withdraw: false, decide: false, pay: false },
+          can: { attach: true, withdraw: false, revise: false, decide: false, pay: false },
         },
       }),
     });
@@ -570,7 +574,7 @@ describe('one claim', { timeout: 30_000 }, () => {
       'GET /v1/expenses/:id': () => ({
         body: claim({
           claimant: { id: USER, name: 'Hala' },
-          can: { attach: true, withdraw: true, decide: false, pay: false },
+          can: { attach: true, withdraw: true, revise: true, decide: false, pay: false },
         }),
       }),
       'POST /v1/expenses/:id/withdraw': () =>

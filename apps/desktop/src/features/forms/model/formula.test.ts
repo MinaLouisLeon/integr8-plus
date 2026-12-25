@@ -91,6 +91,10 @@ describe('the formula editor’s language', () => {
       expression: { kind: 'difference', unit: 'minutes', to: { kind: 'now' } },
     });
     expect(parse('days(today(), [Serviced on])')).toMatchObject({ type: 'number' });
+    expect(parse('[Hours] * km_rate')).toMatchObject({
+      type: 'number',
+      expression: { right: { kind: 'company_value', name: 'km_rate' } },
+    });
     expect(parse('add_months([Serviced on], 12)', 'date')).toMatchObject({
       type: 'date',
       expression: { kind: 'shift_date', operator: 'add', unit: 'months' },

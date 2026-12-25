@@ -5,7 +5,7 @@ replaces the phase files written before 2.0.0 (P01–P41, in git history before
 the 2.0.0 docs commit). What is built is described in [`docs/`](../docs/README.md);
 this file holds only what is **not finished**: work in progress, the owner's
 open decisions and steps, and the phases not started. Phase numbers carry on
-from the old plan; P46 is the last used, so the next new phase is **P47**.
+from the old plan; P49 is the last used, so the next new phase is **P50**.
 
 ## What 2.0.0 is
 
@@ -18,6 +18,16 @@ servers (`transfer`). All data before 2.0.0 was test data, so a 1.x database is
 created again rather than upgraded.
 
 ## In progress
+
+### P49 Monthly forms: one per person per month
+
+[P49](./2.5.0/P49-monthly-forms.md): **built** 2026-12-16 on branch
+`feat/p49-monthly-forms` with the owner's answers to D1–D8 (the phone included,
+offline too). Left: the owner clicks through a monthly form in the desktop app and
+on a phone, across a month's end. A form setting, "filled once per person per month": each
+person has one sheet a month that they add to from the phone or the desktop, the
+office reads it while the month runs, and it closes at the month's end through the
+submit path, so form actions run once and `open_form` can point at it. Migration 0029. First use: a daily expense sheet for companies without HR or accounting.
 
 ### P42 Desktop only
 
@@ -46,6 +56,26 @@ as an installable program (`integr8-dev-mcp`, unsigned). Left:
 - [ ] The owner, on Windows: download from the staff app, install, connect Claude
       Code, sign in, and run the website workflow from the website's repository.
 
+### P47 The onboarding tool
+
+[P47](./2.4.0/P47-onboarding-tool.md): **approved** 2026-12-15 (D1–D5 as
+recommended), **built** the same day; waiting for a real run with Claude Code against a
+running API. One command in Claude Code, `/onboard-company`, walks through
+onboarding a company stage by stage with the developer MCP server, asking before
+each step; a window in the browser shows the stages, takes the answers and
+previews the company. It ends with the hand-over (apps, then Publish in the staff
+app, which the tool never does).
+
+### P48 Each company pays for its own storage
+
+[P48](./2.4.0/P48-company-storage-costs.md): **approved and built** 2026-12-15 (D1–D6
+as recommended; migration 0028; branch `claude/busy-pascal-zwjt7k`). Not yet tried on
+real R2. By default a company's files stay in Integr8's Cloudflare
+account (its own bucket, as today) and Integr8 charges each company what its bucket
+costs, from a monthly statement. On request, staff switch one company to its own
+Cloudflare account: its key sealed on the server, files copied across in the
+background, checked every night, and switched back the same way.
+
 ### P46 Setup phase
 
 [P46](./2.1.0/P46-setup-phase.md): approved and built 2026-12-10 (migration 0024, branch `feat/setup-phase`). The developer MCP
@@ -69,7 +99,10 @@ without reaching it. Left:
 - [ ] Run its integration suite against a disposable Postgres.
 - [ ] Make a twin in the staff app, build in it with the developer MCP server,
       copy a form back.
-- [ ] The owner's decisions D1–D5 (taken by default, in the phase file).
+- [x] The owner's decisions D1–D5 (answered 2026-12-14, in the phase file), built
+      the same day: **Copy the chart of accounts too** at copy time (D1), a
+      made-up person per company role (D2), and **Send the setup back** on the
+      twin's page (D5, adds and updates, forms as drafts).
 
 ### P45 Company installers and phone apps in the company's own stores
 
@@ -89,8 +122,8 @@ How it works: [platform](../docs/platform/README.md#a-companys-apps-p45),
       with the reviewer account (setup guide Stage 8). Not run here: a real
       submission, the workflow itself, a real phone build.
 - [ ] Look at the two new panels in the real staff app.
-- [ ] The reviewer's address is `store-reviewer+<slug>@integr8-media.com`: decide
-      whether Integr8 wants a mailbox or alias for it (nothing needs its mail).
+- [x] The reviewer's address is `store-reviewer+<slug>@integr8-media.com`: no
+      mailbox is needed (owner, 2026-12-14).
 
 ### P40 Form actions
 
@@ -99,33 +132,40 @@ expense claims from its answers and opens a follow-up form; the accountant
 corrects amounts. How it works: [form actions](../docs/form-engine/README.md#form-actions).
 
 **Built (server):** actions on form versions, checks, running them on submit from
-both submit paths, results and **Make it now**, follow-ups as linked drafts that
-can block completing a job, `approvedAmount` with a note on every claim, the
+both submit paths, results and **Make it now**, follow-ups as linked drafts listed on
+the job (a reminder, never a block), `approvedAmount` with a note on every claim, the
 claim's submission for deciders.
 
 **Not built:**
 
-- [ ] The builder's Actions tab, and the screens that show a submission's
-      actions and next forms (desktop).
-- [ ] The phone's next-form button, and its "Update the app" gate (left out until
-      a phone release reads follow-ups).
-- [ ] Forms for AI: the format guide, checks and examples for actions.
-- [ ] Actions in `.integr8form` files (export and import, with category
-      matching).
-- [ ] The demo seeder's trip form.
+- [x] The builder's Actions tab for a single expense claim and for a follow-up
+      form (2026-12-14; expense lines earlier the same day). Conditions (`when`)
+      are still written with the AI tools and kept by the tab.
+- [x] The screens that show a submission's actions and next forms (desktop,
+      2026-12-15, branch `claude/submission-actions`): **What this form did** on
+      a sent submission's page, with **Make it now**.
+- [x] The phone's next forms (2026-12-14): a sent form that opens next forms
+      stays open and lists them once a sync brings them. No "Update the app" gate
+      is needed: an older phone still sees the next form on the job's list.
+- [x] Forms for AI: the format guide, checks and examples for actions
+      (2026-12-14, commit d7b9f75).
+- [x] Actions in `.integr8form` files, export and import (2026-12-14), and the
+      category choice when a form names one the company lacks (decision 4,
+      built 2026-12-14 in the builder's Changes tab and publish dialog).
+- [ ] The demo seeder's trip form (left for later: no demo company for now, the owner's
+      choice of 2026-12-14).
 - [ ] The test-company evidence run with the developer MCP server.
 
-**The owner's decisions.** The server follows the recommended answer to each;
-each is small to change.
+**The owner's decisions (answered 2026-12-14).**
 
-| #   | Question                                                                  | Built as (recommended)                                               |
-| --- | ------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| 1   | Do claims made by a form wait for approval?                               | Always wait; the accountant corrects the amount at approval          |
-| 2   | Where does the rate per kilometre live?                                   | In the form's calculation (a rate change is a new version)           |
-| 3   | Must a required follow-up form be submitted before the job can complete?  | Yes, through the job's required forms                                |
-| 4   | How is a claim category matched when a form file goes to another company? | By name, asking "create it or choose another" (import not built yet) |
-| 5   | Does the approved-amount correction apply to every claim?                 | Yes, every claim                                                     |
-| 6   | Should a submission be refused when a claim cannot be made?               | No: the office is told and can make it with one button               |
+| #   | Question                                                                  | Owner's answer                                                   | To build                                                               |
+| --- | ------------------------------------------------------------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| 1   | Do claims made by a form wait for approval?                               | Always wait; the accountant corrects the amount at approval      | Nothing (built so)                                                     |
+| 2   | Where does the rate per kilometre live?                                   | **In the company's settings**, one rate every form uses          | Built 2026-12-14: Company settings' rate, read as `km_rate` (0027)     |
+| 3   | Must a required follow-up form be submitted before the job can complete?  | **No, a reminder only**                                          | Built 2026-12-14: it joins the job's forms as optional, listed to fill |
+| 4   | How is a claim category matched when a form file goes to another company? | By name; when missing, staff choose to create it or pick another | Built 2026-12-14: Create or Use this one, in Changes and publishing    |
+| 5   | Does the approved-amount correction apply to every claim?                 | Yes, every claim                                                 | Nothing (built so)                                                     |
+| 6   | Should a submission be refused when a claim cannot be made?               | No: the office is told and can make it with one button           | Nothing (built so)                                                     |
 
 ### Tooling runs still to do
 
@@ -185,7 +225,8 @@ Still open from earlier releases:
       ([docs/legal/](../docs/legal/README.md)).
 - [ ] An accountant signs off the payroll figures and year rule, the invoice
       rounding rule, and the e-invoicing set-up.
-- [ ] Review the accountant role's permissions (`permissions.table.md`).
+- [x] Review the accountant role's permissions (`permissions.table.md`): keep
+      them, and **add `ledger.unlock`** (owner, 2026-12-14; built the same day).
 - [ ] Code signing, only if certificates are bought (Windows: a token or cloud
       signing; Azure may not accept Egypt).
 - [ ] Reserve the company slug `staff`; check each company's Seats field.

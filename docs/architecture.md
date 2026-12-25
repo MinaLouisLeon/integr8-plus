@@ -29,7 +29,7 @@ and calls repositories. See [database/](./database/README.md).
 
 ## The monorepo
 
-pnpm 10 workspaces and Turborepo. Node `>=22.22.1 <23` (22.23.4 in `.nvmrc`),
+pnpm 10 workspaces and Turborepo. Node `>=22.22.1 <23` (22.24.0 in `.nvmrc`),
 TypeScript 6.0.3 (pinned: TypeScript 7 switches off type-aware linting), Vitest,
 ESLint flat config, Prettier. Every dependency is pinned to an exact version
 (`pnpm pins:check`).

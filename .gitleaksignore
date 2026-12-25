@@ -32,3 +32,15 @@ a863fca053eafb2ebdcfcfd7816fcb5302e90d8b:packages/operations-dom/src/schedule/sc
 # commit builds them at runtime instead; these cover the commit already pushed.
 feb67841c7610c57ee0141d8a9609f09d7c1e77b:apps/dev-mcp/src/website.test.ts:jwt:29
 feb67841c7610c57ee0141d8a9609f09d7c1e77b:apps/dev-mcp/src/website.test.ts:jwt:30
+
+# apps/dev-mcp/src/onboarding/onboarding.test.ts (P47) as first committed held
+# the same two made-up JWT-shaped stand-ins (`STAFF_TOKEN`, `GRANT_TOKEN`) the
+# redaction checks prove hidden; they sign nothing and reach no server. The
+# next commit builds them at runtime; these cover the commit already pushed.
+819f7571039b9b7569574c8a216751d1cd99d021:apps/dev-mcp/src/onboarding/onboarding.test.ts:jwt:38
+819f7571039b9b7569574c8a216751d1cd99d021:apps/dev-mcp/src/onboarding/onboarding.test.ts:jwt:39
+
+# scripts/lan/lan.test.mjs as first committed spelled out RFC 6238's published
+# test key ("12345678901234567890" in base32) to check `pnpm lan:code`. A public
+# test vector, not a credential; the next commit works it out at run time.
+d59be5b5c9fd25967846e120fc4a2e833d534b33:scripts/lan/lan.test.mjs:generic-api-key:7

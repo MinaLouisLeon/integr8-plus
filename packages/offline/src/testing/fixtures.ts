@@ -265,6 +265,7 @@ export function formDetail(overrides: { live?: boolean } = {}): FormDetail {
       title: 'Gas safety check',
       fillRoles: ['engineer'],
       signatureRequired: false,
+      period: null,
       requiredByJobTypeIds: [],
       clonedFromFormId: null,
       sourceTemplateKey: null,

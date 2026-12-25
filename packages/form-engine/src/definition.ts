@@ -195,6 +195,8 @@ export function requiredSchemaVersion(definition: unknown): 1 | 2 {
         }
         if (
           item.type === 'information' ||
+          item.type === 'job' ||
+          item.type === 'customer' ||
           (item.type === 'date' && item.calculation !== undefined) ||
           hasVersion2Node(item)
         ) {

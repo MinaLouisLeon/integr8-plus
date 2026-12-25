@@ -24,33 +24,26 @@ import { Badge, Panel } from '~/features/platform/components/platform-bits';
 import { Button, ErrorState, Field, LoadingState } from '~/components/ui';
 import { messageForError } from '~/lib/errors';
 import { formatBytes } from '~/lib/platform-format';
-import { planLabel } from '~/lib/plans';
+import { planName, type PlanName } from '~/lib/plans';
+import { plansQueryKey, usePlanList, usePlanNameOf } from '~/features/platform/plan-list';
 import { platformClient } from '~/features/platform/session';
 
-type Plan = 'trial' | 'starter' | 'standard' | 'enterprise';
-
 /**
- * What each plan allows (P16).
+ * Every plan: what it allows and costs, and what it allows of the assistant
+ * (P16, P17; staff-made plans 0026).
  *
  * Editable here rather than in a deploy, because a limit that needs an engineer
  * to change it is a limit somebody works around by not setting one. Changing a
  * number takes effect for every company on that plan within the minute the
- * API's cache allows.
- *
- * Plan definitions in full — seats, forms, submissions, modules — are P17. This
- * is the storage half, which is the half that costs money the moment it is
- * wrong.
+ * API's cache allows. Staff add plans and rename them; a plan is deleted only
+ * while no company has ever been on it, so history never names a plan that is
+ * gone.
  */
 export function PlansRoute() {
   const { t } = useTranslation();
+  const [adding, setAdding] = useState(false);
 
-  const plans = useQuery({
-    queryKey: ['platform', 'plans'],
-    queryFn: async () => {
-      const { data } = await platformClient().GET('/v1/platform/plans');
-      return data?.items ?? [];
-    },
-  });
+  const plans = usePlanList();
 
   // What each plan allows of the assistant (ADR-0001 D1): its own request,
   // because it is its own table and its own version number.
@@ -88,10 +81,15 @@ export function PlansRoute() {
 
   return (
     <main className="flex flex-col gap-6">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold text-content">{t('platform.plans.title')}</h1>
-        <p className="text-sm text-content-muted">{t('platform.plans.subtitle')}</p>
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-2xl font-semibold text-content">{t('platform.plans.title')}</h1>
+          <p className="text-sm text-content-muted">{t('platform.plans.subtitle')}</p>
+        </div>
+        {adding ? null : <Button onClick={() => setAdding(true)}>{t('platform.plans.add')}</Button>}
       </header>
+
+      {adding ? <NewPlanPanel onDone={() => setAdding(false)} /> : null}
 
       <div
         className={`flex flex-col gap-1 rounded-md px-3 py-2 text-sm ${
@@ -124,7 +122,12 @@ export function PlansRoute() {
 }
 
 interface Allowance {
-  plan: Plan;
+  plan: string;
+  name: PlanName;
+  builtIn: boolean;
+  firstUsedAt: string | null;
+  companies: number;
+  deletable: boolean;
   storageBytes: number | null;
   retentionDays: number | null;
   overage: 'block' | 'allow';
@@ -134,6 +137,62 @@ interface Allowance {
   submissionsPerMonth: number | null;
   priceCents: number | null;
   currency: string | null;
+  /** Percent on top of Cloudflare's cost in storage statements (P48). */
+  storageMarginPct: number;
+}
+
+/** What the form sends, for adding a plan and for changing one. */
+interface PlanBody {
+  name: { en: string; ar: string | null };
+  storageBytes: number | null;
+  retentionDays: number | null;
+  overage: 'block' | 'allow';
+  warnAtPercent: number;
+  seats: number | null;
+  submissionsPerMonth: number | null;
+  priceCents: number | null;
+  currency: string | null;
+  storageMarginPct: number;
+}
+
+const NEW_PLAN: Omit<Allowance, 'plan' | 'builtIn' | 'firstUsedAt' | 'companies' | 'deletable'> = {
+  name: { en: '', ar: null },
+  storageBytes: null,
+  retentionDays: null,
+  overage: 'block',
+  warnAtPercent: 80,
+  seats: null,
+  submissionsPerMonth: null,
+  priceCents: null,
+  currency: null,
+  storageMarginPct: 0,
+};
+
+function NewPlanPanel({ onDone }: { onDone: () => void }) {
+  const { t } = useTranslation();
+  const queries = useQueryClient();
+  const create = useMutation({
+    mutationFn: async (body: PlanBody) => {
+      await platformClient().POST('/v1/platform/plans', { body });
+    },
+    onSuccess: () => {
+      onDone();
+      void queries.invalidateQueries({ queryKey: plansQueryKey });
+      void queries.invalidateQueries({ queryKey: ['platform', 'ai', 'plans'] });
+    },
+  });
+  return (
+    <Panel title={t('platform.plans.addTitle')}>
+      <PlanForm
+        initial={NEW_PLAN}
+        submitLabel={t('platform.plans.create')}
+        busy={create.isPending}
+        error={create.isError ? messageForError(create.error, t) : undefined}
+        onSubmit={(body) => create.mutate(body)}
+        onCancel={onDone}
+      />
+    </Panel>
+  );
 }
 
 function PlanRow({ plan }: { plan: Allowance }) {
@@ -141,211 +200,320 @@ function PlanRow({ plan }: { plan: Allowance }) {
   const locale = i18n.language;
   const queries = useQueryClient();
   const [editing, setEditing] = useState(false);
-
-  // Gigabytes in the form, bytes on the wire: nobody types 107374182400.
-  const [gigabytes, setGigabytes] = useState(
-    plan.storageBytes === null ? '' : String(plan.storageBytes / 1_000_000_000),
-  );
-  const [retentionDays, setRetentionDays] = useState(
-    plan.retentionDays === null ? '' : String(plan.retentionDays),
-  );
-  const [overage, setOverage] = useState<'block' | 'allow'>(plan.overage);
-  const [warnAtPercent, setWarnAtPercent] = useState(String(plan.warnAtPercent));
-  const [seats, setSeats] = useState(plan.seats === null ? '' : String(plan.seats));
-  const [submissions, setSubmissions] = useState(
-    plan.submissionsPerMonth === null ? '' : String(plan.submissionsPerMonth),
-  );
-  // Whole units in the form, minor units on the wire: nobody types 4900.
-  const [price, setPrice] = useState(plan.priceCents === null ? '' : String(plan.priceCents / 100));
-  const [currency, setCurrency] = useState(plan.currency ?? '');
+  const title = planName(t, plan.plan, plan.name, locale);
 
   const save = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (body: PlanBody) => {
       await platformClient().PATCH('/v1/platform/plans/{plan}', {
         params: { path: { plan: plan.plan } },
-        body: {
-          storageBytes:
-            gigabytes.trim() === '' ? null : Math.round(Number(gigabytes) * 1_000_000_000),
-          retentionDays: retentionDays.trim() === '' ? null : Number(retentionDays),
-          overage,
-          warnAtPercent: Number(warnAtPercent),
-          seats: seats.trim() === '' ? null : Number(seats),
-          submissionsPerMonth: submissions.trim() === '' ? null : Number(submissions),
-          // The two travel together — the database refuses one without the
-          // other, because a price with no currency is a number nobody can
-          // render.
-          priceCents: price.trim() === '' ? null : Math.round(Number(price) * 100),
-          currency: price.trim() === '' ? null : currency.trim().toUpperCase(),
-        },
+        body,
       });
     },
     onSuccess: () => {
       setEditing(false);
-      void queries.invalidateQueries({ queryKey: ['platform', 'plans'] });
+      void queries.invalidateQueries({ queryKey: plansQueryKey });
     },
   });
 
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    save.mutate();
-  };
+  const remove = useMutation({
+    mutationFn: async () => {
+      await platformClient().DELETE('/v1/platform/plans/{plan}', {
+        params: { path: { plan: plan.plan } },
+      });
+    },
+    onSuccess: () => {
+      void queries.invalidateQueries({ queryKey: plansQueryKey });
+      void queries.invalidateQueries({ queryKey: ['platform', 'ai', 'plans'] });
+    },
+  });
 
-  if (!editing) {
+  if (editing) {
     return (
-      <Panel
-        title={planLabel(t, plan.plan)}
-        actions={
-          <Button variant="secondary" onClick={() => setEditing(true)}>
-            {t('platform.plans.edit')}
-          </Button>
-        }
-      >
-        <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
-          <Fact
-            label={t('platform.plans.storage')}
-            value={
-              plan.storageBytes === null
-                ? t('platform.plans.uncapped')
-                : formatBytes(plan.storageBytes)
-            }
-          />
-          <Fact
-            label={t('platform.plans.retention')}
-            value={
-              plan.retentionDays === null
-                ? t('platform.plans.retentionForever')
-                : t('platform.plans.retentionDays', { count: plan.retentionDays })
-            }
-          />
-          <div className="flex flex-col gap-0.5">
-            <dt className="text-content-muted">{t('platform.plans.overage')}</dt>
-            <dd>
-              <Badge tone={plan.overage === 'block' ? 'warning' : 'muted'}>
-                {plan.overage === 'block'
-                  ? t('platform.plans.overageBlock')
-                  : t('platform.plans.overageAllow')}
-              </Badge>
-            </dd>
-          </div>
-          <Fact
-            label={t('platform.plans.warnAt')}
-            value={formatPercent(plan.warnAtPercent / 100, { locale })}
-          />
-          <Fact
-            label={t('platform.plans.seats')}
-            value={plan.seats === null ? t('platform.plans.uncapped') : String(plan.seats)}
-          />
-          <Fact
-            label={t('platform.plans.submissions')}
-            value={
-              plan.submissionsPerMonth === null
-                ? t('platform.plans.uncapped')
-                : String(plan.submissionsPerMonth)
-            }
-          />
-          <Fact
-            label={t('platform.plans.price')}
-            value={
-              plan.priceCents === null
-                ? t('platform.plans.unpriced')
-                : plan.currency === null
-                  ? String(plan.priceCents / 100)
-                  : formatCurrency(plan.priceCents / 100, plan.currency, { locale })
-            }
-          />
-        </dl>
+      <Panel title={title}>
+        <PlanForm
+          initial={plan}
+          submitLabel={t('platform.plans.save')}
+          busy={save.isPending}
+          error={save.isError ? messageForError(save.error, t) : undefined}
+          onSubmit={(body) => save.mutate(body)}
+          onCancel={() => setEditing(false)}
+        />
       </Panel>
     );
   }
 
   return (
-    <Panel title={planLabel(t, plan.plan)}>
-      <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field
-            label={t('platform.plans.storageGb')}
-            hint={t('platform.plans.uncappedHint')}
-            type="number"
-            min={1}
-            value={gigabytes}
-            onChange={(event) => setGigabytes(event.target.value)}
-          />
-          <Field
-            label={t('platform.plans.retention')}
-            hint={t('platform.plans.retentionForever')}
-            type="number"
-            min={1}
-            value={retentionDays}
-            onChange={(event) => setRetentionDays(event.target.value)}
-          />
-          <label className="flex flex-col gap-1 text-sm">
-            <span className="font-medium text-content">{t('platform.plans.overage')}</span>
-            <select
-              value={overage}
-              onChange={(event) => setOverage(event.target.value as 'block' | 'allow')}
-              className="rounded-md border border-border-subtle bg-surface px-3 py-2 text-content"
-            >
-              <option value="block">{t('platform.plans.overageBlock')}</option>
-              <option value="allow">{t('platform.plans.overageAllow')}</option>
-            </select>
-          </label>
-          <Field
-            label={t('platform.plans.warnAtPercent')}
-            type="number"
-            min={1}
-            max={100}
-            value={warnAtPercent}
-            onChange={(event) => setWarnAtPercent(event.target.value)}
-          />
-          <Field
-            label={t('platform.plans.seats')}
-            hint={t('platform.plans.uncappedHint')}
-            type="number"
-            min={1}
-            value={seats}
-            onChange={(event) => setSeats(event.target.value)}
-          />
-          <Field
-            label={t('platform.plans.submissions')}
-            hint={t('platform.plans.uncappedHint')}
-            type="number"
-            min={1}
-            value={submissions}
-            onChange={(event) => setSubmissions(event.target.value)}
-          />
-          <Field
-            label={t('platform.plans.price')}
-            hint={t('platform.plans.priceHint')}
-            type="number"
-            min={0}
-            step="0.01"
-            value={price}
-            onChange={(event) => setPrice(event.target.value)}
-          />
-          <Field
-            label={t('platform.plans.currency')}
-            maxLength={3}
-            value={currency}
-            onChange={(event) => setCurrency(event.target.value)}
-            {...(save.isError ? { error: messageForError(save.error, t) } : {})}
-          />
-        </div>
-
+    <Panel
+      title={title}
+      actions={
         <div className="flex gap-2">
-          <Button type="submit" busy={save.isPending}>
-            {t('platform.plans.save')}
+          <Button variant="secondary" onClick={() => setEditing(true)}>
+            {t('platform.plans.edit')}
           </Button>
-          <Button type="button" variant="secondary" onClick={() => setEditing(false)}>
-            {t('common.cancel')}
-          </Button>
+          {plan.deletable ? (
+            <Button
+              variant="ghost"
+              busy={remove.isPending}
+              onClick={() => {
+                if (window.confirm(t('platform.plans.deleteConfirm', { name: title }))) {
+                  remove.mutate();
+                }
+              }}
+            >
+              {t('platform.plans.delete')}
+            </Button>
+          ) : null}
         </div>
-      </form>
+      }
+    >
+      <div className="mb-3 flex flex-wrap items-center gap-2 text-sm text-content-muted">
+        <span className="font-mono text-xs" title={t('platform.plans.keyHint')}>
+          {t('platform.plans.key')}: {plan.plan}
+        </span>
+        {plan.builtIn ? <Badge tone="muted">{t('platform.plans.builtIn')}</Badge> : null}
+        <span>{t('platform.plans.companies', { count: plan.companies })}</span>
+      </div>
+      {plan.deletable ? null : (
+        <p className="mb-3 text-sm text-content-muted">
+          {plan.builtIn ? t('platform.plans.builtInNote') : t('platform.plans.usedNote')}
+        </p>
+      )}
+      {remove.isError ? (
+        <p role="alert" className="mb-3 text-sm text-danger">
+          {messageForError(remove.error, t)}
+        </p>
+      ) : null}
+      <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
+        <Fact
+          label={t('platform.plans.storage')}
+          value={
+            plan.storageBytes === null
+              ? t('platform.plans.uncapped')
+              : formatBytes(plan.storageBytes)
+          }
+        />
+        <Fact
+          label={t('platform.plans.retention')}
+          value={
+            plan.retentionDays === null
+              ? t('platform.plans.retentionForever')
+              : t('platform.plans.retentionDays', { count: plan.retentionDays })
+          }
+        />
+        <div className="flex flex-col gap-0.5">
+          <dt className="text-content-muted">{t('platform.plans.overage')}</dt>
+          <dd>
+            <Badge tone={plan.overage === 'block' ? 'warning' : 'muted'}>
+              {plan.overage === 'block'
+                ? t('platform.plans.overageBlock')
+                : t('platform.plans.overageAllow')}
+            </Badge>
+          </dd>
+        </div>
+        <Fact
+          label={t('platform.plans.warnAt')}
+          value={formatPercent(plan.warnAtPercent / 100, { locale })}
+        />
+        <Fact
+          label={t('platform.plans.seats')}
+          value={plan.seats === null ? t('platform.plans.uncapped') : String(plan.seats)}
+        />
+        <Fact
+          label={t('platform.plans.submissions')}
+          value={
+            plan.submissionsPerMonth === null
+              ? t('platform.plans.uncapped')
+              : String(plan.submissionsPerMonth)
+          }
+        />
+        <Fact
+          label={t('platform.plans.price')}
+          value={
+            plan.priceCents === null
+              ? t('platform.plans.unpriced')
+              : plan.currency === null
+                ? String(plan.priceCents / 100)
+                : formatCurrency(plan.priceCents / 100, plan.currency, { locale })
+          }
+        />
+        <Fact
+          label={t('platform.plans.storageMargin')}
+          value={formatPercent(plan.storageMarginPct / 100, { locale })}
+        />
+      </dl>
     </Panel>
   );
 }
 
+/** The name, limits and price of a plan, for adding one and for changing one. */
+function PlanForm({
+  initial,
+  submitLabel,
+  busy,
+  error,
+  onSubmit,
+  onCancel,
+}: {
+  initial: Omit<Allowance, 'plan' | 'builtIn' | 'firstUsedAt' | 'companies' | 'deletable'>;
+  submitLabel: string;
+  busy: boolean;
+  error: string | undefined;
+  onSubmit: (body: PlanBody) => void;
+  onCancel: () => void;
+}) {
+  const { t } = useTranslation();
+  const [nameEn, setNameEn] = useState(initial.name.en);
+  const [nameAr, setNameAr] = useState(initial.name.ar ?? '');
+  // Gigabytes in the form, bytes on the wire: nobody types 107374182400.
+  const [gigabytes, setGigabytes] = useState(
+    initial.storageBytes === null ? '' : String(initial.storageBytes / 1_000_000_000),
+  );
+  const [retentionDays, setRetentionDays] = useState(
+    initial.retentionDays === null ? '' : String(initial.retentionDays),
+  );
+  const [overage, setOverage] = useState<'block' | 'allow'>(initial.overage);
+  const [warnAtPercent, setWarnAtPercent] = useState(String(initial.warnAtPercent));
+  const [seats, setSeats] = useState(initial.seats === null ? '' : String(initial.seats));
+  const [submissions, setSubmissions] = useState(
+    initial.submissionsPerMonth === null ? '' : String(initial.submissionsPerMonth),
+  );
+  // Whole units in the form, minor units on the wire: nobody types 4900.
+  const [price, setPrice] = useState(
+    initial.priceCents === null ? '' : String(initial.priceCents / 100),
+  );
+  const [currency, setCurrency] = useState(initial.currency ?? '');
+  const [margin, setMargin] = useState(String(initial.storageMarginPct));
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    onSubmit({
+      name: { en: nameEn.trim(), ar: nameAr.trim() === '' ? null : nameAr.trim() },
+      storageBytes: gigabytes.trim() === '' ? null : Math.round(Number(gigabytes) * 1_000_000_000),
+      retentionDays: retentionDays.trim() === '' ? null : Number(retentionDays),
+      overage,
+      warnAtPercent: Number(warnAtPercent),
+      seats: seats.trim() === '' ? null : Number(seats),
+      submissionsPerMonth: submissions.trim() === '' ? null : Number(submissions),
+      // The two travel together — the database refuses one without the
+      // other, because a price with no currency is a number nobody can
+      // render.
+      priceCents: price.trim() === '' ? null : Math.round(Number(price) * 100),
+      currency: price.trim() === '' ? null : currency.trim().toUpperCase(),
+      storageMarginPct: margin.trim() === '' ? 0 : Number(margin),
+    });
+  };
+
+  return (
+    <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field
+          label={t('platform.plans.nameEn')}
+          required
+          maxLength={60}
+          value={nameEn}
+          onChange={(event) => setNameEn(event.target.value)}
+        />
+        <Field
+          label={t('platform.plans.nameAr')}
+          hint={t('platform.plans.nameArHint')}
+          dir="rtl"
+          maxLength={60}
+          value={nameAr}
+          onChange={(event) => setNameAr(event.target.value)}
+        />
+        <Field
+          label={t('platform.plans.storageGb')}
+          hint={t('platform.plans.uncappedHint')}
+          type="number"
+          min={1}
+          value={gigabytes}
+          onChange={(event) => setGigabytes(event.target.value)}
+        />
+        <Field
+          label={t('platform.plans.retention')}
+          hint={t('platform.plans.retentionForever')}
+          type="number"
+          min={1}
+          value={retentionDays}
+          onChange={(event) => setRetentionDays(event.target.value)}
+        />
+        <label className="flex flex-col gap-1 text-sm">
+          <span className="font-medium text-content">{t('platform.plans.overage')}</span>
+          <select
+            value={overage}
+            onChange={(event) => setOverage(event.target.value as 'block' | 'allow')}
+            className="rounded-md border border-border-subtle bg-surface px-3 py-2 text-content"
+          >
+            <option value="block">{t('platform.plans.overageBlock')}</option>
+            <option value="allow">{t('platform.plans.overageAllow')}</option>
+          </select>
+        </label>
+        <Field
+          label={t('platform.plans.warnAtPercent')}
+          type="number"
+          min={1}
+          max={100}
+          value={warnAtPercent}
+          onChange={(event) => setWarnAtPercent(event.target.value)}
+        />
+        <Field
+          label={t('platform.plans.seats')}
+          hint={t('platform.plans.uncappedHint')}
+          type="number"
+          min={1}
+          value={seats}
+          onChange={(event) => setSeats(event.target.value)}
+        />
+        <Field
+          label={t('platform.plans.submissions')}
+          hint={t('platform.plans.uncappedHint')}
+          type="number"
+          min={1}
+          value={submissions}
+          onChange={(event) => setSubmissions(event.target.value)}
+        />
+        <Field
+          label={t('platform.plans.price')}
+          hint={t('platform.plans.priceHint')}
+          type="number"
+          min={0}
+          step="0.01"
+          value={price}
+          onChange={(event) => setPrice(event.target.value)}
+        />
+        <Field
+          label={t('platform.plans.currency')}
+          maxLength={3}
+          value={currency}
+          onChange={(event) => setCurrency(event.target.value)}
+        />
+        <Field
+          label={t('platform.plans.storageMarginPct')}
+          hint={t('platform.plans.storageMarginHint')}
+          type="number"
+          min={0}
+          max={1000}
+          step="0.01"
+          value={margin}
+          onChange={(event) => setMargin(event.target.value)}
+          {...(error === undefined ? {} : { error })}
+        />
+      </div>
+
+      <div className="flex gap-2">
+        <Button type="submit" busy={busy} disabled={nameEn.trim() === ''}>
+          {submitLabel}
+        </Button>
+        <Button type="button" variant="secondary" onClick={onCancel}>
+          {t('common.cancel')}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
 interface AiPlanPolicy extends AiPolicyFields {
-  plan: Plan;
+  plan: string;
   version: number;
   updatedAt: string;
 }
@@ -366,6 +534,7 @@ function AiPlanRow({
   maxLevelServed: AiPolicyFields['level'];
 }) {
   const { t } = useTranslation();
+  const nameOf = usePlanNameOf();
   const queries = useQueryClient();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<AiPolicyDraft>(() => draftFromPolicy(policy));
@@ -389,7 +558,7 @@ function AiPlanRow({
     },
   });
 
-  const title = t('platform.ai.planTitle', { plan: planLabel(t, policy.plan) });
+  const title = t('platform.ai.planTitle', { plan: nameOf(policy.plan) });
   const aboveServed =
     !aiLevelAtLeast(maxLevelServed, policy.level) && policy.level !== 'off' ? (
       <p className="rounded-md bg-warning-subtle px-3 py-2 text-sm text-warning">

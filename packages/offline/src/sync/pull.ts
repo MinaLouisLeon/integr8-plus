@@ -3,7 +3,8 @@ import type { PullPage, SyncSubmission, WorkOrderDetail } from '../api-types.js'
 import { applyPulledAssets } from '../assets.js';
 import type { LocalDatabase } from '../database.js';
 import { evict, type EvictionOutcome, type RetentionPolicy } from '../eviction.js';
-import { saveExpenseCategories } from '../expenses.js';
+import { saveCompanyValues, saveExpenseCategories } from '../expenses.js';
+import { saveMonthlyForms } from '../monthly.js';
 import { saveMyQualifications } from '../qualifications.js';
 import { identity } from '../queries.js';
 import { upsertCustomer, upsertForm, upsertSite, upsertWorkOrder } from '../snapshot.js';
@@ -108,12 +109,14 @@ async function writeSubmission(sql: SqlConnection, submission: SyncSubmission, a
   }
   await sql.run(
     `insert into submissions (id, form_id, form_version_id, work_order_id, status, answers,
-                              server_revision, server_answers, submitted_by, submitted_at, updated_at)
-     values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                              server_revision, server_answers, submitted_by, submitted_at, updated_at,
+                              opened_from, period_start)
+     values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      on conflict (id) do update set
        status = excluded.status, answers = excluded.answers, server_revision = excluded.server_revision,
        server_answers = excluded.server_answers, submitted_by = excluded.submitted_by,
-       submitted_at = excluded.submitted_at, updated_at = excluded.updated_at`,
+       submitted_at = excluded.submitted_at, updated_at = excluded.updated_at,
+       opened_from = excluded.opened_from, period_start = excluded.period_start`,
     [
       submission.id,
       submission.formId,
@@ -126,6 +129,9 @@ async function writeSubmission(sql: SqlConnection, submission: SyncSubmission, a
       submission.submittedBy.id,
       submission.submittedAt,
       at,
+      // An older server does not say; the phone then offers no next form.
+      (submission as Partial<SyncSubmission>).openedFrom ?? null,
+      (submission as Partial<SyncSubmission>).periodStart ?? null,
     ],
   );
 }
@@ -221,6 +227,20 @@ async function applyPage(
   const categories = (page as Partial<PullPage>).expenseCategories;
   if (firstPage && categories !== undefined) {
     await saveExpenseCategories(sql, categories, at);
+  }
+
+  // What forms read from the company (the rate per kilometre), with the first
+  // page; a server from before it sends no field, and the phone keeps what it had.
+  const values = (page as Partial<PullPage>).companyValues;
+  if (firstPage && values !== undefined && values !== null) {
+    await saveCompanyValues(sql, values);
+  }
+
+  // The company's time zone and the monthly forms this person may fill (P49),
+  // with the first page: a sheet's month is worked out on the phone, offline.
+  const monthly = page as Partial<PullPage>;
+  if (firstPage && monthly.timezone !== undefined && monthly.timezone !== null) {
+    await saveMonthlyForms(sql, monthly.timezone, monthly.monthlyFormIds ?? []);
   }
 
   // The engineer's own skills and certificates (P26), whole, with the first page.

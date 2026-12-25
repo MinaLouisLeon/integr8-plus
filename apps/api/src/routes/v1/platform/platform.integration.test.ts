@@ -105,13 +105,13 @@ describe('onboarding a company', () => {
     expect(body.ownerInvitation.email).toBe(`owner@${name}.example`);
     expect(body.storage.bucket).not.toBe('');
 
-    // No manual step: the job types, the invitation and the bucket are all
-    // there without anybody opening a terminal.
+    // No manual step: the invitation and the bucket are there without anybody
+    // opening a terminal. No job types: a company starts with none.
     const inside = await withTenant(body.company.id, async (tx) => ({
       jobTypes: (await tx.jobTypes.list()).length,
       invitations: (await tx.invitations.listPending()).length,
     }));
-    expect(inside.jobTypes).toBeGreaterThan(0);
+    expect(inside.jobTypes).toBe(0);
     expect(inside.invitations).toBe(1);
 
     const bucket = await getPlatformDataSource().storage.find(body.company.id);
@@ -390,7 +390,13 @@ describe('exporting and deleting a company', () => {
     const created = await api.call(admin.accessToken, {
       method: 'POST',
       url: '/v1/platform/companies',
-      payload: { slug: name, name: 'Doomed Ltd', ownerEmail: `owner@${name}.example` },
+      payload: {
+        slug: name,
+        name: 'Doomed Ltd',
+        ownerEmail: `owner@${name}.example`,
+        // A company starts with none; one here proves its rows reach the export.
+        jobTypes: [{ name: 'Repair', code: 'REPAIR' }],
+      },
     });
     const tenantId = (JSON.parse(created.body) as { company: { id: string } }).company.id;
 
@@ -726,5 +732,133 @@ describe('plans (P42: no card provider)', () => {
     });
     expect(changed.statusCode, changed.body).toBe(200);
     expect(JSON.parse(changed.body)).toMatchObject({ priceCents: 49_900, currency: 'EGP' });
+  });
+});
+
+describe('plans staff make (0026)', () => {
+  async function auditOf(action: string, plan: string) {
+    const page = await getPlatformDataSource().platformAudit.list({ action, limit: 200 });
+    return page.entries.filter((entry) => entry.targetId === plan);
+  }
+
+  it('adds a plan, renames it and deletes it while no company has had it', async () => {
+    const name = `Field ${randomUUID().slice(0, 6)}`;
+    const created = await api.call(admin.accessToken, {
+      method: 'POST',
+      url: '/v1/platform/plans',
+      payload: {
+        name: { en: name, ar: 'ميداني' },
+        seats: 12,
+        priceCents: 150_000,
+        currency: 'EGP',
+      },
+    });
+    expect(created.statusCode, created.body).toBe(201);
+    const plan = JSON.parse(created.body) as {
+      plan: string;
+      name: { en: string; ar: string | null };
+      builtIn: boolean;
+      deletable: boolean;
+      seats: number;
+    };
+    expect(plan.plan).toMatch(/^field_/u);
+    expect(plan).toMatchObject({ builtIn: false, deletable: true, seats: 12 });
+    expect(await auditOf('plan.created', plan.plan)).toHaveLength(1);
+    // Its assistant policy starts off, as every plan's does.
+    expect(await getPlatformDataSource().ai.planPolicy(plan.plan)).toMatchObject({ level: 'off' });
+
+    const same = await api.call(admin.accessToken, {
+      method: 'POST',
+      url: '/v1/platform/plans',
+      payload: { name: { en: name.toUpperCase() } },
+    });
+    expect(same.statusCode).toBe(409);
+    expect(JSON.parse(same.body)).toMatchObject({ error: { code: 'plan_name_taken' } });
+
+    const renamed = await api.call(admin.accessToken, {
+      method: 'PATCH',
+      url: `/v1/platform/plans/${plan.plan}`,
+      payload: { name: { en: `${name} Plus` } },
+    });
+    expect(renamed.statusCode, renamed.body).toBe(200);
+    expect(JSON.parse(renamed.body)).toMatchObject({
+      plan: plan.plan,
+      name: { en: `${name} Plus`, ar: null },
+    });
+    expect(await auditOf('plan.renamed', plan.plan)).toHaveLength(1);
+
+    const listed = await api.call(admin.accessToken, { method: 'GET', url: '/v1/platform/plans' });
+    const items = (JSON.parse(listed.body) as { items: { plan: string; builtIn: boolean }[] })
+      .items;
+    expect(items.find((item) => item.plan === plan.plan)).toBeDefined();
+    expect(
+      items
+        .filter((item) => item.builtIn)
+        .map((item) => item.plan)
+        .sort(),
+    ).toEqual(['enterprise', 'standard', 'starter', 'trial']);
+
+    const deleted = await api.call(admin.accessToken, {
+      method: 'DELETE',
+      url: `/v1/platform/plans/${plan.plan}`,
+    });
+    expect(deleted.statusCode, deleted.body).toBe(204);
+    expect(await getPlatformDataSource().metering.allowanceFor(plan.plan)).toBeUndefined();
+    expect(await getPlatformDataSource().ai.planPolicy(plan.plan)).toBeUndefined();
+    expect(await auditOf('plan.deleted', plan.plan)).toHaveLength(1);
+  });
+
+  it('refuses to delete a built-in plan, or one a company has ever been on', async () => {
+    const builtIn = await api.call(admin.accessToken, {
+      method: 'DELETE',
+      url: '/v1/platform/plans/starter',
+    });
+    expect(builtIn.statusCode).toBe(409);
+    expect(JSON.parse(builtIn.body)).toMatchObject({ error: { code: 'plan_built_in' } });
+
+    const created = await api.call(admin.accessToken, {
+      method: 'POST',
+      url: '/v1/platform/plans',
+      payload: { name: { en: `Crew ${randomUUID().slice(0, 6)}` } },
+    });
+    const plan = (JSON.parse(created.body) as { plan: string }).plan;
+
+    const company = await api.call(admin.accessToken, {
+      method: 'POST',
+      url: '/v1/platform/companies',
+      payload: { slug: slug(), name: 'Crew Co', plan, ownerEmail: `owner@${slug()}.example` },
+    });
+    expect(company.statusCode, company.body).toBe(201);
+    const companyId = (JSON.parse(company.body) as { company: { id: string } }).company.id;
+
+    // Moved off it again: it has still been used, so it stays.
+    const moved = await api.call(admin.accessToken, {
+      method: 'PATCH',
+      url: `/v1/platform/companies/${companyId}/plan`,
+      payload: { plan: 'standard', seats: null },
+    });
+    expect(moved.statusCode, moved.body).toBe(200);
+
+    const used = await api.call(admin.accessToken, {
+      method: 'DELETE',
+      url: `/v1/platform/plans/${plan}`,
+    });
+    expect(used.statusCode).toBe(409);
+    expect(JSON.parse(used.body)).toMatchObject({ error: { code: 'plan_used' } });
+  });
+
+  it('refuses a company on a plan that does not exist', async () => {
+    const response = await api.call(admin.accessToken, {
+      method: 'POST',
+      url: '/v1/platform/companies',
+      payload: {
+        slug: slug(),
+        name: 'Nowhere Co',
+        plan: 'no_such_plan',
+        ownerEmail: `owner@${slug()}.example`,
+      },
+    });
+    expect(response.statusCode).toBe(422);
+    expect(JSON.parse(response.body)).toMatchObject({ error: { code: 'unknown_plan' } });
   });
 });

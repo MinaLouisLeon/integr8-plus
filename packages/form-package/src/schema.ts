@@ -1,5 +1,5 @@
-import { ROLES, type Role, roleSchema } from '@integr8/core';
-import { localizedTextSchema, type LocalizedText } from '@integr8/form-engine';
+import { type FormPeriod, formPeriodSchema, ROLES, type Role, roleSchema } from '@integr8/core';
+import { localizedTextSchema, type LocalizedText, MAX_FORM_ACTIONS } from '@integr8/form-engine';
 import { z } from 'zod';
 import { PACKAGE_IMAGE_TYPES, type PackageImageType } from './images.js';
 import { FORM_PACKAGE_APPS, FORM_PACKAGE_FORMAT, type FormPackageApp } from './limits.js';
@@ -93,6 +93,11 @@ export interface FormPackageSettings {
   fillRoles: Role[];
   /** Whether a job using this form needs a signature before it can close. */
   signatureRequired: boolean;
+  /**
+   * How often each person fills it (P49): `month` for one sheet per person per
+   * month. Left out, every filling is its own record, as in files made before.
+   */
+  period?: FormPeriod;
 }
 
 export const settingsSchema = z.strictObject({
@@ -102,6 +107,7 @@ export const settingsSchema = z.strictObject({
     .max(ROLES.length)
     .refine((roles) => new Set(roles).size === roles.length, 'A role is listed twice'),
   signatureRequired: z.boolean(),
+  period: formPeriodSchema.optional(),
 });
 
 /**
@@ -112,6 +118,12 @@ export const settingsSchema = z.strictObject({
 export const formEntrySchema = z.strictObject({
   definition: z.record(z.string(), z.unknown()),
   settings: settingsSchema,
+  /**
+   * What happens when the form is sent (package format 2): expense claims and
+   * expense lines. Checked in shape by {@link packageActions}; whether they
+   * publish against the form, by {@link checkFormPackage}.
+   */
+  actions: z.array(z.record(z.string(), z.unknown())).max(MAX_FORM_ACTIONS).optional(),
 });
 
 /** `templates/<n>.json`. The design is checked by the PDF designer's own rules. */

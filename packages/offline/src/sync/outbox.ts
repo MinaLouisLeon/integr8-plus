@@ -1,4 +1,4 @@
-import { findTransition } from '@integr8/core';
+import { findTransition, monthlySheetId } from '@integr8/core';
 import type {
   AccessValues,
   MaterialBody,
@@ -20,6 +20,8 @@ import type { SqlConnection } from '../sql.js';
 import type { DeviceClock } from './clock.js';
 import { type RandomBytes, uuidv7 } from './ids.js';
 import { type Actor, applyToJob, closedAtOf, type LocalChange } from './overlay.js';
+import { currentPeriodStart } from '../monthly.js';
+import { identity } from '../queries.js';
 
 /**
  * The outbox: every change made on the phone, durable and in order (P12).
@@ -1355,6 +1357,61 @@ export async function recordFormStarted(
   });
 }
 
+/**
+ * Opens this person's sheet of a monthly form for this month (P49): the one
+ * the phone has, or a new one under the sheet's fixed id, which every device
+ * and the server work out the same way. A sheet already sent is refused.
+ */
+export async function recordSheetStarted(
+  context: ChangeContext,
+  input: { formId: string; formVersionId: string },
+): Promise<{ mutationId: string | null; submissionId: string }> {
+  const { db, clock, random } = context;
+  return db.write(OUTBOX_TABLES, async (sql) => {
+    const now = clock.now();
+    const at = now.toISOString();
+    const me = await identity(sql);
+    if (me === undefined) {
+      throw new LocalChangeError('form_not_on_phone', 'This phone has not been set up yet.');
+    }
+    const periodStart = await currentPeriodStart(sql, now);
+    const submissionId = monthlySheetId({
+      tenantId: me.tenantId,
+      formId: input.formId,
+      userId: me.userId,
+      periodStart,
+    });
+    const existing = await sql.get<{ status: string }>(
+      'select status from submissions where id = ?',
+      [submissionId],
+    );
+    if (existing !== undefined) {
+      if (existing.status === 'submitted') {
+        throw new LocalChangeError('form_submitted', 'This month’s sheet is already sent.');
+      }
+      return { mutationId: null, submissionId };
+    }
+    const mutationId = uuidv7(now.getTime(), random);
+    await sql.run(
+      `insert into submissions (id, form_id, form_version_id, work_order_id, status, answers, updated_at,
+                                submitted_by, period_start)
+       values (?, ?, ?, null, 'draft', '{}', ?, ?, ?)`,
+      [submissionId, input.formId, input.formVersionId, at, me.userId, periodStart],
+    );
+    await insertChange(sql, {
+      id: mutationId,
+      kind: 'submission.start',
+      entityKey: `submission:${submissionId}`,
+      entityId: submissionId,
+      workOrderId: null,
+      payload: { ...input, workOrderId: null, periodStart },
+      base: null,
+      at,
+    });
+    return { mutationId, submissionId };
+  });
+}
+
 async function submissionRow(sql: SqlConnection, submissionId: string) {
   const row = await sql.get<{ work_order_id: string | null; status: string }>(
     'select work_order_id, status from submissions where id = ?',
@@ -1991,6 +2048,11 @@ export async function applyPushResults(
           if (result.answers !== null && ANSWER_KINDS.has(row.kind)) {
             await absorbServerAnswers(sql, row, result.answers);
           }
+          // A monthly sheet already started on another device (P49): its
+          // entries join the ones typed here, from an empty start.
+          if (result.answers !== null && row.kind === 'submission.start') {
+            await absorbServerAnswers(sql, row, result.answers);
+          }
         }
         break;
       case 'conflict':
@@ -2085,8 +2147,9 @@ export function sameJson(a: unknown, b: unknown): boolean {
  * Their changes on top of mine: every question the server changed since `base`
  * — another device's answer, merged in — takes the server's value, unless the
  * engineer changed that same question here since `base` too, in which case the
- * engineer's stands and goes with the next autosave. A question is one key: a
- * repeatable section's entries move as a whole.
+ * engineer's stands and goes with the next autosave. A repeatable section
+ * changed on both sides is merged entry by entry, so entries added on two
+ * devices (a monthly sheet's days, P49) are all kept.
  */
 export function takeTheirs(
   base: Record<string, unknown>,
@@ -2095,8 +2158,70 @@ export function takeTheirs(
 ): Record<string, unknown> {
   const merged = { ...mine };
   for (const key of new Set([...Object.keys(base), ...Object.keys(theirs)])) {
-    if (!sameJson(theirs[key], base[key]) && sameJson(mine[key], base[key])) {
+    if (sameJson(theirs[key], base[key])) {
+      continue;
+    }
+    if (sameJson(mine[key], base[key])) {
       setOrDelete(merged, key, theirs[key]);
+    } else if (isEntries(mine[key]) && isEntries(theirs[key]) && optionalEntries(base[key])) {
+      merged[key] = mergeEntries(base[key] ?? [], mine[key], theirs[key]);
+    }
+  }
+  return merged;
+}
+
+interface Entry {
+  id: string;
+  values: Record<string, unknown>;
+}
+
+function isEntries(value: unknown): value is Entry[] {
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (item) =>
+        typeof item === 'object' &&
+        item !== null &&
+        typeof (item as { id?: unknown }).id === 'string' &&
+        typeof (item as { values?: unknown }).values === 'object',
+    )
+  );
+}
+
+function optionalEntries(value: unknown): value is Entry[] | undefined {
+  return value === undefined || value === null || isEntries(value);
+}
+
+/**
+ * Entry by entry: one changed on one side takes that side's; changed on both,
+ * the engineer's stands; one removed on one side and untouched on the other
+ * goes; one added on either side stays. Their order, then mine's additions.
+ */
+function mergeEntries(base: Entry[], mine: Entry[], theirs: Entry[]): Entry[] {
+  const before = new Map(base.map((entry) => [entry.id, entry]));
+  const mineById = new Map(mine.map((entry) => [entry.id, entry]));
+  const theirsById = new Map(theirs.map((entry) => [entry.id, entry]));
+  const merged: Entry[] = [];
+  for (const entry of theirs) {
+    const original = before.get(entry.id);
+    const own = mineById.get(entry.id);
+    if (own === undefined) {
+      // Removed here: gone, unless they changed it since.
+      if (original === undefined || !sameJson(entry, original)) {
+        merged.push(entry);
+      }
+    } else {
+      merged.push(original !== undefined && sameJson(own, original) ? entry : own);
+    }
+  }
+  for (const entry of mine) {
+    if (theirsById.has(entry.id)) {
+      continue;
+    }
+    const original = before.get(entry.id);
+    // Removed there: gone, unless changed here since.
+    if (original === undefined || !sameJson(entry, original)) {
+      merged.push(entry);
     }
   }
   return merged;

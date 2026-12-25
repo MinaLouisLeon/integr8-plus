@@ -99,6 +99,8 @@ export function syncApiFor(client: Integr8Client): SyncApi {
           submittedBy: submission.submittedBy,
           submittedAt: submission.submittedAt,
           updatedAt: submission.updatedAt,
+          openedFrom: data.formActions.openedFrom?.submissionId ?? null,
+          periodStart: submission.periodStart,
         };
       }),
     pull: async (query) => (await client.GET('/v1/sync/pull', { params: { query } })).data!,

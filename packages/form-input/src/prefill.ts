@@ -27,7 +27,8 @@ import {
  * Nothing is submitted by prefilling; the person reviews every page as usual.
  */
 
-const EVIDENCE = new Set(['signature', 'photo', 'file', 'gps']);
+// Evidence of this visit, and the job or customer it was for, never carry over.
+const EVIDENCE = new Set(['signature', 'photo', 'file', 'gps', 'job', 'customer']);
 
 export interface Prefill {
   answers: Record<ElementId, unknown>;

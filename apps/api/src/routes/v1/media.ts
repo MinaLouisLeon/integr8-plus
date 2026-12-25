@@ -148,6 +148,7 @@ export const createMediaRoute = defineRoute({
     // already stored would let one upload of any size through as long as the
     // company was a byte under.
     await assertUploadFits({
+      tenantId: principal.tenantId,
       plan: await planFor(principal.tenantId),
       usage: await withTenant(principal.tenantId, (tx) => tx.files.usage()),
       incomingBytes: body.byteSize,
@@ -698,6 +699,7 @@ export const prepareMediaRoute = defineRoute({
     // answer above, so a phone asking about a file it has already sent is never
     // refused for a quota it is not about to spend.
     await assertUploadFits({
+      tenantId: tenantId,
       plan: await planFor(tenantId),
       usage: await withTenant(tenantId, (tx) => tx.files.usage()),
       incomingBytes: body.byteSize,

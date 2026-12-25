@@ -12,7 +12,7 @@ describe('the examples', () => {
   it.each(
     EXAMPLES.filter((example) => example.kind === 'form').map((example) => [example.key, example]),
   )('form %s would publish, with every text in English and Arabic', (_key, example) => {
-    const check = checkFormPackage({ form: example.definition });
+    const check = checkFormPackage({ form: example.definition, actions: example.actions });
     expect(check.problems).toEqual([]);
     expect(check.warnings).toEqual([]);
   });
@@ -33,6 +33,11 @@ describe('the examples', () => {
       files: [],
     });
     expect(check.problems).toEqual([]);
+  });
+
+  it('has the daily expense form with its expense lines', () => {
+    const expenses = findExample('daily_expenses') as FormExample;
+    expect(expenses.actions?.map((action) => action.kind)).toEqual(['expense_lines']);
   });
 
   it('uses version 2 only where a 1.3.0 feature needs it', () => {

@@ -82,13 +82,22 @@ function ClaimList({ scope }: { scope: Scope }) {
       </div>
       <div className="flex flex-wrap gap-2">
         {scope === 'all' && access.approve ? (
-          <button
-            type="button"
-            className={buttonClass.secondary}
-            onClick={() => navigate(paths.expenseCategories)}
-          >
-            {t('expenses.all.categories')}
-          </button>
+          <>
+            <button
+              type="button"
+              className={buttonClass.secondary}
+              onClick={() => navigate(paths.expenseMonths)}
+            >
+              {t('expenses.months.open')}
+            </button>
+            <button
+              type="button"
+              className={buttonClass.secondary}
+              onClick={() => navigate(paths.expenseCategories)}
+            >
+              {t('expenses.all.categories')}
+            </button>
+          </>
         ) : null}
         {scope === 'mine' && access.submit ? (
           <button

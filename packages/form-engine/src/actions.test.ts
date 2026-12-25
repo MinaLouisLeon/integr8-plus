@@ -10,6 +10,7 @@ import {
   fields,
   num,
   options,
+  ne,
   page,
   section,
   text,
@@ -174,5 +175,266 @@ describe('fillActionText', () => {
 
   it('reads a missing value as nothing and closes the gap', () => {
     expect(fillActionText({ en: 'Trip {{job.reference}} done' }, 'en', {})).toBe('Trip done');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Expense lines
+// ---------------------------------------------------------------------------
+
+const RECEIPT = {
+  mediaId: '6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b',
+  contentType: 'image/jpeg',
+  byteSize: 1200,
+};
+
+const daily = compiled(
+  definition([
+    page('page_1', [
+      section('day', [field('date', 'day_date')]),
+      section(
+        'expenses',
+        [
+          field('dropdown', 'type', {
+            options: [
+              { value: 'fuel', label: { en: 'Fuel', ar: 'وقود' } },
+              { value: 'meals', label: { en: 'Meals' } },
+              { value: 'mileage', label: { en: ' Mileage ' } },
+            ],
+          }),
+          field('decimal', 'amount', {
+            decimalPlaces: 2,
+            visibleWhen: ne(answer('type'), text('mileage')),
+          }),
+          field('decimal', 'km', {
+            decimalPlaces: 1,
+            visibleWhen: eq(answer('type'), text('mileage')),
+          }),
+          field('decimal', 'mileage_amount', {
+            decimalPlaces: 3,
+            visibleWhen: eq(answer('type'), text('mileage')),
+            calculation: times(answer('km'), num('2.125')),
+          }),
+          field('date', 'spent_on'),
+          field('photo', 'receipt'),
+          field('text', 'note'),
+          field('number', 'outside_count'),
+        ],
+        { repeat: { maxEntries: 20, entryLabel: { en: 'Expense' } } },
+      ),
+    ]),
+  ]),
+);
+
+const lines: FormAction = {
+  id: 'lines',
+  kind: 'expense_lines',
+  section: 'expenses',
+  type: { field: 'type' },
+  amount: { fields: ['amount', 'mileage_amount'] },
+  date: { field: 'spent_on' },
+  receipts: { field: 'receipt' },
+  note: { field: 'note' },
+  description: { en: '{{line.type}}: {{line.note}}' },
+};
+
+describe('expense lines', () => {
+  it('accepts a section of lines', () => {
+    expect(checkFormActions([lines], daily)).toEqual({ ok: true, actions: [lines] });
+  });
+
+  it('refuses a section that does not repeat, and questions outside the section', () => {
+    const result = checkFormActions(
+      [
+        { ...lines, section: 'day' },
+        { ...lines, id: 'other', date: { field: 'day_date' }, note: { field: 'missing' } },
+      ],
+      daily,
+    );
+    expect(result.ok).toBe(false);
+    const codes = result.ok ? [] : result.issues.map((issue) => [issue.code, issue.path]);
+    expect(codes).toEqual([
+      ['not_repeatable', '[0].section'],
+      ['not_in_section', '[1].date.field'],
+      ['unknown_field', '[1].note.field'],
+    ]);
+  });
+
+  it('refuses parts of the wrong kind and unknown placeholders', () => {
+    const result = checkFormActions(
+      [
+        {
+          ...lines,
+          type: { field: 'note' },
+          amount: { fields: ['note'] },
+          receipts: { field: 'amount' },
+          description: { en: '{{line.amount}}' },
+        },
+      ],
+      daily,
+    );
+    const codes = result.ok ? [] : result.issues.map((issue) => issue.code);
+    expect(codes).toEqual([
+      'wrong_field_type',
+      'not_a_number',
+      'wrong_field_type',
+      'unknown_placeholder',
+    ]);
+  });
+
+  it('refuses two types with the same English label', () => {
+    const form = compiled(
+      definition([
+        page('p', [
+          section(
+            'expenses',
+            [
+              field('radio', 'type', {
+                options: [
+                  { value: 'a', label: { en: 'Taxi' } },
+                  { value: 'b', label: { en: 'taxi' } },
+                ],
+              }),
+              field('decimal', 'amount', { decimalPlaces: 2 }),
+            ],
+            { repeat: { maxEntries: 5, entryLabel: { en: 'Line' } } },
+          ),
+        ]),
+      ]),
+    );
+    const result = checkFormActions(
+      [
+        {
+          ...lines,
+          receipts: undefined,
+          note: undefined,
+          date: undefined,
+          amount: { fields: ['amount'] },
+        } as FormAction,
+      ],
+      form,
+    );
+    expect(result.ok ? [] : result.issues.map((issue) => issue.code)).toEqual([
+      'duplicate_type_name',
+    ]);
+  });
+
+  it('plans one line per whole entry', () => {
+    const [step] = planFormActions(daily, [lines], {
+      expenses: [
+        {
+          id: 'e1',
+          values: {
+            type: 'fuel',
+            amount: '150.5',
+            spent_on: '2026-12-01',
+            receipt: [RECEIPT],
+            note: ' tank ',
+          },
+        },
+        { id: 'e2', values: { type: 'mileage', km: '10.5', amount: '999' } },
+        { id: 'e3', values: { type: 'meals' } },
+        { id: 'e4', values: { amount: '20' } },
+        { id: 'e5', values: { type: 'meals', amount: '0' } },
+      ],
+    });
+    expect(step).toMatchObject({
+      due: true,
+      lines: [
+        {
+          entryId: 'e1',
+          type: { value: 'fuel', name: 'Fuel' },
+          amount: '150.50',
+          date: '2026-12-01',
+          receipts: [RECEIPT],
+          note: 'tank',
+        },
+        // The typed amount is hidden for mileage, so km × rate is the amount.
+        {
+          entryId: 'e2',
+          type: { value: 'mileage', name: 'Mileage' },
+          amount: '22.31',
+          receipts: [],
+        },
+      ],
+      skipped: [
+        { entryId: 'e3', because: 'no_amount' },
+        { entryId: 'e4', because: 'no_type' },
+        { entryId: 'e5', because: 'no_amount' },
+      ],
+    });
+  });
+
+  it('ties a line to the job or customer picked for it, when one is (optional)', () => {
+    const JOB = {
+      id: '2b6f8c1d-3e4a-4b5c-9d6e-7f8091a2b3c4',
+      label: 'WO-000123 · Chiller service',
+    };
+    const CUSTOMER = { id: '5c7d9e1f-2a3b-4c4d-8e5f-6a7b8c9d0e1f', label: 'Nile Towers' };
+    const form = compiled(
+      definition([
+        page('p', [
+          section(
+            'expenses',
+            [
+              field('dropdown', 'type', {
+                options: [{ value: 'fuel', label: { en: 'Fuel' } }],
+              }),
+              field('decimal', 'amount', { decimalPlaces: 2 }),
+              field('job', 'for_job'),
+              field('customer', 'for_customer'),
+            ],
+            { repeat: { maxEntries: 5, entryLabel: { en: 'Line' } } },
+          ),
+        ]),
+      ]),
+    );
+    const action: FormAction = {
+      id: 'lines',
+      kind: 'expense_lines',
+      section: 'expenses',
+      type: { field: 'type' },
+      amount: { fields: ['amount'] },
+      job: { field: 'for_job' },
+      customer: { field: 'for_customer' },
+      description: { en: '{{line.type}}' },
+    };
+    expect(checkFormActions([action], form).ok).toBe(true);
+    const wrong = checkFormActions([{ ...action, job: { field: 'for_customer' } }], form);
+    expect(wrong.ok ? [] : wrong.issues.map((issue) => [issue.code, issue.path])).toEqual([
+      ['wrong_field_type', '[0].job.field'],
+    ]);
+
+    const [step] = planFormActions(form, [action], {
+      expenses: [
+        { id: 'a', values: { type: 'fuel', amount: '10', for_job: JOB } },
+        { id: 'b', values: { type: 'fuel', amount: '20', for_customer: CUSTOMER } },
+        { id: 'c', values: { type: 'fuel', amount: '30' } },
+      ],
+    });
+    const planned = step?.due === true && 'lines' in step ? step.lines : [];
+    expect(planned.map((line) => [line.workOrderId, line.customerId])).toEqual([
+      [JOB.id, undefined],
+      [undefined, CUSTOMER.id],
+      [undefined, undefined],
+    ]);
+  });
+
+  it('is not due without lines or when its condition does not hold', () => {
+    expect(planFormActions(daily, [lines], {})[0]).toMatchObject({
+      due: false,
+      because: 'no_lines',
+    });
+    expect(
+      planFormActions(daily, [{ ...lines, when: answered('day_date') }], {
+        expenses: [{ id: 'e1', values: { type: 'fuel', amount: '5' } }],
+      })[0],
+    ).toMatchObject({ due: false, because: 'condition' });
+  });
+
+  it('fills line placeholders', () => {
+    expect(
+      fillActionText({ en: '{{line.type}} — {{line.note}}' }, 'en', { 'line.type': 'Fuel' }),
+    ).toBe('Fuel —');
   });
 });

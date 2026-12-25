@@ -68,7 +68,7 @@ Every object is **strict**: a key not described here is refused (a newer file sa
 | Field                  | Rule                                                                                                      |
 | ---------------------- | --------------------------------------------------------------------------------------------------------- |
 | `format`               | Always `"integr8form"`.                                                                                   |
-| `formatVersion`        | `1`. See Versioning.                                                                                      |
+| `formatVersion`        | `1`, or `2` when `form.json` has `actions`. See Versioning.                                               |
 | `createdBy.app`        | `"integr8-plus"` (exported from Integr8 Plus) or `"integr8-forms-ai"` (written by the forms AI tool).     |
 | `createdBy.version`    | The writer's version, `MAJOR.MINOR.PATCH` with an optional `-suffix`.                                     |
 | `createdAt`            | ISO 8601 date and time with a zone (`Z` or `+02:00`).                                                     |
@@ -101,10 +101,10 @@ Every object is **strict**: a key not described here is refused (a newer file sa
   `sections`; a section has an `id`, optional `title`, `description`, `visibleWhen` and
   `repeat`, and `fields` — its questions and Information blocks in reading order. Ids (answer
   keys) are `^[a-z][a-z0-9_]{0,63}$` and unique in the form; texts are
-  `{ "<language>": "<text>" }` with `en` and `ar`. The 18 question types are `text`,
+  `{ "<language>": "<text>" }` with `en` and `ar`. The 20 question types are `text`,
   `long_text`, `barcode`, `number`, `decimal`, `rating`, `date`, `time`, `datetime`,
   `dropdown`, `radio`, `multi_select`, `checkbox`, `yes_no`, `signature`, `photo`, `file`,
-  `gps`. The six library forms in `packages/form-engine/src/templates/` are complete examples.
+  `gps`, `job` and `customer` (the last two from schema version 2). The six library forms in `packages/form-engine/src/templates/` are complete examples.
 - **`schemaVersion`** is the lowest format that has everything the definition uses: 2 when it
   has Information blocks, page or section descriptions, or the format-2 calculations (dates, times,
   brackets); otherwise 1. `packFormPackage` sets it, as the API does when a draft is saved; a
@@ -118,6 +118,16 @@ Every object is **strict**: a key not described here is refused (a newer file sa
   `signatureRequired`, whether a job using the form needs a signature before it can close.
   `packFormPackage` defaults them to the database's defaults: every role but `hr_manager` and
   `inventory_manager`, no signature.
+
+- **`actions`** (format 2 only, left out when there are none): what a submission makes, as
+  the builder's Actions tab stores them (`formActionSchema` in
+  `packages/form-engine/src/actions.ts`): `expense_claim` and `expense_lines` (the daily expense
+  form), up to 10. They are checked against the definition as publishing checks them
+  (`checkFormPackage` reports them under `actions…` in `form.json`). `open_form` names another
+  form of the company by its id, so it never travels: export leaves it out and import refuses a
+  file with one (`package_form_invalid`). A format 1 file with `actions` is refused
+  (`package_invalid`). The shared library takes no form with actions
+  (`library_template_has_actions`); a company import keeps them on the new draft.
 
 ## `templates/<n>.json`
 
@@ -206,7 +216,9 @@ form has problems, so its templates could not be checked against it).
 
 Three version numbers, each refused when newer than the reader knows:
 
-- **`formatVersion`** (this file's layout and manifest): 1. It is raised whenever the layout or
+- **`formatVersion`** (this file's layout and manifest): 1, or 2 for a file whose `form.json`
+  has `actions` (writers keep writing 1 when there are none, so older servers still read every
+  form without actions). It is raised whenever the layout or
   the manifest changes, including a new optional field, because readers are strict. A reader
   checks it before anything else, so a newer file is reported as too new rather than as a list
   of entries it has never heard of. When it is raised, readers keep reading every older version.
