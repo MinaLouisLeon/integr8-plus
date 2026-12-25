@@ -312,7 +312,7 @@ jobs:
       # apps/desktop/.env.example lists them. None may be a secret.
       - name: Build the installer
         id: tauri
-        uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # v1.0.0
+        uses: tauri-apps/tauri-action@2bdb93444bec41549fade7826d20ae1631b599eb # v1.0.1
         env:
           VITE_API_BASE_URL: ${{ inputs.api-url }}
           VITE_APP_ENV: ${{ inputs.app-env }}
