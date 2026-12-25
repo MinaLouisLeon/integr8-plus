@@ -25,7 +25,7 @@ export interface SubmissionLink {
 export interface SubmissionActionResult {
   submissionId: string;
   formActionId: string;
-  kind: 'expense_claim' | 'open_form';
+  kind: 'expense_claim' | 'open_form' | 'expense_lines';
   outcome: SubmissionActionOutcome;
   claimId: string | null;
   linkId: string | null;
@@ -39,7 +39,7 @@ export interface SubmissionActionResult {
 export interface SubmissionActionResultInput {
   submissionId: string;
   formActionId: string;
-  kind: 'expense_claim' | 'open_form';
+  kind: 'expense_claim' | 'open_form' | 'expense_lines';
   outcome: SubmissionActionOutcome;
   claimId?: string | null;
   linkId?: string | null;
@@ -131,6 +131,24 @@ export class FormActionsRepository extends TenantScopedRepository {
       to: links.filter((link) => link.fromSubmissionId === submissionId),
       from: links.find((link) => link.toSubmissionId === submissionId) ?? null,
     };
+  }
+
+  /**
+   * For each of these submissions that a form action opened, the submission
+   * whose action opened it: to -> from. The phone shows a follow-up under the
+   * form it came from.
+   */
+  async openersOf(submissionIds: readonly string[]): Promise<Map<string, string>> {
+    if (submissionIds.length === 0) {
+      return new Map();
+    }
+    const rows = await this.db
+      .selectFrom('submission_links')
+      .select(['from_submission_id', 'to_submission_id'])
+      .where('tenant_id', '=', this.tenantId)
+      .where('to_submission_id', 'in', [...submissionIds])
+      .execute();
+    return new Map(rows.map((row) => [row.to_submission_id, row.from_submission_id]));
   }
 
   async results(submissionId: string): Promise<SubmissionActionResult[]> {

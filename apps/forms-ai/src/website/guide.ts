@@ -41,9 +41,10 @@ function overview(): string {
 An Integr8 Plus company issues PDF documents (certificates, reports) and can **share** them. Its own website then gets two pages, both asking Integr8 Plus from the website's **server** with a **website key** (\`i8wk_…\`) that Integr8 staff create for the company:
 
 - **The search page.** One search box: the company's customer types what the company gave them (a certificate number, a serial number) and gets **View** and **Download** for every shared document whose reference, or one of the fields the company made searchable, is exactly that. At most ${String(SEARCH_LIMIT)} come back; never the whole list, and never by the customer's name, so nobody can browse a company's documents.
-- **The document page**, \`/${DEFAULT_DOCUMENT_ROUTE}/<code>\`. When Integr8 points the company's document links at its website, every shared link and new QR code opens this page instead of Integr8's own (see section "document-page").
+- **The document page**, \`/${DEFAULT_DOCUMENT_ROUTE}/<code>\`. Every shared document's link and QR code opens this page on the company's website: Integr8 has no public page of its own for documents (see section "document-page").
 
 - The website must be **Next.js (App Router)**; the example uses a Server Action and a server component. Other stacks are not covered by this tool.
+- **The pages wear the website's own look**, never Integr8's: before writing them, study the site's design system (its theme or Tailwind config, CSS variables, fonts, components, layout and existing pages, and its i18n) and build the pages from it. The example's plain class names are only a starting point; never bring in Integr8 Plus colours, fonts or components.
 - This tool works offline: it never calls Integr8 and never holds the key. The developer tests the pages against the real API themselves.
 
 ## Order of work
@@ -51,9 +52,9 @@ An Integr8 Plus company issues PDF documents (certificates, reports) and can **s
 1. \`get_website_guide\` "setup": confirm the developer has the key, the API address and the switches.
 2. \`get_website_api\`: the exact requests and answers.
 3. \`get_website_example\`: the files for both pages (options: the search page's folder, the document page's folder, src folder, language).
-4. Add them to the website, fitted to its styling, layout and i18n.
+4. Add them to the website, built from its own design system (components, theme, fonts), layout and i18n. If the site already has a search or a document page, connect that one instead of adding a second.
 5. \`check_website_integration\` with the website's folder; fix every problem, then the warnings.
-6. Tell Integr8 the document page's address (\`https://<site>/${DEFAULT_DOCUMENT_ROUTE}/{code}\`) so staff point the company's links at it.
+6. Deploy the pages **before the company shares any document**: shared links and QR codes open the website at once, so without the page they open a "not found". If the document page lives somewhere other than \`/${DEFAULT_DOCUMENT_ROUTE}/<code>\`, tell Integr8 its address so staff set the company's document link address to it.
 7. The developer sets the environment, runs the site and tries a shared document, its link, a wrong number and a made-up code.
 
 ${contents()}`;
@@ -76,7 +77,7 @@ function setup(): string {
 
 ## The document link address (Integr8 staff)
 
-On the company's page in the staff desktop app (Website and apps → **Document link address**), staff set where shared links and new QR codes open: \`https://<the registered website>/${DEFAULT_DOCUMENT_ROUTE}/{code}\` by default, on the company's registered website or a host under it. Set it **after** the document page is live: until then links keep opening Integr8's own page. QR codes printed before keep working at Integr8's address.
+Shared links and QR codes always open the company's website: \`<the registered website>/${DEFAULT_DOCUMENT_ROUTE}/<code>\` unless staff set another address on the company's page in the staff desktop app (Website and apps → **Document link address**, on the registered website or a host under it, with \`{code}\` where the code goes). A company with no registered website cannot share documents at all. Integr8 serves no document page of its own, so the website's page must be live before anything is shared. A QR code already printed keeps the address it was printed with: if the address changes later, keep the old one working too (a redirect to the new page).
 
 ## The environment (server only)
 
@@ -120,14 +121,14 @@ The visitor always sees "not found"; the server log says why.
 | 429 \`rate_limited\` | Over ${String(LOOKUPS_PER_MINUTE)} lookups a minute with this key. | Wait (\`Retry-After\` header); add a per-visitor limit. |
 | 200 \`found: false\` (search) | No shared document whose reference or searchable field is exactly what was typed. | Check the document's Sharing switch, that its link was not stopped or expired, and that the text matches a field exactly (capitals and extra spaces are ignored; part of a value does not match). A customer name never matches. |
 | 200 \`found: false\` (document page) | The code is not one of this company's shared, live documents. | Check the document's Sharing switch and its link in the company's register. A code from another company's document is never found with this key. |
-| Shared links open a 404 on the website | Integr8 pointed the links at the website before the page existed, or at another address. | Add the document page at the address Integr8 set (\`get_website_example\` "documentRoute"), or ask Integr8 to change the address. |
+| Shared links open a 404 on the website | Documents were shared before the page was deployed, or the page is not at the address the links use. | Add the document page at that address (\`/${DEFAULT_DOCUMENT_ROUTE}/<code>\`, or the document link address Integr8 set; \`get_website_example\` "documentRoute"), or ask Integr8 to change the address. |
 `;
 }
 
 function documentPage(): string {
   return `# The document page: /${DEFAULT_DOCUMENT_ROUTE}/<code>
 
-Every shared document has a link and a QR code. By default they open Integr8's own page. When Integr8 staff set the company's **document link address** (for example \`https://www.example.com/${DEFAULT_DOCUMENT_ROUTE}/{code}\`), every link shown or copied from then on, every share by email or WhatsApp, and the QR code on every new PDF open **the company's website** instead, with the document's code in the address.
+Every shared document has a link and a QR code, and they open **the company's website**, with the document's code in the address: \`<the registered website>/${DEFAULT_DOCUMENT_ROUTE}/<code>\`, or the company's **document link address** when Integr8 staff set one (for example \`https://docs.example.com/certificates/{code}\`). The link shown or copied in the app, every share by email or WhatsApp, and the QR code on the PDF all use it. Integr8 has no public page for documents, so this page is the only place a shared document can be opened.
 
 So the website needs a page at that address:
 
@@ -137,7 +138,7 @@ So the website needs a page at that address:
 - Anything else: "This link is not valid" — the same words whatever the reason.
 - Not indexed (\`robots: { index: false }\`).
 
-\`get_website_example\` writes this page (option \`documentRoute\`, "${DEFAULT_DOCUMENT_ROUTE}" by default) beside the search page. Once it is deployed, give Integr8 its address; links switch over when staff save it. QR codes printed earlier keep opening Integr8's page, which keeps working.
+\`get_website_example\` writes this page (option \`documentRoute\`, "${DEFAULT_DOCUMENT_ROUTE}" by default) beside the search page. Deploy it before the company shares anything. At any other address, give Integr8 that address so staff set it as the document link address; QR codes printed before a change keep their old address, so keep it working (a redirect).
 `;
 }
 

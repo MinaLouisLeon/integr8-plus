@@ -16,10 +16,10 @@ import {
 
 /**
  * Months and fiscal years (ADR-0009). Nothing posts into a locked month: an
- * owner or admin locks a month once it is closed, and only the owner unlocks
- * one, saying why. Closing a year posts one journal on its last day moving
- * income and expenses into retained earnings and locks its months; only the
- * owner reopens it, with a reason.
+ * owner, admin or accountant locks a month once it is closed, and only the
+ * owner or the accountant (`ledger.unlock`) unlocks one, saying why. Closing a
+ * year posts one journal on its last day moving income and expenses into
+ * retained earnings and locks its months; only they reopen it, with a reason.
  */
 export function LedgerPeriodsScreen() {
   const { t } = useTranslation();

@@ -1,7 +1,8 @@
 import { BLOCK_COLOURS, DOCUMENT_FONT_KEYS } from '@integr8/document-render';
-import { FIELD_TYPES, INFORMATION_STYLES } from '@integr8/form-engine';
+import { FIELD_TYPES, FORM_ACTION_KINDS, INFORMATION_STYLES } from '@integr8/form-engine';
 import { describe, expect, it } from 'vitest';
 import {
+  ACTION_NOTES,
   BLOCK_NOTES,
   BLOCK_OPTION_NOTES,
   blockShapes,
@@ -28,9 +29,18 @@ describe('the format guide', () => {
     }
   });
 
+  it('documents every form action kind', () => {
+    const text = guideSection('actions');
+    for (const kind of FORM_ACTION_KINDS) {
+      expect(ACTION_NOTES[kind]).toBeTruthy();
+      expect(text).toContain(`| \`${kind}\` |`);
+    }
+    expect(text).toContain('{{line.type}}');
+  });
+
   it('documents every question type and every property of each', () => {
     const text = guideSection('questions');
-    expect(FIELD_TYPES).toHaveLength(18);
+    expect(FIELD_TYPES).toHaveLength(20);
     for (const { type } of FIELD_TYPES) {
       expect(QUESTION_NOTES[type]).toBeTruthy();
       expect(text).toContain(`| \`${type}\` |`);

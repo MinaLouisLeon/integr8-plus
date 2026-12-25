@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { openJobs } from './queries.js';
+import { openJobs, pickableRecords } from './queries.js';
 import { searchLocal } from './search.js';
 import { applySnapshot } from './snapshot.js';
 import { customerDetail, me, uuid, workOrderDetail } from './testing/fixtures.js';
@@ -66,5 +66,22 @@ describe('the job list', () => {
 
     const found = await db.read((sql) => searchLocal(sql, 'quarterly'));
     expect(found.workOrders[0]).toMatchObject({ coverage: 'covered', maintenance: true });
+  });
+});
+
+describe('what a job or customer question offers on the phone', () => {
+  it('offers the jobs and customers the phone holds, named as the answer keeps them', async () => {
+    const { db } = await openTestDatabase();
+    const customer = customerDetail();
+    const job = workOrderDetail(customer, { title: 'Chiller service' });
+    await db.write(['work_orders'], (sql) =>
+      applySnapshot(sql, { me: me(), workOrders: [job], customers: [customer], forms: [] }, NOW),
+    );
+    const jobs = await db.read((sql) => pickableRecords(sql, 'job'));
+    expect(jobs).toEqual([
+      { id: job.workOrder.id, label: `${job.workOrder.referenceLabel} · Chiller service` },
+    ]);
+    const customers = await db.read((sql) => pickableRecords(sql, 'customer'));
+    expect(customers).toEqual([{ id: customer.customer.id, label: customer.customer.name }]);
   });
 });

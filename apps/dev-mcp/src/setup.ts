@@ -99,7 +99,7 @@ export function registerSetupTools(server: McpServer, deps: SetupToolDeps): void
     {
       title: 'Create a real company, in setup',
       description:
-        'Creates a REAL company (not a test company) for Integr8 to set up: it starts in its setup phase, so this server may set it up (set_company_setup, add_member, call_api as "company" for branding, roles, job types and forms) and its owner’s invitation is held. Nobody is emailed and nobody can sign in until Integr8 staff press Publish in the staff app (company page, Setup), which sends the invitations and ends this server’s access. Before calling: confirm the name, slug and owner email with the person, and on production say what you are about to do and wait for their yes. Then call use_company with the slug.',
+        'Creates a REAL company (not a test company) for Integr8 to set up: it starts in its setup phase, so this server may set it up (set_company_setup, add_member, call_api as "company" for branding, roles, job types and forms) and its owner’s invitation is held. Nobody is emailed and nobody can sign in until Integr8 staff press Publish in the staff app (company page, Setup), which sends the invitations and ends this server’s access. It starts with no job types and no switchable menu tab shown (unless tabs are given), so nothing is there that the person did not choose; ask for them. Before calling: confirm the name, slug, owner email, website and plan with the person, and on production say what you are about to do and wait for their yes. Then call use_company with the slug.',
       inputSchema: {
         name: z.string().min(1).max(200).describe('The company’s name, as its people will see it.'),
         slug: z
@@ -110,12 +110,19 @@ export function registerSetupTools(server: McpServer, deps: SetupToolDeps): void
           .describe('Short name: lower case letters, digits and hyphens. Fixed for good.'),
         ownerEmail: z.string().max(320).describe('The owner’s email; invited when published.'),
         websiteUrl: z.string().max(2048).optional().describe('The company’s website, https.'),
-        plan: z.enum(['trial', 'starter', 'standard', 'enterprise']).optional(),
+        plan: z
+          .string()
+          .regex(/^[a-z][a-z0-9_]{1,39}$/u)
+          .describe(
+            'The plan key the person chose, from the staff app’s Plans page. Required: there is no default plan.',
+          ),
         tabs: z
           .array(z.string().max(64))
           .max(200)
           .optional()
-          .describe('Menu tabs to show, by navigation key; absent shows every tab.'),
+          .describe(
+            'Menu tabs to show, by navigation key, only as the person chose them; absent shows none (the modules stage asks).',
+          ),
       },
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     },
@@ -131,8 +138,12 @@ export function registerSetupTools(server: McpServer, deps: SetupToolDeps): void
             isTest: false,
             sendInvitation: false,
             ...(input.websiteUrl === undefined ? {} : { websiteUrl: input.websiteUrl }),
-            ...(input.plan === undefined ? {} : { plan: input.plan }),
-            ...(input.tabs === undefined ? {} : { tabs: input.tabs }),
+            plan: input.plan,
+            // Nothing the person did not choose: the API would otherwise seed
+            // five starter job types and show every tab. The modules and forms
+            // stages ask for both.
+            tabs: input.tabs ?? [],
+            jobTypes: [],
           },
         });
         if (answer.status !== 201) {
@@ -155,7 +166,7 @@ export function registerSetupTools(server: McpServer, deps: SetupToolDeps): void
     {
       title: 'Set a company’s modules, tabs, website and assistant',
       description:
-        'For the chosen company (a test company, or a real one in setup): the menu tabs it shows (which also switch their modules), single modules by flag key (e.g. "crm": true), its website address and whether its desktop and phone apps show the assistant. Whether its apps are built and how its phone app is published stay the staff app’s. Branding (logo, colours, theme, name) is set as the company: call_api PATCH /v1/settings as "company".',
+        'For the chosen company (a test company, or a real one in setup): the menu tabs it shows (which also switch their modules), single modules by flag key (e.g. "crm": true), its website address and whether its desktop and phone apps show the assistant. Its apps are switched on and built with start_app_build (after the person agrees); how its phone app is published stays the staff app’s. Branding (logo, colours, theme, name) is set as the company: call_api PATCH /v1/settings as "company".',
       inputSchema: {
         tabs: z.array(z.string().max(64)).max(200).optional(),
         modules: z.record(z.string().max(64), z.boolean()).optional(),
@@ -399,7 +410,7 @@ ${describeAnswer(saved)}`);
             ? 'in setup'
             : company.setupOpenUntil !== null
               ? `published, reopened for setup until ${company.setupOpenUntil} (setup routes only)`
-              : 'published';
+              : 'published and LIVE (its setup only; its people are the staff app’s)';
         const modulesOn = Object.entries(company.featureFlags)
           .filter(([, on]) => on)
           .map(([key]) => key);
@@ -407,17 +418,20 @@ ${describeAnswer(saved)}`);
         const missing = [
           ...(company.settings.websiteUrl === null ? ['a website address (optional)'] : []),
           ...(owner === undefined ? ['an owner waiting for an invitation, or already in'] : []),
+          ...(company.settings.tabs.length === 0 ? ['the menu tabs it shows'] : []),
           ...(formCount === 0 ? ['at least one published form'] : []),
           ...(jobTypeCount === 0 ? ['job types'] : []),
           ...(company.isTest || company.settings.appsEnabled
             ? []
-            : ['its own apps switched on and built (staff app, Apps): publishing needs them']),
+            : [
+                'its own apps switched on and built (start_app_build, after the person agrees): publishing needs them',
+              ]),
         ];
         return text(
           [
             `${company.name} (${company.slug}): ${phase}.`,
             `Website: ${company.settings.websiteUrl ?? 'none'}`,
-            `Tabs: ${company.settings.tabs.length === 0 ? 'all' : company.settings.tabs.join(', ')}`,
+            `Tabs: ${company.settings.tabs.length === 0 ? 'none chosen yet (only the dashboard, forms and branding show)' : company.settings.tabs.join(', ')}`,
             `Modules on: ${modulesOn.length === 0 ? 'none' : modulesOn.join(', ')}`,
             `Forms: ${formCount === undefined ? `not readable (${String(forms.status)})` : String(formCount)}`,
             `Job types: ${jobTypeCount === undefined ? `not readable (${String(jobTypes.status)})` : String(jobTypeCount)}`,

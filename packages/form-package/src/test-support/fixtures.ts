@@ -6,7 +6,7 @@
  */
 import { createHash } from 'node:crypto';
 import { emptyDesign, type TemplateDesign } from '@integr8/document-render';
-import type { FormDefinition } from '@integr8/form-engine';
+import type { FormAction, FormDefinition } from '@integr8/form-engine';
 import { FORM_TEMPLATES } from '@integr8/form-engine/templates';
 import type { FormPackageInput } from '../pack.js';
 import { writeZip, type ZipEntryInput } from '../zip.js';
@@ -43,6 +43,102 @@ export function boilerDefinition(): FormDefinition {
     throw new Error('The boiler service template is gone');
   }
   return structuredClone(template.definition);
+}
+
+/**
+ * A daily expense form (package format 2): a repeating section of lines, a
+ * type, a typed amount or km at a rate for mileage, a receipt and a note.
+ */
+export function expenseDefinition(): FormDefinition {
+  return {
+    schemaVersion: 1,
+    title: { en: 'Daily expenses', ar: 'المصروفات اليومية' },
+    pages: [
+      {
+        id: 'expenses',
+        title: { en: 'Expenses', ar: 'المصروفات' },
+        sections: [
+          {
+            id: 'lines',
+            title: { en: 'Lines', ar: 'البنود' },
+            repeat: { maxEntries: 20, entryLabel: { en: 'Expense', ar: 'مصروف' } },
+            fields: [
+              {
+                id: 'type',
+                type: 'dropdown',
+                label: { en: 'Type', ar: 'النوع' },
+                required: true,
+                options: [
+                  { value: 'fuel', label: { en: 'Fuel', ar: 'وقود' } },
+                  { value: 'meals', label: { en: 'Meals', ar: 'وجبات' } },
+                  { value: 'mileage', label: { en: 'Mileage', ar: 'بدل انتقال' } },
+                ],
+              },
+              {
+                id: 'amount',
+                type: 'decimal',
+                label: { en: 'Amount', ar: 'المبلغ' },
+                decimalPlaces: 2,
+                visibleWhen: {
+                  kind: 'compare',
+                  operator: 'ne',
+                  left: { kind: 'answer', field: 'type' },
+                  right: { kind: 'text', value: 'mileage' },
+                },
+              },
+              {
+                id: 'km',
+                type: 'decimal',
+                label: { en: 'Kilometres', ar: 'الكيلومترات' },
+                decimalPlaces: 1,
+                visibleWhen: {
+                  kind: 'compare',
+                  operator: 'eq',
+                  left: { kind: 'answer', field: 'type' },
+                  right: { kind: 'text', value: 'mileage' },
+                },
+              },
+              {
+                id: 'mileage_amount',
+                type: 'decimal',
+                label: { en: 'Mileage amount', ar: 'مبلغ الانتقال' },
+                decimalPlaces: 2,
+                visibleWhen: {
+                  kind: 'compare',
+                  operator: 'eq',
+                  left: { kind: 'answer', field: 'type' },
+                  right: { kind: 'text', value: 'mileage' },
+                },
+                calculation: {
+                  kind: 'arithmetic',
+                  operator: 'multiply',
+                  left: { kind: 'answer', field: 'km' },
+                  right: { kind: 'number', value: '2.5' },
+                },
+              },
+              { id: 'receipt', type: 'photo', label: { en: 'Receipt', ar: 'الإيصال' } },
+              { id: 'note', type: 'text', label: { en: 'Note', ar: 'ملاحظة' } },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+}
+
+export function expenseActions(): FormAction[] {
+  return [
+    {
+      id: 'lines',
+      kind: 'expense_lines',
+      section: 'lines',
+      type: { field: 'type' },
+      amount: { fields: ['amount', 'mileage_amount'] },
+      receipts: { field: 'receipt' },
+      note: { field: 'note' },
+      description: { en: '{{line.type}}: {{line.note}}', ar: '{{line.type}}: {{line.note}}' },
+    },
+  ];
 }
 
 /** A template naming two of the boiler form's questions, with a background and a picture. */

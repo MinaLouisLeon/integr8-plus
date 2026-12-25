@@ -17,13 +17,12 @@ describe('the dashboard map', () => {
     expect(new Set(keys).size).toBe(keys.length);
   });
 
-  it('shows an owner the company screens and the form list in one menu (P42)', () => {
-    const keys = visibleNavigation(permissionsFor('owner'))
+  it('shows an owner the company screens in one menu (P42)', () => {
+    const keys = visibleNavigation(permissionsHeld({ role: 'owner' }))
       .flatMap((g) => g.sections)
       .map((s) => s.key);
     expect(keys).toEqual(
       expect.arrayContaining([
-        'forms',
         'schedule',
         'getStarted',
         'people',
@@ -45,6 +44,25 @@ describe('the dashboard map', () => {
     expect(withIt.map((s) => s.key)).toContain('assistant');
     expect(withIt[0]?.key).toBe('dashboard');
     expect(withIt[1]?.key).toBe('assistant');
+  });
+
+  it('shows the set-up group only to staff acting as the company', () => {
+    for (const role of ['owner', 'admin', 'engineer'] as const) {
+      const groups = visibleNavigation(permissionsHeld({ role }));
+      expect(
+        groups.map((g) => g.group),
+        role,
+      ).not.toContain('setup');
+    }
+    const staff = visibleNavigation(
+      permissionsHeld({ role: 'owner', impersonatedBy: { pid: 'p', gid: 'g' } }),
+    );
+    expect(staff.find((g) => g.group === 'setup')?.sections.map((s) => s.key)).toEqual([
+      'forms',
+      'jobTypes',
+      'branding',
+      'eInvoicingSwitch',
+    ]);
   });
 
   it('shows branding only to staff sitting in the seat', () => {

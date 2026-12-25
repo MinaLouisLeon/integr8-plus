@@ -732,6 +732,7 @@ export const createBusinessDocumentRoute = defineRoute({
     }
     // Refused now rather than after printing, when the company is already full.
     await assertUploadFits({
+      tenantId: principal.tenantId,
       plan: await planFor(principal.tenantId),
       usage: await withTenant(principal.tenantId, (tx) => tx.files.usage()),
       incomingBytes: 1,

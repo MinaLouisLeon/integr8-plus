@@ -98,6 +98,7 @@ export function readUpload(bytes: Uint8Array | undefined): {
   return {
     unpacked,
     check: checkFormPackage({
+      actions: unpacked.actions,
       form: unpacked.form,
       templates: unpacked.templates,
       files: unpacked.files,

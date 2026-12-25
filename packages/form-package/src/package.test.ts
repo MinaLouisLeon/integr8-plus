@@ -14,6 +14,8 @@ import {
   boilerDefinition,
   boilerDesign,
   boilerInput,
+  expenseActions,
+  expenseDefinition,
   JPEG,
   jsonBytes,
   LOGO_ID,
@@ -79,7 +81,8 @@ describe('a round trip', () => {
 
     expect(unpacked.manifest).toMatchObject({
       format: 'integr8form',
-      formatVersion: FORM_PACKAGE_FORMAT_VERSION,
+      // No actions: still format 1, so an older Integr8 Plus reads it.
+      formatVersion: 1,
       createdBy: { app: 'integr8-plus', version: '1.3.0' },
       createdAt: '2026-11-01T09:30:00.000Z',
       form: {
@@ -134,6 +137,24 @@ describe('a round trip', () => {
       fillRoles: ['owner', 'admin', 'dispatcher', 'engineer', 'viewer'],
       signatureRequired: false,
     });
+  });
+
+  it('carries a monthly form’s period, and refuses one it does not know', () => {
+    const packed = packFormPackage({
+      createdBy: { app: 'integr8-forms-ai', version: '1.3.0' },
+      definition: boilerDefinition(),
+      source: 'draft',
+      settings: { period: 'month' },
+    });
+    expect(unpackFormPackage(packed).settings.period).toBe('month');
+    expect(() =>
+      packFormPackage({
+        createdBy: { app: 'integr8-forms-ai', version: '1.3.0' },
+        definition: boilerDefinition(),
+        source: 'draft',
+        settings: { period: 'week' as 'month' },
+      }),
+    ).toThrow(/settings are not valid/u);
   });
 
   it('carries every kind of WebP', () => {
@@ -835,5 +856,67 @@ describe('deflated entries are inflated, stored ones are not', () => {
       new Date(),
     );
     expect(unpackFormPackage(zip).files).toHaveLength(2);
+  });
+});
+
+describe('a form with actions (package format 2)', () => {
+  const expenseInput = () => ({
+    createdBy: { app: 'integr8-forms-ai' as const, version: '2.3.0' },
+    createdAt: new Date('2026-12-14T09:00:00.000Z'),
+    definition: expenseDefinition(),
+    source: 'draft' as const,
+    actions: expenseActions(),
+  });
+
+  it('carries the expense lines action and reads it back', () => {
+    const unpacked = unpackFormPackage(packFormPackage(expenseInput()));
+    expect(unpacked.manifest.formatVersion).toBe(2);
+    expect(FORM_PACKAGE_FORMAT_VERSION).toBe(2);
+    expect(unpacked.actions).toEqual(expenseActions());
+    expect(
+      checkFormPackage({ form: unpacked.form, actions: unpacked.actions, templates: [] }).ok,
+    ).toBe(true);
+  });
+
+  it('reads a format 1 file as having no actions', () => {
+    expect(unpackFormPackage(zipRaw(rawBoiler())).actions).toEqual([]);
+  });
+
+  it('refuses actions in a file that says it is format 1', () => {
+    const raw = rawBoiler();
+    raw.form = { ...(raw.form as Record<string, unknown>), actions: expenseActions() };
+    expect(() => unpackFormPackage(zipRaw(raw))).toThrow(FormPackageError);
+  });
+
+  it('refuses a follow-up form, which names a form in one company', () => {
+    let failure: unknown;
+    try {
+      packFormPackage({
+        ...expenseInput(),
+        actions: [
+          {
+            id: 'next',
+            kind: 'open_form',
+            form: '0b8f8f7e-3c1a-4d2b-9e6f-1a2b3c4d5e6f',
+            required: false,
+          },
+        ],
+      });
+    } catch (error) {
+      failure = error;
+    }
+    expect(failure).toBeInstanceOf(FormPackageError);
+    expect((failure as FormPackageError).code).toBe('package_form_invalid');
+  });
+
+  it('checks the actions against the form as publishing does', () => {
+    const [lines] = expenseActions();
+    const check = checkFormPackage({
+      form: expenseDefinition(),
+      actions: [{ ...lines, type: { field: 'nowhere' } }],
+    });
+    expect(check.ok).toBe(false);
+    expect(check.problems[0]).toMatchObject({ entry: 'form.json' });
+    expect(check.problems[0]?.path.startsWith('actions[0]')).toBe(true);
   });
 });

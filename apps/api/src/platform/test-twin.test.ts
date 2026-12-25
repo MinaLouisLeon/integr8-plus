@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { freeTwinSlug, remapActions, twinEmail } from './test-twin.js';
+import { freeTwinSlug, remapActions, twinEmail, twinRoleEmail } from './test-twin.js';
 
 describe('freeTwinSlug', () => {
   it('takes <slug>-twin, then numbers', async () => {
@@ -48,5 +48,19 @@ describe('remapActions', () => {
 describe('twinEmail', () => {
   it('is under example.com, which never receives mail', () => {
     expect(twinEmail('hr_manager', 'acme-twin')).toBe('hr.manager@acme-twin.test-twin.example.com');
+  });
+});
+
+describe('twinRoleEmail', () => {
+  it('names a company role in plain letters, with its number', () => {
+    expect(twinRoleEmail('Senior Engineer (Gas)', 2, 'acme-twin')).toBe(
+      'senior-engineer-gas-2@acme-twin.test-twin.example.com',
+    );
+  });
+
+  it('falls back to "company-role" for a name with no plain letters', () => {
+    expect(twinRoleEmail('مهندس أول', 1, 'acme-twin')).toBe(
+      'company-role-1@acme-twin.test-twin.example.com',
+    );
   });
 });

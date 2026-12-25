@@ -57,6 +57,11 @@ export interface ExpenseClaim {
   amountNote: string | null;
   /** What is posted and paid back: the approved amount, or the amount claimed. */
   payableAmount: string;
+  /** The entry an `expense_lines` action made it from (0025). */
+  formEntryId: string | null;
+  customerId: string | null;
+  /** The claim this one replaced when its claimant changed a waiting line (0025). */
+  replacesClaimId: string | null;
   version: number;
 }
 
@@ -72,12 +77,21 @@ export interface ExpenseClaimInput {
   /** Set when a form action makes the claim (P40); both or neither. */
   submissionId?: string | null;
   formActionId?: string | null;
+  /** Set when an `expense_lines` action makes the claim (0025); needs the two above. */
+  formEntryId?: string | null;
+  customerId?: string | null;
+  /** The waiting claim this one replaces; the caller withdraws it in the same transaction. */
+  replacesClaimId?: string | null;
 }
 
 export interface ExpenseClaimQuery {
   claimantId?: string | undefined;
   statuses?: readonly ExpenseClaimStatus[] | undefined;
   reference?: number | undefined;
+  /** Spent on or after this day, `YYYY-MM-DD`. */
+  from?: string | undefined;
+  /** Spent on or before this day, `YYYY-MM-DD`. */
+  to?: string | undefined;
   before?: { at: string; id: string } | undefined;
   limit: number;
 }
@@ -120,6 +134,9 @@ function toClaim(row: Selectable<HrExpenseClaimsTable>): ExpenseClaim {
     approvedAmount: row.approved_amount === null ? null : trimDecimal(row.approved_amount),
     amountNote: row.amount_note,
     payableAmount: trimDecimal(row.approved_amount ?? row.amount),
+    formEntryId: row.form_entry_id,
+    customerId: row.customer_id,
+    replacesClaimId: row.replaces_claim_id,
     version: row.version,
   };
 }
@@ -289,6 +306,9 @@ export class HrExpensesRepository extends TenantScopedRepository {
         client_action_id: input.clientActionId ?? null,
         submission_id: input.submissionId ?? null,
         form_action_id: input.formActionId ?? null,
+        form_entry_id: input.formEntryId ?? null,
+        customer_id: input.customerId ?? null,
+        replaces_claim_id: input.replacesClaimId ?? null,
       })
       .returningAll()
       .executeTakeFirstOrThrow();
@@ -312,6 +332,12 @@ export class HrExpensesRepository extends TenantScopedRepository {
     }
     if (query.reference !== undefined) {
       select = select.where('reference', '=', query.reference);
+    }
+    if (query.from !== undefined) {
+      select = select.where('spent_on', '>=', query.from);
+    }
+    if (query.to !== undefined) {
+      select = select.where('spent_on', '<=', query.to);
     }
     if (query.before !== undefined) {
       const { at, id } = query.before;
@@ -385,6 +411,48 @@ export class HrExpensesRepository extends TenantScopedRepository {
       .orderBy('submitted_at')
       .execute();
     return rows.map(toClaim);
+  }
+
+  /**
+   * Every claim spent in these days, whatever its status, for a month's review
+   * and its export: by claimant, then day, then number.
+   */
+  async forPeriod(from: string, to: string): Promise<ExpenseClaim[]> {
+    const rows = await this.db
+      .selectFrom('hr_expense_claims')
+      .selectAll()
+      .where('tenant_id', '=', this.tenantId)
+      .where('spent_on', '>=', from)
+      .where('spent_on', '<=', to)
+      .orderBy('claimant_id')
+      .orderBy('spent_on')
+      .orderBy('reference')
+      .execute();
+    return rows.map(toClaim);
+  }
+
+  /** How many claims spent in these days still wait for a decision. */
+  async waitingInPeriod(from: string, to: string): Promise<number> {
+    const row = await this.db
+      .selectFrom('hr_expense_claims')
+      .select(sql<number>`count(*)::int`.as('n'))
+      .where('tenant_id', '=', this.tenantId)
+      .where('status', '=', 'submitted')
+      .where('spent_on', '>=', from)
+      .where('spent_on', '<=', to)
+      .executeTakeFirst();
+    return row?.n ?? 0;
+  }
+
+  /** The claim that replaced this one, when its claimant changed the line. */
+  async replacementOf(id: string): Promise<ExpenseClaim | undefined> {
+    const row = await this.db
+      .selectFrom('hr_expense_claims')
+      .selectAll()
+      .where('tenant_id', '=', this.tenantId)
+      .where('replaces_claim_id', '=', id)
+      .executeTakeFirst();
+    return row === undefined ? undefined : toClaim(row);
   }
 
   /** Claims of a job, newest first. */

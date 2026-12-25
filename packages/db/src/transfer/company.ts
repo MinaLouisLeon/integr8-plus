@@ -188,6 +188,15 @@ export async function writeCompany(
 
     await client.query('set local session_replication_role = origin');
     await verifyReferences(client, source.tenantId, [...here.keys()]);
+    // The rows went in with triggers off, so the company's plan is marked used
+    // here, as taking it would have (0026).
+    await client.query(
+      `update plan_allowances set first_used_at = now()
+        where first_used_at is null
+          and plan in (select plan from tenants where id = $1
+                       union select plan from subscriptions where tenant_id = $1)`,
+      [source.tenantId],
+    );
     // Rows dated in years this server has no partition for yet get their own.
     await client.query('select ensure_year_partitions()');
     await client.query('commit');
@@ -244,6 +253,12 @@ async function verifyReferences(
       [tenantId],
     );
     const n = Number(result.rows[0]?.n ?? 0);
+    if (n > 0 && (key.name === 'tenants_plan_fk' || key.name === 'subscriptions_plan_fk')) {
+      // Plans are made by staff on each server (0026), so this one is not missing from the archive.
+      throw new TransferRefusedError(
+        'The company is on a plan this server does not have. Create a plan with the same key on this server first. Nothing was imported.',
+      );
+    }
     if (n > 0) broken.push(`${key.name} (${String(n)} rows of ${key.child})`);
   }
   if (broken.length > 0) {

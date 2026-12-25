@@ -127,6 +127,12 @@ export function formatAnswer(field: Field, value: unknown, context: FormatContex
       });
     case 'signature':
       return words.ticked;
+    case 'job':
+    case 'customer': {
+      // The record's name as it was when the question was answered.
+      const record = value as { label?: unknown };
+      return typeof record.label === 'string' ? record.label : words.unanswered;
+    }
     default:
       return String(value);
   }

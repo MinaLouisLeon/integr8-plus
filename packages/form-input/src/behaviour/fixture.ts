@@ -409,6 +409,8 @@ export const EVERYTHING_FORM: FormDefinition = {
               acceptedTypes: ['application/pdf'],
             },
             { id: 'location', type: 'gps', label: t('Location', 'الموقع') },
+            { id: 'for_job', type: 'job', label: t('For which job?', 'لأي مهمة؟') },
+            { id: 'for_customer', type: 'customer', label: t('For which customer?', 'لأي عميل؟') },
             {
               id: 'customer_signature',
               type: 'signature',

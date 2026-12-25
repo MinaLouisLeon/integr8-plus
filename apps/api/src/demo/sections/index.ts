@@ -2,6 +2,7 @@ import type { DemoContext } from '../context.js';
 import { seedAssetsAndContracts } from './assets.js';
 import { seedCrm } from './crm.js';
 import { holdCustomers, seedCustomers } from './customers.js';
+import { seedDailyExpenses } from './daily-expenses.js';
 import { seedEInvoicing } from './e-invoicing.js';
 import { seedFieldService } from './field-service.js';
 import { seedFinance } from './finance.js';
@@ -52,6 +53,12 @@ export const DEMO_SECTIONS: readonly DemoSection[] = [
   { key: 'crm', name: 'CRM: pipelines, leads, opportunities, activities', run: seedCrm },
   { key: 'sales', name: 'Sales: quotes, orders, deliveries', run: seedSales },
   { key: 'hr', name: 'HR: employees, expenses, payroll', run: seedHr },
+  // After HR, whose expense categories the form's types match by name.
+  {
+    key: 'daily-expenses',
+    name: 'Daily expense form and a month of expense lines',
+    run: seedDailyExpenses,
+  },
   { key: 'finance', name: 'Finance: invoices, credit notes, payments', run: seedFinance },
   { key: 'e-invoicing', name: 'E-invoicing (ETA) setup and documents', run: seedEInvoicing },
   { key: 'ledger', name: 'Ledger: journals, postings, periods', run: seedLedgerActivity },

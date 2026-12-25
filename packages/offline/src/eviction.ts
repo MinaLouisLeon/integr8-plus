@@ -47,6 +47,13 @@ export interface EvictionOutcome {
 const FORMS_OF_KEPT_JOBS = `select json_extract(listed.value, '$.formId')
   from work_orders, json_each(work_orders.data, '$.forms') as listed`;
 
+/** The first day of last month, UTC: near enough for keeping sheets a month longer. */
+function previousMonthStart(now: Date): string {
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1))
+    .toISOString()
+    .slice(0, 10);
+}
+
 export async function evict(
   sql: SqlConnection,
   now: Date,
@@ -67,7 +74,11 @@ export async function evict(
     `delete from submissions
      where server_revision is not null and status = 'submitted'
        and (work_order_id is null or work_order_id not in (select id from work_orders))
+       and (period_start is null or period_start < ?)
        and id not in (select entity_id from outbox where state <> 'done')`,
+    // A sent monthly sheet (P49) stays while its month or the next runs, so the
+    // phone knows this month's is sent and does not start another.
+    [previousMonthStart(now)],
   );
 
   const uploaded = await sql.all<{
@@ -111,7 +122,8 @@ export async function evict(
      where id not in (${UNSENT_FORM_VERSION_IDS})
        and id not in (
          select live_version_id from forms
-         where live_version_id is not null and id in (${FORMS_OF_KEPT_JOBS})
+         where live_version_id is not null
+           and (id in (${FORMS_OF_KEPT_JOBS}) or period = 'month')
        )
        and id not in (select form_version_id from submissions)`,
   );
@@ -119,7 +131,8 @@ export async function evict(
   const forms = await sql.run(
     `delete from forms
      where id not in (select form_id from form_versions)
-       and id not in (${FORMS_OF_KEPT_JOBS})`,
+       and id not in (${FORMS_OF_KEPT_JOBS})
+       and (period is null or period <> 'month')`,
   );
 
   const orphaned = await sql.all<{ id: string; local_path: string }>(

@@ -99,7 +99,7 @@ Every screen is available in English and Arabic, and the Dashboard shows where y
       title: 'Roles, permissions and the People screen',
       summary:
         'The eight built-in roles, what each may do, the HR and inventory grants, company roles of your own, and inviting or removing people.',
-      body: `Everybody in a company holds one role. Owner does everything, including company settings, billing, defining company roles and unlocking closed months. Admin does everything an owner does except change the company itself and its subscription. Dispatcher runs the day: customers, work orders, dispatching, filling forms, and the day-to-day CRM, stock, purchasing drafts, quotes and draft invoices. Engineer works the jobs assigned to them, fills forms, records parts from their van and registers assets on site. Viewer reads everything and changes nothing. HR manager keeps employees, expense claims and payroll. Inventory manager keeps items, stock, vans, suppliers, purchase orders and manufacturing. Accountant keeps the books: issues invoices and credit notes, records payments, posts the ledger, approves and pays expense claims and sends e-invoices; it reads sales, purchases and stock without changing them, and has no HR, payroll or job work.
+      body: `Everybody in a company holds one role. Owner does everything, including company settings, billing, defining company roles and unlocking closed months. Admin does everything an owner does except change the company itself and its subscription. Dispatcher runs the day: customers, work orders, dispatching, filling forms, and the day-to-day CRM, stock, purchasing drafts, quotes and draft invoices. Engineer works the jobs assigned to them, fills forms, records parts from their van and registers assets on site. Viewer reads everything and changes nothing. HR manager keeps employees, expense claims and payroll. Inventory manager keeps items, stock, vans, suppliers, purchase orders and manufacturing. Accountant keeps the books: issues invoices and credit notes, records payments, posts the ledger and unlocks closed months, approves and pays expense claims and sends e-invoices; it reads sales, purchases and stock without changing them, and has no HR, payroll or job work.
 
 Three things are never done by the company: building forms, setting up job types and company branding. Those are done by Integr8 staff.
 
@@ -131,7 +131,7 @@ The owner can define Company roles: a role of your own, built on a built-in role
       title: 'الأدوار والصلاحيات وشاشة الأشخاص',
       summary:
         'الأدوار الثمانية المضمّنة وما يستطيعه كل منها، وصلاحيات الموارد البشرية والمخزون الإضافية، وأدوار الشركة الخاصة، ودعوة الأشخاص أو إزالتهم.',
-      body: `لكل شخص في الشركة دور واحد. المالك يفعل كل شيء، بما فيه إعدادات الشركة والفوترة وتعريف أدوار الشركة وفتح الأشهر المقفلة. المسؤول يفعل كل ما يفعله المالك عدا تغيير الشركة نفسها واشتراكها. المنسّق يدير اليوم: العملاء وأوامر العمل والتوجيه وتعبئة النماذج، والعمل اليومي في إدارة علاقات العملاء والمخزون ومسودات الشراء وعروض الأسعار ومسودات الفواتير. المهندس ينفّذ المهام المسندة إليه ويعبّئ النماذج ويسجّل القطع من سيارته ويسجّل الأصول في الموقع. المشاهد يقرأ كل شيء ولا يغيّر شيئًا. مدير الموارد البشرية يتولى الموظفين ومطالبات المصروفات والرواتب. مدير المخزون يتولى الأصناف والمخزون والسيارات والموردين وأوامر الشراء والتصنيع. المحاسب يتولى الحسابات: يصدر الفواتير وإشعارات الدائن، ويسجّل المدفوعات، ويرحّل القيود في دفتر الأستاذ، ويوافق على مطالبات المصروفات ويصرفها، ويرسل الفواتير الإلكترونية؛ ويطّلع على المبيعات والمشتريات والمخزون دون تغييرها، ولا علاقة له بالموارد البشرية أو الرواتب أو المهام.
+      body: `لكل شخص في الشركة دور واحد. المالك يفعل كل شيء، بما فيه إعدادات الشركة والفوترة وتعريف أدوار الشركة وفتح الأشهر المقفلة. المسؤول يفعل كل ما يفعله المالك عدا تغيير الشركة نفسها واشتراكها. المنسّق يدير اليوم: العملاء وأوامر العمل والتوجيه وتعبئة النماذج، والعمل اليومي في إدارة علاقات العملاء والمخزون ومسودات الشراء وعروض الأسعار ومسودات الفواتير. المهندس ينفّذ المهام المسندة إليه ويعبّئ النماذج ويسجّل القطع من سيارته ويسجّل الأصول في الموقع. المشاهد يقرأ كل شيء ولا يغيّر شيئًا. مدير الموارد البشرية يتولى الموظفين ومطالبات المصروفات والرواتب. مدير المخزون يتولى الأصناف والمخزون والسيارات والموردين وأوامر الشراء والتصنيع. المحاسب يتولى الحسابات: يصدر الفواتير وإشعارات الدائن، ويسجّل المدفوعات، ويرحّل القيود في دفتر الأستاذ ويفتح الأشهر المقفلة، ويوافق على مطالبات المصروفات ويصرفها، ويرسل الفواتير الإلكترونية؛ ويطّلع على المبيعات والمشتريات والمخزون دون تغييرها، ولا علاقة له بالموارد البشرية أو الرواتب أو المهام.
 
 ثلاثة أمور لا تقوم بها الشركة أبدًا: بناء النماذج، وإعداد أنواع المهام، وهوية الشركة. يقوم بها موظفو Integr8.
 
@@ -659,6 +659,68 @@ Engineers see their own submissions; dispatchers, viewers, admins and owners see
         'تصفية الإجابات',
         'توقيع',
         'صور',
+      ],
+    },
+  },
+  {
+    key: 'monthly_forms',
+    module: 'forms',
+    feature: null,
+    minPermission: null,
+    appRoute: 'submissions',
+    public: {
+      category: 'forms-documents',
+      question: {
+        en: 'How does a monthly form work?',
+        ar: 'كيف يعمل النموذج الشهري؟',
+      },
+    },
+    en: {
+      title: 'Monthly forms: one sheet a month',
+      summary:
+        'Forms filled once per person per month: opening this month’s sheet, adding to it from the phone or the desktop, sending it early, and what happens at the month’s end.',
+      body: `Some forms are filled once a month rather than each time, a monthly expense sheet or a vehicle log for example. Integr8 sets this up for your company. Each person has one sheet for the month, and every time they open the form they land on that same sheet and add to it: a line a day, a receipt, a note.
+
+On the desktop, Fill in a form shows such a form as Once a month, with Open this month’s sheet. On the phone, Monthly forms on the home screen lists them, each saying how many entries this month’s sheet has; it opens with no signal too. Entries added on the desktop and on the phone, or on two phones, end up on the same sheet.
+
+While the month runs, owners, admins, dispatchers and viewers can read everybody’s sheets under Submissions, with the status filter Open months; only the person whose sheet it is can change it. Send it now closes your sheet before the month ends; the form then starts nothing more until next month.
+
+At midnight at the end of the month, company time, every sheet still open closes by itself as if its person had sent it. A sheet with required answers missing still closes, and says how many were missing. Anything the form does when it is sent (expense claims, the next form) happens then. Entries made on a phone before midnight that reach the server later are still added to that month’s sheet, and its history says so. A closed sheet is corrected like any submission: an owner or admin reopens it with a reason.
+
+A monthly form is never one of a job’s forms. Another form can still lead to it: when a form opens a monthly form next, it opens the person’s sheet for the month.`,
+      keywords: [
+        'monthly form',
+        'monthly sheet',
+        'once a month',
+        'open months',
+        'send it now',
+        'month end',
+        'vehicle log',
+        'monthly expenses',
+      ],
+    },
+    ar: {
+      title: 'النماذج الشهرية: كشف واحد في الشهر',
+      summary:
+        'نماذج تُعبّأ مرة لكل شخص في الشهر: فتح كشف هذا الشهر، والإضافة إليه من الهاتف أو الكمبيوتر، وإرساله مبكرًا، وما يحدث في نهاية الشهر.',
+      body: `بعض النماذج تُعبّأ مرة في الشهر لا في كل مرة، مثل كشف المصروفات الشهري أو سجل السيارة. تُعِدّ Integr8 ذلك لشركتك. لكل شخص كشف واحد للشهر، وكلما فتح النموذج وصل إلى الكشف نفسه وأضاف إليه: سطرًا كل يوم، أو إيصالًا، أو ملاحظة.
+
+على الكمبيوتر تعرض «تعبئة نموذج» هذا النموذج بعبارة «مرة في الشهر» مع «افتح كشف هذا الشهر». وعلى الهاتف تعرض «النماذج الشهرية» في الشاشة الرئيسية هذه النماذج، وكل منها يذكر عدد إدخالات كشف هذا الشهر؛ ويُفتح دون إشارة أيضًا. وما يُضاف على الكمبيوتر والهاتف، أو على هاتفين، ينتهي في الكشف نفسه.
+
+خلال الشهر يستطيع المالكون والمسؤولون والمنسّقون والمشاهدون قراءة كشوف الجميع تحت «الإرسالات» بعامل تصفية الحالة «الأشهر المفتوحة»؛ ولا يغيّر الكشف إلا صاحبه. ويُغلق «أرسله الآن» كشفك قبل نهاية الشهر؛ ثم لا يبدأ النموذج شيئًا حتى الشهر القادم.
+
+عند منتصف الليل في آخر الشهر، بتوقيت الشركة، يُغلق كل كشف ما زال مفتوحًا تلقائيًا كأن صاحبه أرسله. ويُغلق الكشف حتى لو نقصته إجابات مطلوبة، ويذكر عددها. وما يفعله النموذج عند إرساله (مطالبات المصروفات، النموذج التالي) يحدث عندها. وما أُدخل على هاتف قبل منتصف الليل ووصل إلى الخادم بعدها يُضاف إلى كشف ذلك الشهر، ويذكر سجله ذلك. ويُصحَّح الكشف المغلق كأي إرسال: يعيد المالك أو المسؤول فتحه مع ذكر السبب.
+
+النموذج الشهري لا يكون أبدًا من نماذج المهام. ويمكن لنموذج آخر أن يقود إليه: حين يفتح نموذج نموذجًا شهريًا بعده، يُفتح كشف الشخص لذلك الشهر.`,
+      keywords: [
+        'نموذج شهري',
+        'كشف شهري',
+        'مرة في الشهر',
+        'الأشهر المفتوحة',
+        'أرسله الآن',
+        'نهاية الشهر',
+        'سجل السيارة',
+        'المصروفات الشهرية',
       ],
     },
   },
@@ -1313,7 +1375,7 @@ Reading the ledger needs ledger access, which viewers also hold; posting is for 
 
 Every report counts posted journals only; it says how many draft journals and waiting documents dated in the range were left out. Each can be downloaded as CSV or printed, and each is marked as a management report, not statutory accounts.
 
-Months and years keeps the fiscal years and their months. Lock a month once it is closed: nothing posts into a locked month, and a document dated in one waits in the unposted list until it is posted on another date or the month is unlocked. Only the owner unlocks a month, saying why, and the reason is kept in the month’s history.
+Months and years keeps the fiscal years and their months. Lock a month once it is closed: nothing posts into a locked month, and a document dated in one waits in the unposted list until it is posted on another date or the month is unlocked. Only the owner or the accountant unlocks a month, saying why, and the reason is kept in the month’s history.
 
 Close the year posts a closing journal on the year’s last day that brings every income and expense account to zero against retained earnings, and locks every month of the year. Reopen, for the owner only and with a reason, reverses the closing journal; the months stay locked, so unlock the ones that need work and close the year again afterwards.
 
@@ -1341,7 +1403,7 @@ Ledger settings, for owners and admins, hold the automatic posting switches for 
 
 كل تقرير يحتسب القيود المرحَّلة فقط؛ ويذكر عدد مسودات القيود والمستندات المنتظرة المؤرخة في الفترة التي استُبعدت. ويمكن تنزيل كل تقرير بصيغة CSV أو طباعته، وكل منها معلَّم كتقرير إداري لا حسابات قانونية.
 
-تحفظ «الأشهر والسنوات» السنوات المالية وأشهرها. اقفل الشهر بعد انتهائه: لا يُرحَّل شيء في شهر مقفل، وينتظر المستند المؤرخ فيه في قائمة ما ينتظر الترحيل حتى يُرحَّل بتاريخ آخر أو يُفتح الشهر. والمالك وحده يفتح الشهر مع ذكر السبب، ويُحفظ السبب في سجل الشهر.
+تحفظ «الأشهر والسنوات» السنوات المالية وأشهرها. اقفل الشهر بعد انتهائه: لا يُرحَّل شيء في شهر مقفل، وينتظر المستند المؤرخ فيه في قائمة ما ينتظر الترحيل حتى يُرحَّل بتاريخ آخر أو يُفتح الشهر. والمالك أو المحاسب وحدهما يفتحان الشهر مع ذكر السبب، ويُحفظ السبب في سجل الشهر.
 
 يرحّل «إقفال السنة» قيد إقفال في آخر يوم من السنة يصفّر كل حسابات الإيرادات والمصروفات مقابل الأرباح المحتجزة، ويقفل كل أشهر السنة. و«إعادة الفتح»، للمالك وحده وبسبب، يعكس قيد الإقفال؛ وتبقى الأشهر مقفلة، فافتح ما يحتاج منها إلى عمل ثم أقفل السنة مجددًا.
 
@@ -1574,6 +1636,80 @@ Expense categories, kept by the same people, say what expenses may be claimed fo
     },
   },
   {
+    key: 'expense_review',
+    module: 'hr',
+    feature: 'hr',
+    minPermission: 'expense.approve',
+    appRoute: 'expenseClaims',
+    public: {
+      category: 'people-hr',
+      question: {
+        en: 'How do I review a month of expenses and close it?',
+        ar: 'كيف أراجع مصروفات شهر وأغلقه؟',
+      },
+    },
+    en: {
+      title: 'Reviewing expenses by month',
+      summary:
+        'For those who approve expenses: deciding a month’s waiting lines together, approving a different amount, closing the month with its Excel file, and reopening it.',
+      body: `Claims to approve, under HR, has Months: Expense months lists each month of the year with its lines, what was claimed, what waits, and what was approved, paid back or rejected, and whether the month is open or closed. Open a month to see its totals by person and by type, and the lines waiting for a decision.
+
+Tick lines, or all of one person’s lines at once, then Approve selected or Reject selected. Approving several approves each at the amount claimed and shows the total first; rejecting several asks for one reason, which each person sees with their line. Either all the ticked lines are decided or none are, so a line somebody else decided a moment ago leaves the rest waiting for you to try again. Your own lines cannot be ticked: somebody else decides them.
+
+To pay back less (or more) than a line claimed, open it and use Approve a different amount: the approved amount is what is paid back, and Why it differs is shown to the claimant. While a line waits, the person who claimed it can Change it; the change replaces it with a new line, and both stay in the history.
+
+Download draft gives the month’s Excel file at any time. Close the month when nothing waits (it refuses while a line does): no claim can then be made, changed or decided in that month, and the Excel file is kept with the month under Kept files. A late receipt or a mistake is handled with Reopen, which asks for a reason and records it with the month; closing again keeps a new file beside the earlier ones.
+
+A sent form’s page shows What this form did: the claims it made, each linking to the claim, with the approved amount where it was changed, and the next forms it opened. When a claim could not be made (a missing category, say), the reason is shown there, and those who approve expenses or correct submissions can fix the cause and use Make it now: it runs again only what failed and never makes a claim twice.`,
+      keywords: [
+        'what this form did',
+        'make it now',
+        'expense months',
+        'close the month',
+        'month end',
+        'review expenses',
+        'approve several',
+        'approve selected',
+        'reject selected',
+        'approved amount',
+        'different amount',
+        'reopen month',
+        'excel',
+        'daily expenses',
+      ],
+    },
+    ar: {
+      title: 'مراجعة المصروفات حسب الشهر',
+      summary:
+        'لمن يعتمد المصروفات: البتّ في بنود الشهر المنتظرة معًا، واعتماد مبلغ مختلف، وإغلاق الشهر مع ملف Excel الخاص به، وإعادة فتحه.',
+      body: `في «مطالبات للموافقة»، تحت الموارد البشرية، يوجد «الأشهر»: تعرض «أشهر المصروفات» كل شهر من السنة مع بنوده، والمطالَب به، وما ينتظر، وما اعتُمد أو سُدِّد أو رُفض، وهل الشهر مفتوح أو مُغلق. افتح شهرًا لترى إجمالياته حسب الشخص والنوع، والبنود التي تنتظر قرارًا.
+
+حدِّد البنود، أو كل بنود شخص واحد دفعة واحدة، ثم «اعتماد المحدَّد» أو «رفض المحدَّد». يعتمد اعتماد عدة بنود كلًّا منها بالمبلغ المطالَب به ويعرض الإجمالي أولًا؛ ويطلب رفض عدة بنود سببًا واحدًا يراه كل شخص مع بنده. ويُبتّ في كل البنود المحدَّدة أو لا يُبتّ في أي منها، فإن بتّ شخص آخر في بند قبل لحظة بقيت البقية منتظرة لتحاول مرة أخرى. ولا يمكن تحديد بنودك أنت: يبتّ فيها شخص آخر.
+
+لتسديد أقل (أو أكثر) مما طالب به البند، افتحه واستخدم «اعتماد مبلغ مختلف»: المبلغ المعتمَد هو ما يُسدَّد، ويرى مقدّم المطالبة «سبب الاختلاف». وما دام البند منتظرًا يستطيع من قدّمه «تغييره»؛ فيحلّ محلّه بند جديد، ويبقى الاثنان في السجل.
+
+يعطي «تنزيل مسودة» ملف Excel للشهر في أي وقت. أغلق الشهر حين لا ينتظر شيء (يُرفض الإغلاق ما دام بند ينتظر): لا يمكن بعدها تقديم مطالبة أو تغييرها أو البتّ فيها في ذلك الشهر، ويُحفَظ ملف Excel مع الشهر تحت «الملفات المحفوظة». ويُعالَج الإيصال المتأخر أو الخطأ بـ«إعادة الفتح»، التي تطلب سببًا يُسجَّل مع الشهر؛ ويحفظ الإغلاق مرة أخرى ملفًا جديدًا بجانب الملفات السابقة.
+
+تعرض صفحة النموذج المُرسَل «ما قام به هذا النموذج»: المطالبات التي أنشأها، وكل منها يفتح المطالبة، مع المبلغ المعتمَد إن تغيّر، والنماذج التالية التي فتحها. وإن تعذّر إنشاء مطالبة (لغياب فئة مثلًا) يظهر السبب هناك، ويستطيع من يعتمد المصروفات أو يصحّح الإرساليات معالجة السبب ثم استخدام «نفّذه الآن»: فيعيد تنفيذ ما تعذّر فقط، ولا يُنشئ مطالبة مرتين.`,
+      keywords: [
+        'ما قام به هذا النموذج',
+        'نفّذه الآن',
+        'أشهر المصروفات',
+        'إغلاق الشهر',
+        'نهاية الشهر',
+        'مراجعة المصروفات',
+        'اعتماد عدة بنود',
+        'اعتماد المحدَّد',
+        'رفض المحدَّد',
+        'المبلغ المعتمَد',
+        'مبلغ مختلف',
+        'إعادة فتح الشهر',
+        'اكسل',
+        'المصروفات اليومية',
+      ],
+    },
+  },
+  {
     key: 'payroll_rules_pay_runs',
     module: 'payroll',
     feature: 'payroll',
@@ -1789,6 +1925,67 @@ Modules such as CRM, inventory or finance, and the AI assistant, are enabled by 
         'ترقية',
         'فاتورة',
         'تجاوز المساحة',
+      ],
+    },
+  },
+  {
+    key: 'storage_own_account',
+    module: 'subscription',
+    feature: null,
+    minPermission: 'billing.read',
+    appRoute: 'billing',
+    public: {
+      category: 'account-billing',
+      question: {
+        en: 'What does our file storage cost, and can we use our own Cloudflare account?',
+        ar: 'كم يكلّف تخزين ملفاتنا، وهل يمكننا استخدام حساب Cloudflare الخاص بنا؟',
+      },
+    },
+    en: {
+      title: 'File storage: its monthly cost, or your own Cloudflare account',
+      summary:
+        'How the photos, receipts and PDFs your company keeps are charged each month, and what changes when they are kept in your own Cloudflare account instead.',
+      body: `Every file your people upload is kept in a storage space of your company’s own, at Cloudflare. Integr8 invoices what that space costs each month: the space your files take, averaged over the days of the month, and the number of reads and writes, at Cloudflare’s own rates plus your plan’s margin. Billing shows this month so far and your last statement. A month’s statement is written on the 2nd of the next month and never changes.
+
+If you prefer to pay Cloudflare yourself, Integr8 can keep your files in your own Cloudflare account instead. Ask Integr8 for the instruction sheet. You create a storage bucket, add the CORS policy from the sheet so the apps can upload, and create an R2 API token with Object Read & Write for that bucket only, then send its access key ID and secret to Integr8. Keep a payment method on the account: Cloudflare bills you directly, and Integr8 adds nothing for storage or limits how much you keep.
+
+Integr8 checks the key before anything changes. New uploads then go to your bucket at once, and the files you already have are copied there in the background; they keep opening while they move. Your key is kept sealed on Integr8’s server and is never shown to anyone again.
+
+While your files are in your account, what happens there is in your hands. If your payment fails, or the token or the bucket is deleted, uploads stop and files may not open until it is fixed; your owners and admins are emailed when Integr8’s nightly check notices. Integr8 cannot recover files deleted in your account. You can go back to Integr8’s storage at any time: your files are copied back, your bucket is emptied, and your key is deleted from the server.`,
+      keywords: [
+        'storage',
+        'file storage',
+        'storage cost',
+        'storage statement',
+        'cloudflare',
+        'r2',
+        'own account',
+        'bucket',
+        'gb-months',
+        'uploads refused',
+      ],
+    },
+    ar: {
+      title: 'تخزين الملفات: تكلفته الشهرية، أو حساب Cloudflare الخاص بكم',
+      summary:
+        'كيف تُحاسَب شركتكم كل شهر على الصور والإيصالات وملفات PDF التي تحفظها، وما الذي يتغير حين تُحفظ في حساب Cloudflare الخاص بكم بدلًا من ذلك.',
+      body: `كل ملف يرفعه موظفوكم يُحفظ في مساحة تخزين خاصة بشركتكم لدى Cloudflare. تُصدر Integr8 فاتورة بتكلفة هذه المساحة كل شهر: المساحة التي تشغلها ملفاتكم في المتوسط على أيام الشهر، وعدد عمليات القراءة والكتابة، بأسعار Cloudflare نفسها مضافًا إليها هامش خطتكم. تعرض شاشة «الفوترة» هذا الشهر حتى الآن وآخر كشف لكم. يُكتب كشف الشهر في اليوم الثاني من الشهر التالي ولا يتغير بعد ذلك.
+
+إن فضّلتم الدفع لـ Cloudflare بأنفسكم، يمكن لـ Integr8 أن تحفظ ملفاتكم في حساب Cloudflare الخاص بكم. اطلبوا ورقة التعليمات من Integr8. تُنشئون حاوية تخزين، وتضيفون سياسة CORS الموجودة في الورقة ليتمكن التطبيقان من الرفع، وتُنشئون رمز R2 API بصلاحية Object Read & Write لتلك الحاوية وحدها، ثم ترسلون معرّف مفتاح الوصول والمفتاح السري إلى Integr8. أبقوا وسيلة دفع على الحساب: تُصدر Cloudflare فاتورتها لكم مباشرةً، ولا تضيف Integr8 شيئًا مقابل التخزين ولا تحدّ مقدار ما تحفظونه.
+
+تفحص Integr8 المفتاح قبل أن يتغير أي شيء. بعد ذلك تذهب عمليات الرفع الجديدة إلى حاويتكم فورًا، وتُنسخ ملفاتكم الحالية إليها في الخلفية، وتبقى تُفتح أثناء نقلها. يُحفظ مفتاحكم مختومًا على خادم Integr8 ولا يُعرض على أحد مرة أخرى.
+
+ما دامت ملفاتكم في حسابكم فما يحدث هناك بين أيديكم. إن فشل الدفع، أو حُذف الرمز أو الحاوية، تتوقف عمليات الرفع وقد لا تُفتح الملفات حتى يُصلَح ذلك؛ ويُرسَل بريد إلى المالكين والمسؤولين لديكم حين يلاحظ ذلك الفحص الليلي لدى Integr8. لا تستطيع Integr8 استعادة ملفات حُذفت في حسابكم. ويمكنكم العودة إلى تخزين Integr8 في أي وقت: تُنسخ ملفاتكم إليه، وتُفرَّغ حاويتكم، ويُحذف مفتاحكم من الخادم.`,
+      keywords: [
+        'التخزين',
+        'تخزين الملفات',
+        'تكلفة التخزين',
+        'كشف التخزين',
+        'كلاودفلير',
+        'حساب خاص',
+        'حاوية',
+        'غيغابايت-شهر',
+        'رفض الرفع',
       ],
     },
   },

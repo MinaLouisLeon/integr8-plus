@@ -20,6 +20,7 @@ import {
 import { FilesWidget } from './widgets/files';
 import { GpsWidget } from './widgets/gps';
 import type { WidgetProps } from './widgets/kit';
+import { RecordWidget } from './widgets/record';
 import { SignatureWidget } from './widgets/signature';
 import { TemporalWidget } from './widgets/temporal';
 
@@ -187,6 +188,9 @@ function widget(props: WidgetProps): ReactNode {
       return <FilesWidget {...(props as WidgetProps<'photo' | 'file'>)} />;
     case 'gps':
       return <GpsWidget {...(props as WidgetProps<'gps'>)} />;
+    case 'job':
+    case 'customer':
+      return <RecordWidget {...(props as WidgetProps<'job' | 'customer'>)} />;
   }
 }
 

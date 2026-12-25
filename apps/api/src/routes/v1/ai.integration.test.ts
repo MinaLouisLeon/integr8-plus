@@ -78,12 +78,10 @@ async function planPolicies(): Promise<{ items: PlanPolicyBody[]; maxLevelServed
 describe('plan policies', () => {
   it('start off for every plan, and say what this build serves', async () => {
     const body = await planPolicies();
-    expect(body.items.map((item) => item.plan)).toEqual([
-      'enterprise',
-      'standard',
-      'starter',
-      'trial',
-    ]);
+    // Other suites add plans (0026), and a used plan stays, so the four built in are checked.
+    expect(body.items.map((item) => item.plan)).toEqual(
+      expect.arrayContaining(['enterprise', 'standard', 'starter', 'trial']),
+    );
     expect(body.items.every((item) => item.level === 'off')).toBe(true);
     expect(body.maxLevelServed).toBe('agent');
   });

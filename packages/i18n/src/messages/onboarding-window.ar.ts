@@ -1,0 +1,101 @@
+import type { Catalogue } from './ar.js';
+import type { onboardingWindowEn } from './onboarding-window.en.js';
+
+/**
+ * The onboarding window (P47), in Arabic. Mirrors `onboarding-window.en.ts`
+ * key for key; the parity test fails when the two drift. Read by Integr8
+ * staff while an AI tool walks them through setting a company up.
+ */
+export const onboardingWindowAr: Catalogue<typeof onboardingWindowEn> = {
+  title: 'إعداد الشركة',
+  connecting: 'جارٍ الاتصال…',
+  live: 'متصل',
+  disconnected: 'انقطع الاتصال، فقد أُغلقت أداة الذكاء الاصطناعي',
+  failedToLoad: 'تعذّر على النافذة الوصول إلى البرنامج: {{message}}',
+  inSetup: 'قيد الإعداد، لم تُنشر بعد',
+  editTitle: 'تعديل',
+  phase: {
+    test: 'شركة تجريبية',
+    setup: 'قيد الإعداد، لم تُنشر بعد',
+    reopened: 'أُعيد فتحها للإعداد',
+    live: 'مباشرة: تصل التغييرات إلى موظفيها فورًا',
+  },
+  areasLabel: 'ما يمكنك تغييره',
+  areaStatus: {
+    open: 'متاح',
+    now: 'الآن',
+    changed: 'تم التغيير',
+    closed: 'من تطبيق الموظفين فقط',
+  },
+  language: 'اللغة',
+  stagesLabel: 'المراحل',
+  stages: {
+    company: 'الشركة',
+    modules: 'الوحدات وعلامات التبويب',
+    look: 'المظهر',
+    settings: 'الإعدادات',
+    roles: 'الأدوار',
+    forms: 'أنواع الأعمال والنماذج',
+    expenses: 'المصروفات',
+    people: 'الأشخاص',
+    check: 'المراجعة',
+    website: 'الموقع',
+    handover: 'التسليم',
+  },
+  status: {
+    todo: 'لم تبدأ',
+    doing: 'الآن',
+    done: 'تمّت',
+    skipped: 'تم تخطيها',
+  },
+  question: {
+    heading: 'السؤال',
+    none: 'لا يوجد سؤال الآن. أداة الذكاء الاصطناعي تعمل، أو تنتظرك في الطرفية.',
+    answerLabel: 'إجابتك',
+    send: 'إرسال',
+    sent: 'أُرسلت. ستقرؤها أداة الذكاء الاصطناعي بعد قليل.',
+    orTerminal: 'يمكنك أيضًا الإجابة في الطرفية.',
+    ownColour: 'أو اختر لونًا خاصًا بك',
+  },
+  preview: {
+    heading: 'المعاينة',
+    tabs: {
+      app: 'تطبيق سطح المكتب',
+      forms: 'النماذج',
+      people: 'الأشخاص والأدوار',
+      website: 'الموقع',
+      checklist: 'قائمة المراجعة',
+    },
+    note: 'هكذا سيبدو تطبيق سطح المكتب الخاص بالشركة. تعرض القائمة كل علامات التبويب التي يراها المالك.',
+    noLogo: 'لا يوجد شعار بعد',
+    dashboard: 'لوحة التحكم',
+    dashboardBody: 'يبدأ موظفو الشركة من هنا.',
+    formsNone: 'لا توجد نماذج بعد.',
+    formMonthly: 'شهري',
+    trying: 'يُعرض الآن {{colour}}. لم يُرسل بعد: اضغط إرسال لاختياره.',
+    openFormsPreview: 'فتح معاينة النموذج',
+    rolesHeading: 'الأدوار',
+    rolesNone: 'لم تُختر أدوار بعد.',
+    peopleHeading: 'الأشخاص، تُرسل دعواتهم عند النشر',
+    peopleNone: 'لم يُضف أحد بعد.',
+    peopleHeadingLive: 'الموظفون حسب الدور',
+    peopleLive:
+      'تُدار بيانات موظفي الشركة المباشرة من تطبيق الموظفين أو من تطبيق الشركة نفسها؛ يُعرض هنا عدد من يحملون كل دور فقط.',
+    checklistNone: 'تظهر قائمة المراجعة في مرحلة المراجعة.',
+    done: 'تمّ',
+    missing: 'ناقص',
+    settingsHeading: 'الإعدادات',
+    websiteNone: 'تظهر إعدادات الموقع في مرحلة الموقع.',
+    websiteRepo: 'المستودع على هذا الكمبيوتر:',
+    websiteHost: 'مستضاف على:',
+    websiteVariables: 'أضف هذه إلى استضافة الموقع',
+    websiteName: 'الاسم',
+    websiteValue: 'القيمة',
+    websiteCopyFrom: 'انسخ قيمة {{name}} بنفسك من',
+    websiteSecretNote:
+      'لا يُعرض المفتاح هنا ولا لأداة الذكاء الاصطناعي: افتح الملف وانسخه بنفسك. على الخادم فقط: ليس في الكود، ولا مع NEXT_PUBLIC_.',
+    websiteSteps: 'الخطوات',
+    copy: 'نسخ',
+    copied: 'تم النسخ',
+  },
+};

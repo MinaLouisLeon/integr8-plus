@@ -42,8 +42,9 @@ function templateEnv(): Record<string, string> {
   return env;
 }
 
-// Each test runs a shell script; on a busy machine that can take several seconds.
-describe.skipIf(!hasSh)('the env file check', { timeout: 30_000 }, () => {
+// Each test runs a shell script; on a busy machine (every package's tests at
+// once, in the pre-push hook, on Windows' Git Bash) one has taken nearly a minute.
+describe.skipIf(!hasSh)('the env file check', { timeout: 120_000 }, () => {
   it('lists every setting of the untouched template that production would refuse', () => {
     const { status, out } = run(template);
     expect(status).toBe(1);

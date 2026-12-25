@@ -180,7 +180,7 @@ describe('who can do what', () => {
     ]);
   });
 
-  it('keeps the ledger to owners, admins and accountants, read by viewers, and its reopening to owners', () => {
+  it('keeps the ledger to owners, admins and accountants, read by viewers, and its reopening to owners and accountants', () => {
     expect(ROLES.filter((role) => can(role, 'ledger.read'))).toEqual([
       'owner',
       'admin',
@@ -197,7 +197,7 @@ describe('who can do what', () => {
       'admin',
       'accountant',
     ]);
-    expect(ROLES.filter((role) => can(role, 'ledger.unlock'))).toEqual(['owner']);
+    expect(ROLES.filter((role) => can(role, 'ledger.unlock'))).toEqual(['owner', 'accountant']);
   });
 
   it('does not let a dispatcher manage members despite outranking an engineer', () => {
@@ -570,9 +570,12 @@ describe('the accountant', () => {
     }
   });
 
-  it('leaves the reopening of a period, e-invoicing setup, people and payroll to others', () => {
+  it('lets an accountant reopen a closed period', () => {
+    expect(can('accountant', 'ledger.unlock')).toBe(true);
+  });
+
+  it('leaves e-invoicing setup, people and payroll to others', () => {
     for (const permission of [
-      'ledger.unlock',
       'eta.configure',
       'eta.switch',
       'member.invite',

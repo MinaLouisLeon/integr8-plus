@@ -5,6 +5,7 @@ import {
   type TenantPlan,
 } from '@integr8/db';
 import { ApiError } from '../http/errors.js';
+import { storageOwnerForUpload } from './tenant-storage.js';
 
 /**
  * What a company is allowed to store, and what happens when they pass it
@@ -138,10 +139,17 @@ function describe(usedBytes: number, rule: CachedRule): StorageQuota {
  * records the overage.
  */
 export async function assertUploadFits(input: {
+  tenantId: string;
   plan: TenantPlan;
   usage: StorageUsage;
   incomingBytes: number;
 }): Promise<void> {
+  // A company on its own Cloudflare account pays for what it stores, so
+  // nothing is refused for size (P48 D3); one whose key stopped working is
+  // refused outright (D6). The per-file limit still applies, in the routes.
+  if ((await storageOwnerForUpload(input.tenantId)) === 'company') {
+    return;
+  }
   const rule = await allowanceFor(input.plan);
   if (rule.storageBytes === null || rule.overage === 'allow') {
     return;

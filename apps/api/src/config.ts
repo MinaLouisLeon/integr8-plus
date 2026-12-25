@@ -415,6 +415,22 @@ export const apiConfigSchema = z.object({
       .optional(),
   ),
   /**
+   * Seals the key to a company's own Cloudflare account (P48): 32 bytes,
+   * base64. Unset or blank means no company can be moved to its own account
+   * (503 `storage_key_missing`), and a company already on one cannot reach its
+   * files. Losing it means staff enter each such company's key again. Keep it
+   * with the backups, apart from them.
+   */
+  STORAGE_CREDENTIALS_KEY: blankIsUnset(
+    z
+      .string()
+      .refine(
+        (value) => Buffer.from(value, 'base64').length === 32,
+        'STORAGE_CREDENTIALS_KEY must be 32 bytes, base64',
+      )
+      .optional(),
+  ),
+  /**
    * Whether any company on this deployment may switch to the ETA production
    * environment. Off by default: until it is on, a company can choose PreProd
    * only, and one already set to production is refused (403
@@ -718,6 +734,15 @@ export function startupWarnings(config: ApiConfig, env: NodeJS.ProcessEnv = proc
   ) {
     warnings.push(
       "CLOUDFLARE_API_TOKEN is not set: the nightly storage check against Cloudflare's bill will say 'unavailable' for every company, and no operations are counted. Create an Account Analytics: Read token (setup guide, Stage 1).",
+    );
+  }
+  if (
+    config.APP_ENV === 'production' &&
+    config.MEDIA_STORAGE === 'r2' &&
+    config.STORAGE_CREDENTIALS_KEY === undefined
+  ) {
+    warnings.push(
+      'STORAGE_CREDENTIALS_KEY is not set: no company can keep its files in its own Cloudflare account, and one already there cannot reach them. Make one with `openssl rand -base64 32` (setup guide, Stage 4).',
     );
   }
   return warnings;

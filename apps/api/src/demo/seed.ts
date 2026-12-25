@@ -67,6 +67,19 @@ function memberEmail(ownerEmail: string, slug: string, seed: PersonSeed): string
   return `${base}+${slug}-${seed.first.toLowerCase()}@${domain}`.toLowerCase();
 }
 
+/**
+ * The demo company's job types. A real company starts with none (its job
+ * types are asked while it is set up); the demo's jobs in `field-service.ts`
+ * use these codes.
+ */
+const DEMO_JOB_TYPES: readonly { name: string; code: string }[] = [
+  { name: 'Installation', code: 'INSTALL' },
+  { name: 'Planned maintenance', code: 'PPM' },
+  { name: 'Repair', code: 'REPAIR' },
+  { name: 'Inspection', code: 'INSPECT' },
+  { name: 'Callout', code: 'CALLOUT' },
+];
+
 export async function seedDemoCompany(input: DemoSeedInput): Promise<DemoSeedResult> {
   const platform = getPlatformDataSource();
 
@@ -121,6 +134,8 @@ export async function seedDemoCompany(input: DemoSeedInput): Promise<DemoSeedRes
     onboardedBy: input.platformUserId as never,
     invitationTtlSeconds: 7 * 24 * 60 * 60,
     media: input.services.media,
+    // A company starts with no job types; the demo's jobs use these codes.
+    jobTypes: DEMO_JOB_TYPES,
   });
   const tenantId = onboarded.tenant.id;
   console.log(`  company ${input.name} (${input.slug}, ${tenantId})`);

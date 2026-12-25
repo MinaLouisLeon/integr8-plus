@@ -212,6 +212,8 @@ export function renderScreen(
       expenseClaims: '/hr/claims',
       expenseClaim: (id) => `/hr/expenses/${id}`,
       expenseCategories: '/hr/claims/categories',
+      expenseMonths: '/hr/claims/months',
+      expenseMonth: (month) => `/hr/claims/months/${month}`,
       payRuns: '/hr/pay-runs',
       payRun: (id) => `/hr/pay-runs/${id}`,
       payrollRules: '/hr/payroll-rules',

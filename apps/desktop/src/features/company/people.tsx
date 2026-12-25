@@ -102,8 +102,12 @@ export function PeopleRoute() {
   });
   const viewer: Viewer = { role: me.data?.role, permissions: me.data?.permissions ?? [] };
 
+  // Not ['members'] itself: the shared screens keep only the list's items there
+  // (the crew picker, timesheets, leads), and this keeps the whole page. Under
+  // the same key, opening People first made a new work order crash. Still under
+  // ['members'], so invalidating that refreshes both.
   const members = useQuery({
-    queryKey: ['members'],
+    queryKey: ['members', 'page'],
     queryFn: async () => {
       const { data } = await session().client.GET('/v1/members');
       return data;

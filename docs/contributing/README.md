@@ -3,7 +3,7 @@
 ## Before you start
 
 ```bash
-pnpm install                       # Node >=22.22.1 <23 (22.23.4 in .nvmrc), pnpm 10
+pnpm install                       # Node >=22.22.1 <23 (22.24.0 in .nvmrc), pnpm 10
 pnpm build | lint | typecheck | test     # the whole workspace; none needs a database
 pnpm --filter @integr8/<pkg> <script>    # one package
 pnpm test:integration              # needs a disposable Postgres (below)
@@ -80,7 +80,7 @@ runs `pnpm typecheck` and `pnpm test`.
 
 `ci.yml` runs on pull requests into `dev` and calls `verify.yml`:
 
-1. **verify**: install, `format:check`, `licences:check`, `pins:check`,
+1. **verify**: install, `format:check`, `pins:check`,
    `guide:check`, `lint`, `typecheck`, `test`, `build`, the OpenAPI drift check,
    and the form engine's conformance corpus in Hermes;
 2. **commit messages**: commitlint over the range;

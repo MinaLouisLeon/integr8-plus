@@ -32,6 +32,7 @@ import { ledgerPostingRoutes } from './v1/ledger-postings.js';
 import { ledgerReportRoutes } from './v1/ledger-reports.js';
 import { hrRoutes } from './v1/hr.js';
 import { expenseRoutes } from './v1/expenses.js';
+import { expenseMonthRoutes } from './v1/expense-months.js';
 import { payrollRoutes } from './v1/payroll.js';
 import { manufacturingRoutes } from './v1/manufacturing.js';
 import { salesOrderRoutes } from './v1/sales-orders.js';
@@ -128,6 +129,7 @@ export function allRoutes(config: ApiConfig): AnyRoute[] {
     ...ledgerPostingRoutes,
     ...ledgerReportRoutes,
     ...hrRoutes,
+    ...expenseMonthRoutes,
     ...expenseRoutes,
     ...payrollRoutes,
     ...manufacturingRoutes,

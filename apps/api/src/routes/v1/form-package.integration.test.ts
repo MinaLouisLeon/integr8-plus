@@ -4,6 +4,7 @@ import type { TemplateDesign } from '@integr8/document-render';
 import { FORM_TEMPLATES } from '@integr8/form-engine/templates';
 import {
   FORM_PACKAGE_ERROR_CODES,
+  FORM_PACKAGE_FORMAT_VERSION,
   FORM_PACKAGE_MEDIA_TYPE,
   type FormPackageErrorCode,
   packFormPackage,
@@ -11,6 +12,8 @@ import {
 } from '@integr8/form-package';
 import {
   boilerInput,
+  expenseActions,
+  expenseDefinition,
   JPEG,
   jsonBytes,
   type RawPackage,
@@ -462,7 +465,7 @@ describe('importing a form into a company', () => {
       raw.templates = [{ ...(raw.templates[0] as object), padding: 'x'.repeat(2.5 * 1024 * 1024) }];
     }),
     package_too_new: tampered((raw) => {
-      raw.manifest.formatVersion = 2;
+      raw.manifest.formatVersion = FORM_PACKAGE_FORMAT_VERSION + 1;
     }),
     package_entry_unexpected: tampered((raw) => {
       raw.extra = [{ name: 'notes.txt', data: jsonBytes('hello'), compress: true }];
@@ -500,6 +503,27 @@ describe('importing a form into a company', () => {
       expect(await objectsIn(other.id)).toEqual(objects);
     },
   );
+
+  it('brings a form’s expense lines in, and takes them out again (format 2)', async () => {
+    const bytes = packFormPackage({
+      createdBy: { app: 'integr8-forms-ai', version: '2.3.0' },
+      definition: expenseDefinition(),
+      source: 'draft',
+      actions: expenseActions(),
+    });
+    const response = await send(other.builder, '/v1/forms/import', bytes);
+    expect(response.statusCode, response.body).toBe(201);
+    const body = json<Imported>(response);
+    expect(body.check.ok, JSON.stringify(body.check)).toBe(true);
+    const draft = await withTenant(other.id, (tx) => tx.forms.findDraft(body.formId));
+    expect(draft?.actions).toEqual(expenseActions());
+
+    const back = await exported(other.builder, body.formId, 'draft');
+    expect(back.response.statusCode, back.response.body).toBe(200);
+    const unpacked = unpackFormPackage(back.bytes);
+    expect(unpacked.manifest.formatVersion).toBe(2);
+    expect(unpacked.actions).toEqual(expenseActions());
+  });
 
   it('refuses a body that is not a file', async () => {
     const response = await call(other.builder, 'POST', '/v1/forms/import', { form: 'no' });
@@ -629,6 +653,19 @@ describe('the library and .integr8form files', () => {
     expect(error.code).toBe('form_package_not_publishable');
     expect(error.details.map((detail) => detail.code)).toContain('duplicate_id');
     expect((await getPlatformDataSource().formTemplates.list()).length).toBe(before);
+  });
+
+  it('refuses a file with form actions, which a library template cannot hold', async () => {
+    const response = await sendAsPlatform(
+      packFormPackage({
+        createdBy: { app: 'integr8-forms-ai', version: '2.3.0' },
+        definition: expenseDefinition(),
+        source: 'draft',
+        actions: expenseActions(),
+      }),
+    );
+    expect(response.statusCode, response.body).toBe(422);
+    expect(code(response)).toBe('library_template_has_actions');
   });
 
   it('refuses a file the format refuses, with its code', async () => {

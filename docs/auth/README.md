@@ -111,7 +111,7 @@ so a token never loses its grant.
 
 ## The Auth container
 
-`supabase/auth:v2.197.0`, pinned, in `deploy/compose.yml` with no published
+`supabase/auth:v2.199.0`, pinned, in `deploy/compose.yml` with no published
 port and a 256 MB cap. Its tables are in the same database, schema `auth`, owned
 by `supabase_auth_admin`; none of our roles holds anything there, and one
 backup covers both. Sign-up through Auth is disabled (the API creates every

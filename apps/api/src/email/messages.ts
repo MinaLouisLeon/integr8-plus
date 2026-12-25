@@ -239,6 +239,44 @@ export function passwordChangedEmail(input: {
       });
 }
 
+/**
+ * Tells a company's owners and admins that the key to their own Cloudflare
+ * storage stopped working (P48 D6): uploads are refused and stored files do
+ * not open until it is fixed.
+ */
+export function storageAccountFailingEmail(input: {
+  to: string;
+  companyName: string;
+  problem: string;
+  locale: EmailLocale;
+}): EmailMessage {
+  return input.locale === 'ar'
+    ? compose({
+        to: input.to,
+        locale: 'ar',
+        subject: `توقف التخزين الخاص بـ ${input.companyName} عن العمل`,
+        title: 'لا يمكن الوصول إلى حساب Cloudflare الخاص بشركتكم',
+        paragraphs: [
+          `لم يعد بإمكان Integr8 Plus الوصول إلى الحاوية التي تحفظ فيها ${input.companyName} ملفاتها في حساب Cloudflare الخاص بكم.`,
+          `السبب: ${input.problem}`,
+          'إلى أن يُصلح ذلك، تُرفض عمليات رفع الملفات ولا يمكن فتح الملفات المحفوظة. ما على الهواتف يستمر في العمل دون اتصال.',
+          'تحقّق من أن الحساب ووسيلة الدفع فيه يعملان وأن مفتاح الحاوية لم يُحذف، ثم تواصل مع Integr8 لإدخال مفتاح جديد إن لزم.',
+        ],
+      })
+    : compose({
+        to: input.to,
+        locale: 'en',
+        subject: `File storage for ${input.companyName} has stopped working`,
+        title: 'Your Cloudflare storage cannot be reached',
+        paragraphs: [
+          `Integr8 Plus can no longer reach the bucket ${input.companyName} keeps its files in, in your own Cloudflare account.`,
+          `The reason: ${input.problem}`,
+          'Until it is fixed, uploads are refused and stored files cannot be opened. What is already on the phones keeps working offline.',
+          'Check that the Cloudflare account and its payment card are in order and that the bucket’s token was not deleted, then ask Integr8 to enter a new key if needed.',
+        ],
+      });
+}
+
 /** One certificate an expiry alert is about (P26). */
 export interface ExpiryItem {
   /** Whose it is; left out of the holder's own message. */

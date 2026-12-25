@@ -653,6 +653,8 @@ function typeOf(
       return 'date';
     case 'now':
       return 'datetime';
+    case 'company_value':
+      return 'number';
     case 'answer': {
       const field = fieldFor(expression.field);
       return field === undefined ? undefined : describeFieldType(field.type).valueType;

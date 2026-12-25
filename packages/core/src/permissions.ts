@@ -245,9 +245,10 @@ export const PERMISSIONS = [
   /** Set up the ledger, edit the chart and posting accounts, lock months and close a year. */
   'ledger.manage',
   /**
-   * Unlock a month, reopen a closed year and allow self-approval. Owners only
-   * (product decision, 2026-10-12): reopening the books is answered for by
-   * the person who owns them.
+   * Unlock a month, reopen a closed year and allow self-approval. Owners and
+   * accountants (product decision, 2026-10-12, widened by the owner on
+   * 2026-12-14): reopening the books is answered for by the person who owns
+   * them or the one who keeps them.
    */
   'ledger.unlock',
 
@@ -590,9 +591,11 @@ const MATRIX: Readonly<Record<Role, readonly Permission[]>> = Object.freeze({
   // posts and manages the general ledger, approves and pays expense claims,
   // and prepares, signs and sends e-invoices. Reads what the books are built
   // from (customers, sales, purchases, stock, assets, contracts, documents)
-  // and changes none of it. Unlocking a closed period stays the owner's,
-  // approving purchases the owner's and admin's, configuring e-invoicing
-  // too, and payroll the HR manager's (it needs people's sensitive details).
+  // and changes none of it. It may unlock a closed period, as the owner may
+  // (owner's decision, 2026-12-14: the accountant is the one who corrects a
+  // closed month). Approving purchases stays the owner's and admin's,
+  // configuring e-invoicing too, and payroll the HR manager's (it needs
+  // people's sensitive details).
   accountant: [
     'tenant.read',
     'member.read',
@@ -608,6 +611,7 @@ const MATRIX: Readonly<Record<Role, readonly Permission[]>> = Object.freeze({
     'ledger.read',
     'ledger.post',
     'ledger.manage',
+    'ledger.unlock',
     'expense.submit',
     'expense.approve',
     'contract.read',

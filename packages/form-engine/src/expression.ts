@@ -51,6 +51,13 @@ export const MAX_ROUND_PLACES = 6;
 /** The most numbers one `min`, `max` or `average` may take. */
 export const MAX_STATISTIC_OPERANDS = 20;
 
+/**
+ * The numbers a company keeps for its forms to read, by name. `km_rate` is the
+ * amount paid per kilometre, in the company's currency.
+ */
+export const COMPANY_VALUE_NAMES = ['km_rate'] as const;
+export type CompanyValueName = (typeof COMPANY_VALUE_NAMES)[number];
+
 export type Expression =
   // Literals. Numbers are decimal text, never doubles — see decimal.ts.
   | { kind: 'text'; value: string }
@@ -67,6 +74,10 @@ export type Expression =
   // (schema version 2). A date and time, so it is compared and subtracted
   // only with dates and times.
   | { kind: 'now' }
+  // A number the company keeps in its settings, such as its rate per kilometre,
+  // supplied by the caller like `today` (schema version 2). Every form of the
+  // company reads the same one, so changing it changes no form.
+  | { kind: 'company_value'; name: CompanyValueName }
   // Definitely true or false, never unknown: the one way to test for "left blank".
   | { kind: 'answered'; field: ElementId }
   // Whether a multi-select answer includes an option.
@@ -114,6 +125,7 @@ export const expressionSchema: z.ZodType<Expression> = z.lazy(() =>
     z.strictObject({ kind: z.literal('answer'), field: elementIdSchema }),
     z.strictObject({ kind: z.literal('today') }),
     z.strictObject({ kind: z.literal('now') }),
+    z.strictObject({ kind: z.literal('company_value'), name: z.enum(COMPANY_VALUE_NAMES) }),
     z.strictObject({ kind: z.literal('answered'), field: elementIdSchema }),
     z.strictObject({
       kind: z.literal('includes'),
@@ -305,6 +317,7 @@ export function children(expression: Expression): Expression[] {
  */
 export const VERSION_2_EXPRESSION_KINDS: ReadonlySet<Expression['kind']> = new Set([
   'now',
+  'company_value',
   'round',
   'percentage',
   'statistic',
@@ -361,4 +374,15 @@ export function measure(expression: Expression): { nodes: number; depth: number 
     default:
       return { nodes: 1, depth: 1 };
   }
+}
+
+/** Whether an expression reads one of the company's values anywhere inside it. */
+export function readsCompanyValue(expression: Expression): boolean {
+  let found = false;
+  visit(expression, (node) => {
+    if (node.kind === 'company_value') {
+      found = true;
+    }
+  });
+  return found;
 }

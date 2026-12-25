@@ -37,8 +37,10 @@ manufacturing, HR, contracts, documents, e-invoicing, and under Company: Get
 started, People (invitations, roles, suspending, assistant switches and shares),
 Company roles, Company settings (with the assistant's desktop and phone
 switches), Website access, Storage and Billing (read-only: plan, limits, usage;
-Integr8 invoices every company). Forms, Company branding and the e-invoicing
-switch are worked on by staff acting as the company.
+Integr8 invoices every company). The Set-up group (Forms, Job types, Company
+branding and the e-invoicing switch) is shown only to staff acting as the
+company: each entry needs a staff-only permission, so a company's own people,
+its owner included, never see it; they fill forms from Fill.
 
 **The staff app.** After signing in staff land on the dashboard
 (`apps/desktop/src/features/platform/`): companies and onboarding, a company's

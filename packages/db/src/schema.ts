@@ -1,5 +1,6 @@
 import {
   type ActivityKind,
+  type FormPeriod,
   type ActivityStatus,
   type CreditNoteStatus,
   type FinanceDocumentKind,
@@ -141,8 +142,15 @@ export interface TenantsTable {
 export const TENANT_PHASES = ['setup', 'published'] as const;
 export type TenantPhase = (typeof TENANT_PHASES)[number];
 
-export const TENANT_PLANS = ['trial', 'starter', 'standard', 'enterprise'] as const;
-export type TenantPlan = (typeof TENANT_PLANS)[number];
+/**
+ * The four plans the product came with (0026: built in, never deleted). Staff
+ * add more, so a plan is any key in `plan_allowances`, not one of these.
+ */
+export const BUILT_IN_PLANS = ['trial', 'starter', 'standard', 'enterprise'] as const;
+/** A plan's key: lower case, set once when the plan is created (0026). */
+export type TenantPlan = string;
+/** What a plan's key may look like; the database checks the same (0026). */
+export const PLAN_KEY_PATTERN = /^[a-z][a-z0-9_]{1,39}$/;
 
 export const PLATFORM_SESSION_REVOCATION_REASONS = [
   'signed_out',
@@ -536,6 +544,8 @@ export interface FormsTable {
   signature_required: Generated<boolean>;
   cloned_from_form_id: string | null;
   source_template_key: string | null;
+  /** How often each person fills it (0029, P49): null each time, `month` one sheet a month. */
+  period: ColumnType<FormPeriod | null, FormPeriod | null | undefined, FormPeriod | null>;
 }
 
 export interface FormVersionsTable {
@@ -685,6 +695,13 @@ export interface SubmissionsTable {
   submitted_after_close: Generated<boolean>;
   /** The name given at the submit step (0076). Null shows the form's title. */
   title: Generated<string | null>;
+  /**
+   * A monthly form's sheet (0029, P49): the first day of its month, `YYYY-MM-DD`,
+   * in the company's time zone. Set at insert and never changed.
+   */
+  period_start: ColumnType<string | Date | null, string | null | undefined, never>;
+  /** How many answers were missing when the month's end closed the sheet (0029, D3). */
+  missing_at_close: ColumnType<number | null, number | null | undefined, number | null>;
   created_at: CreatedAt;
   updated_at: UpdatedAt;
 }
@@ -773,7 +790,7 @@ export interface SubmissionActionResultsTable {
   tenant_id: string;
   submission_id: string;
   form_action_id: string;
-  kind: 'expense_claim' | 'open_form';
+  kind: 'expense_claim' | 'open_form' | 'expense_lines';
   outcome: SubmissionActionOutcome;
   claim_id: string | null;
   link_id: string | null;
@@ -802,12 +819,21 @@ type BigIntColumn = ColumnType<string, number, number>;
 /** A bigint with a database default: a counter that starts at zero (0044). */
 type GeneratedBigInt = ColumnType<string, number | undefined, number>;
 
+/** Whose Cloudflare account a company's bucket is in (P48). */
+export const STORAGE_OWNERS = ['integr8', 'company'] as const;
+export type StorageOwner = (typeof STORAGE_OWNERS)[number];
+
 export interface TenantStorageTable {
   tenant_id: string;
   provider: StorageProvider;
   bucket: string;
   provisioned_at: CreatedAt;
   purged_at: Date | null;
+  /** Integr8's account (the default) or the company's own (0028). */
+  owner: Generated<StorageOwner>;
+  /** Set while files are copied into `bucket` from this one; reads fall back to it. */
+  moving_from_bucket: string | null;
+  moving_from_owner: StorageOwner | null;
 }
 
 export interface UploadIntentsTable {
@@ -877,6 +903,17 @@ export interface PlanAllowancesTable {
   warn_at_percent: Generated<number>;
   updated_at: UpdatedAt;
   updated_by: string | null;
+  /** What staff and companies see; staff may rename (0026). The key never changes. */
+  name_en: string;
+  name_ar: string | null;
+  /** One of the four the product came with: never deleted (0026). */
+  built_in: Generated<boolean>;
+  /** Set the first time a company takes the plan, never cleared; then never deleted. */
+  first_used_at: ColumnType<Date | null, never, never>;
+  created_at: CreatedAt;
+  created_by: string | null;
+  /** Percent added on top of Cloudflare's cost in a storage statement (0028). numeric: text. */
+  storage_margin_pct: ColumnType<string, number | string | undefined, number | string>;
 }
 
 export interface TenantStorageSamplesTable {
@@ -895,6 +932,101 @@ export interface TenantStorageSamplesTable {
   overage_bytes: ColumnType<string | null, number | null, number | null>;
   class_a_operations: ColumnType<string | null, number | null, number | null>;
   class_b_operations: ColumnType<string | null, number | null, number | null>;
+}
+
+// ---------------------------------------------------------------------------
+// What a company's storage costs, and its own Cloudflare account (0028, P48)
+// ---------------------------------------------------------------------------
+
+/** numeric columns: the driver returns them as text. */
+type NumericColumn = ColumnType<string, number | string, number | string>;
+
+export interface StorageRatesTable {
+  /** The first of a month; the row applies until the next one. */
+  valid_from: string;
+  storage_usd_per_gb_month: NumericColumn;
+  class_a_usd_per_million: NumericColumn;
+  class_b_usd_per_million: NumericColumn;
+  note: string | null;
+  created_at: CreatedAt;
+  created_by: string | null;
+}
+
+export interface StorageExchangeRatesTable {
+  month: string;
+  currency: string;
+  /** Units of the currency to one US dollar. */
+  per_usd: NumericColumn;
+  set_at: CreatedAt;
+  set_by: string | null;
+}
+
+/** Written once by the worker when a month closes; never changed. */
+export interface StorageStatementsTable {
+  id: Generated<string>;
+  tenant_id: string;
+  month: string;
+  plan: string;
+  days_sampled: number;
+  byte_days: NumericColumn;
+  gb_months: NumericColumn;
+  class_a_operations: ColumnType<string | null, number | null, never>;
+  class_b_operations: ColumnType<string | null, number | null, never>;
+  storage_usd_per_gb_month: NumericColumn;
+  class_a_usd_per_million: NumericColumn;
+  class_b_usd_per_million: NumericColumn;
+  margin_pct: NumericColumn;
+  storage_usd: NumericColumn;
+  operations_usd: NumericColumn;
+  margin_usd: NumericColumn;
+  total_usd: NumericColumn;
+  closed_at: CreatedAt;
+}
+
+export const STORAGE_ACCOUNT_STATUSES = ['active', 'failing', 'leaving'] as const;
+export type StorageAccountStatus = (typeof STORAGE_ACCOUNT_STATUSES)[number];
+
+export const STORAGE_JURISDICTIONS = ['default', 'eu', 'fedramp'] as const;
+export type StorageJurisdiction = (typeof STORAGE_JURISDICTIONS)[number];
+
+/** Sealed by the API; the runtime role holds nothing on this table. */
+export interface TenantStorageAccountsTable {
+  tenant_id: string;
+  account_id: string;
+  bucket: string;
+  jurisdiction: Generated<StorageJurisdiction>;
+  access_key_id_sealed: string;
+  secret_access_key_sealed: string;
+  analytics_token_sealed: string | null;
+  key_hint: string;
+  status: Generated<StorageAccountStatus>;
+  checked_at: Generated<Date>;
+  problem: string | null;
+  problem_since: Date | null;
+  created_at: CreatedAt;
+  created_by: string | null;
+  updated_at: Generated<Date>;
+}
+
+export const STORAGE_MOVE_STATUSES = ['running', 'done', 'abandoned'] as const;
+export type StorageMoveStatus = (typeof STORAGE_MOVE_STATUSES)[number];
+
+export interface StorageMovesTable {
+  id: Generated<string>;
+  tenant_id: string;
+  from_bucket: string;
+  from_owner: StorageOwner;
+  to_bucket: string;
+  to_owner: StorageOwner;
+  status: Generated<StorageMoveStatus>;
+  files_total: Generated<number>;
+  files_moved: Generated<number>;
+  bytes_moved: GeneratedBigInt;
+  last_error: string | null;
+  reason: string;
+  started_by: string | null;
+  started_at: CreatedAt;
+  finished_at: Date | null;
 }
 
 export interface StorageReconciliationsTable {
@@ -981,6 +1113,8 @@ export interface TenantSettingsTable {
   play_track: Generated<PlayTrack>;
   /** The App Store's number for the company's app record (0023). */
   app_store_id: string | null;
+  /** The amount paid per kilometre, in the company's currency; what forms read as `km_rate` (0027). */
+  km_rate: string | null;
   created_at: CreatedAt;
   updated_at: UpdatedAt;
 }
@@ -2095,8 +2229,38 @@ export interface HrExpenseClaimsTable {
   /** What the approver settled on, with the reason; set only when approving (0079). */
   approved_amount: Generated<string | null>;
   amount_note: Generated<string | null>;
+  /** The repeating section's entry an expense_lines action made it from (0025). Fixed at insert. */
+  form_entry_id: Generated<string | null>;
+  customer_id: Generated<string | null>;
+  /** The claim this one replaced when its claimant changed a waiting line (0025). */
+  replaces_claim_id: Generated<string | null>;
   version: Generated<number>;
   updated_at: Generated<Date>;
+}
+
+/** A month of expense claims a reviewer closed (0025), keyed by its first day. */
+export interface ExpenseMonthsTable {
+  tenant_id: string;
+  month: string | Date;
+  closed_at: Date | null;
+  closed_by: string | null;
+  reopened_at: Generated<Date | null>;
+  reopened_by: Generated<string | null>;
+  reopen_reason: Generated<string | null>;
+  version: Generated<number>;
+  updated_at: Generated<Date>;
+}
+
+/** The Excel file each close of an expense month made (0025); never changed. */
+export interface ExpenseMonthExportsTable {
+  id: Generated<string>;
+  tenant_id: string;
+  month: string | Date;
+  made_by: string;
+  made_at: Generated<Date>;
+  file_name: string;
+  content: Buffer;
+  byte_size: number;
 }
 
 /** Payroll figures from a month on (0038; ADR-0010); frozen once confirmed. */
@@ -3682,6 +3846,11 @@ export interface Database {
   ai_help_articles: AiHelpArticlesTable;
   tenant_storage_samples: TenantStorageSamplesTable;
   storage_reconciliations: StorageReconciliationsTable;
+  storage_rates: StorageRatesTable;
+  storage_exchange_rates: StorageExchangeRatesTable;
+  storage_statements: StorageStatementsTable;
+  tenant_storage_accounts: TenantStorageAccountsTable;
+  storage_moves: StorageMovesTable;
   scheduled_task_runs: ScheduledTaskRunsTable;
   subscriptions: SubscriptionsTable;
   customers: CustomersTable;
@@ -3758,6 +3927,8 @@ export interface Database {
   hr_expense_categories: HrExpenseCategoriesTable;
   expense_reference_counters: ExpenseReferenceCountersTable;
   hr_expense_claims: HrExpenseClaimsTable;
+  expense_months: ExpenseMonthsTable;
+  expense_month_exports: ExpenseMonthExportsTable;
   hr_payroll_rule_sets: HrPayrollRuleSetsTable;
   hr_pay_terms: HrPayTermsTable;
   hr_payroll_runs: HrPayrollRunsTable;
@@ -3902,6 +4073,16 @@ export const PLATFORM_TABLES = [
   // company is known, and never reached by the runtime role. It names its
   // company with a foreign key, so the purge removes it with the company.
   'website_keys',
+  // What a company's storage costs and where it lives (0028, P48). The rates
+  // belong to Cloudflare's price list, not to a company. A company's own
+  // Cloudflare key, sealed, and the record of moving its files between accounts
+  // are staff matters: the runtime role reaches neither, and the export leaves
+  // both out. Both name their company with a foreign key, so the purge removes
+  // them with it.
+  'storage_rates',
+  'storage_exchange_rates',
+  'tenant_storage_accounts',
+  'storage_moves',
 ] as const;
 
 /**
@@ -4030,6 +4211,7 @@ const TENANT_SCOPED: Readonly<Record<TenantScopedTable, true>> = {
   tenant_feature_flags: true,
   tenant_storage_samples: true,
   storage_reconciliations: true,
+  storage_statements: true,
   subscriptions: true,
   tenant_settings: true,
   ai_tenant_policies: true,
@@ -4138,6 +4320,8 @@ const TENANT_SCOPED: Readonly<Record<TenantScopedTable, true>> = {
   hr_expense_categories: true,
   expense_reference_counters: true,
   hr_expense_claims: true,
+  expense_months: true,
+  expense_month_exports: true,
   hr_payroll_rule_sets: true,
   hr_pay_terms: true,
   hr_payroll_runs: true,

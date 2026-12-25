@@ -70,7 +70,11 @@ interface Settings {
   workDayStarts: number;
   workDayEnds: number;
   workingDays: number[];
+  kmRate: string | null;
 }
+
+/** What the API takes for the rate per kilometre: above zero, up to 3 decimal places. */
+const KM_RATE = /^(?!0+(?:\.0+)?$)\d{1,7}(?:\.\d{1,3})?$/u;
 
 export function CompanySettingsRoute() {
   const settings = useQuery({
@@ -112,6 +116,8 @@ function SettingsForm({ initial }: { initial: Settings }) {
   const [days, setDays] = useState<number[]>(initial.workingDays);
   const [aiDesktop, setAiDesktop] = useState(initial.aiDesktopEnabled);
   const [aiMobile, setAiMobile] = useState(initial.aiMobileEnabled);
+  const [kmRate, setKmRate] = useState(initial.kmRate ?? '');
+  const [kmRateError, setKmRateError] = useState<string | undefined>(undefined);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | undefined>(undefined);
 
@@ -127,6 +133,7 @@ function SettingsForm({ initial }: { initial: Settings }) {
           workingDays: [...days].sort((a, b) => a - b),
           aiDesktopEnabled: aiDesktop,
           aiMobileEnabled: aiMobile,
+          kmRate: kmRate.trim() === '' ? null : kmRate.trim(),
         },
       });
     },
@@ -146,6 +153,11 @@ function SettingsForm({ initial }: { initial: Settings }) {
   const submit = (event: FormEvent) => {
     event.preventDefault();
     setSaved(false);
+    if (kmRate.trim() !== '' && !KM_RATE.test(kmRate.trim())) {
+      setKmRateError(t('workspace.settings.kmRateInvalid'));
+      return;
+    }
+    setKmRateError(undefined);
     save.mutate();
   };
 
@@ -192,6 +204,23 @@ function SettingsForm({ initial }: { initial: Settings }) {
               value={locale}
               onChange={(event) => setLocale(event.target.value)}
             />
+          </div>
+        </section>
+
+        <section className="flex flex-col gap-4">
+          <h2 className="text-base font-semibold text-content">
+            {t('workspace.settings.expenses')}
+          </h2>
+          <div className="flex flex-col gap-1">
+            <Field
+              label={`${t('workspace.settings.kmRate')} (${currency.toUpperCase()})`}
+              inputMode="decimal"
+              maxLength={11}
+              value={kmRate}
+              onChange={(event) => setKmRate(event.target.value)}
+              {...(kmRateError === undefined ? {} : { error: kmRateError })}
+            />
+            <span className="text-xs text-content-muted">{t('workspace.settings.kmRateHint')}</span>
           </div>
         </section>
 

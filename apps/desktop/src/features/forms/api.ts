@@ -188,6 +188,20 @@ export async function saveDraft(
   ).data!;
 }
 
+/** Replaces the draft's actions; the draft's new revision comes back. */
+export async function saveDraftActions(
+  formId: string,
+  actions: readonly unknown[],
+  expectedRevision: number,
+): Promise<FormVersion> {
+  return (
+    await client().PUT('/v1/forms/{formId}/draft/actions', {
+      params: { path: { formId } },
+      body: { actions: actions as Record<string, unknown>[], expectedRevision },
+    })
+  ).data!;
+}
+
 export async function checkDraft(formId: string): Promise<DraftCheck> {
   return (await client().POST('/v1/forms/{formId}/draft/check', { params: { path: { formId } } }))
     .data!;
@@ -239,6 +253,7 @@ export function useUpdateSettings(formId: string) {
       title?: string;
       fillRoles?: Role[];
       signatureRequired?: boolean;
+      period?: 'month' | null;
       requiredByJobTypeIds?: string[];
     }) =>
       (await client().PATCH('/v1/forms/{formId}', { params: { path: { formId } }, body })).data!,

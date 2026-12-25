@@ -8,7 +8,7 @@ work on its own phone app, which keeps working with no signal; Integr8 staff run
 everything from the staff desktop app. The web app is the public site only.
 English and Arabic throughout.
 
-Current version: **2.3.0**. The documentation starts at
+Current version: **2.4.1**. The documentation starts at
 [`docs/README.md`](./docs/README.md); what is not finished is in
 [`plan/README.md`](./plan/README.md).
 
@@ -37,7 +37,7 @@ packages under `packages/`. See [`docs/architecture.md`](./docs/architecture.md)
 
 | Tool     | Version                                     | For                                         |
 | -------- | ------------------------------------------- | ------------------------------------------- |
-| Node     | 22.22.1 or newer 22.x (22.23.4 in `.nvmrc`) | Everything                                  |
+| Node     | 22.22.1 or newer 22.x (22.24.0 in `.nvmrc`) | Everything                                  |
 | pnpm     | 10.x (`corepack enable`)                    | Everything                                  |
 | Postgres | 16                                          | The API, the CLIs and the integration tests |
 | Rust     | stable                                      | Only the desktop app as a native window     |
@@ -77,7 +77,13 @@ one per module; 0020 removed sign-up and card billing (P42); 0021 lets a test
 company's website run on localhost (P43); 0022 closes the functions that run as
 their owner (SEC-002); 0023 says how each company's phone app is published and
 adds the app stores' reviewer account (P45); 0024 gives each company a setup
-phase (P46); a new feature adds the next number after `0024`.
+phase (P46); 0025 adds the daily expense form's lines and closed months; 0026
+lets staff create, rename and delete plans; 0027 keeps the company's rate per
+kilometre; 0028 charges each company its own storage and lets one use its own
+Cloudflare account; 0029 adds monthly forms, one sheet per person per month
+(P49); 0030 keeps `tenant_id` when a deleted file or row clears a reference to
+it, so a company with a logo can be purged; a new feature adds the next number
+after `0030`.
 
 | Migration | Module                                                                               |
 | --------- | ------------------------------------------------------------------------------------ |
@@ -105,6 +111,12 @@ phase (P46); a new feature adds the next number after `0024`.
 | 0022      | Functions that run as their owner closed to all but their callers (SEC-002)          |
 | 0023      | Phone app by APK or the company's own stores, and the store reviewer account (P45)   |
 | 0024      | A company's setup phase: in setup until published, reopened for a while (P46)        |
+| 0025      | Expense lines from a form, changed claims, closed expense months and their files     |
+| 0026      | Plans staff create, rename and delete (unused only), named in English and Arabic     |
+| 0027      | The company's rate per kilometre, which forms read for mileage                       |
+| 0028      | Monthly storage statements per company, and a company's own Cloudflare account       |
+| 0029      | Monthly forms: one sheet per person per month, closed at the month's end (P49)       |
+| 0030      | References cleared on delete keep `tenant_id` (the purge of a company with a logo)   |
 
 See [`docs/database/`](./docs/database/README.md).
 

@@ -115,6 +115,8 @@ export const apiErrorsEn = {
   claim_closed: 'This claim has been decided, so the receipt was not added.',
   claim_not_ready:
     'The claim this receipt belongs to has not been sent yet. The receipt follows it.',
+  claims_not_approved:
+    'Some of these claims changed or were decided by someone else, so none were approved. Reload them and try again.',
   closing_journal: 'A year-end closing journal is reversed by reopening its year.',
   code_taken: 'This code is already in use. Choose another.',
   comment_id_taken:
@@ -172,6 +174,22 @@ export const apiErrorsEn = {
   document_link_needs_website:
     'Add the company’s website first: document links may only point to it.',
   document_link_other_site: 'The document link address must be on the company’s own website.',
+  duplicate_claims: 'The same claim is listed twice. Send each claim once.',
+  expense_month_already_closed: 'This month is already closed.',
+  expense_month_closed: 'The month of this expense is closed. Ask a reviewer to reopen it first.',
+  expense_month_not_closed: 'This month is not closed, so there is nothing to reopen.',
+  expense_month_waiting:
+    'Some claims in this month are still waiting for a decision. Approve or reject them before closing the month.',
+  form_monthly:
+    'A monthly form is filled on its own, not for a job or an asset. Open it from Fill.',
+  form_period_frozen:
+    'This form has been filled, so how often it is filled can no longer change. Copy it to make a monthly one.',
+  form_period_on_jobs:
+    'A monthly form is never one of a job’s forms. Take it off the job types and jobs first, or choose another form.',
+  monthly_sheet_sent: 'This month’s sheet is already sent. A new one starts next month.',
+  not_a_twin: 'This company is not a test twin, so it has no setup to send back.',
+  sheet_id_mismatch: 'This monthly sheet clashed with the one on the server. Sync again to get it.',
+  twin_source_gone: 'The company this test twin was made from no longer exists.',
   website_url_local_only:
     'Only a test company may use a website on this computer (localhost). Use the company’s https address.',
   form_action_needs_module:
@@ -530,6 +548,18 @@ export const apiErrorsEn = {
   stage_not_open: 'A new opportunity starts at an open stage. Win or lose it afterwards.',
   state_changed: 'While you were offline this job moved on. Decide what to keep.',
   stock_item_bought: 'A stock item comes from a location as a part used, not as a purchase.',
+  storage_account_check_failed:
+    'The company’s Cloudflare account did not pass the check. Nothing was changed.',
+  storage_account_differs:
+    'The company keeps its files in another account or bucket of its own. Move it back to Integr8 first.',
+  storage_key_missing:
+    'This server cannot keep a company storage key: STORAGE_CREDENTIALS_KEY is not set.',
+  storage_month_closed:
+    'That month is closed: its statements keep the rates they were worked out at.',
+  storage_move_in_progress: 'Files are still moving between accounts. Wait for the move to finish.',
+  storage_on_integr8: 'This company already keeps its files in Integr8’s account.',
+  storage_unavailable:
+    'This company’s file storage cannot be reached right now, so nothing can be uploaded. Try again later.',
   storage_not_ready: 'This company’s file storage is not ready yet. Try again in a few minutes.',
   storage_quota_exceeded:
     'This would take the company past its storage allowance. Delete some files, or ask for a larger plan.',
@@ -619,4 +649,13 @@ export const apiErrorsEn = {
   package_image_invalid: 'A picture in this file is not a usable PNG, JPEG or WebP image.',
   package_form_invalid: 'The form in this file cannot be read.',
   package_template_invalid: 'A PDF template in this file cannot be read.',
+  // Plans staff make (0026).
+  plan_built_in: 'This plan came with Integr8 and cannot be deleted. You can rename it.',
+  plan_key_taken: 'Another plan already has this key.',
+  plan_name_taken: 'Another plan already has this name. Choose a different one.',
+  plan_used: 'A company has been on this plan, so it cannot be deleted. You can rename it instead.',
+  price_needs_currency: 'Give a price and its currency together, or neither.',
+  unknown_plan: 'There is no such plan. Choose one from the list.',
+  library_template_has_actions:
+    'A library template cannot carry form actions such as expense lines. Import this file into a company instead.',
 } as const;
