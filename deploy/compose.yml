@@ -364,6 +364,10 @@ services:
     <<: [*api-image, *api-env, *logging]
     command: ['node', 'dist/jobs/worker-main.js']
     restart: unless-stopped
+    # The image's health check asks the API's port, and the worker serves none, so
+    # Docker called a working worker unhealthy. A worker that dies is restarted.
+    healthcheck:
+      disable: true
     # Chromium printing PDFs.
     mem_limit: 1536m
     depends_on:
