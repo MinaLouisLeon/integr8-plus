@@ -67,7 +67,11 @@ export async function runMediaMaintenance(options: {
     }
   };
 
+  const inDemo = new Set<string>();
   for (const tenant of await platform.tenants.list()) {
+    if (tenant.phase === 'demo') {
+      inDemo.add(tenant.id);
+    }
     if (wanted(tenant.id) && (await platform.storage.find(tenant.id)) === undefined) {
       await attempt(tenant.id, 'provision', async () => {
         await provisionTenantStorage(media, tenant.id);
@@ -111,6 +115,11 @@ export async function runMediaMaintenance(options: {
         new Date(now.getTime() - INCOMPLETE_UPLOAD_MAX_AGE_MS),
       );
     });
+
+    // A demo (0031) may still put a deleted file back when it ends.
+    if (inDemo.has(tenantId)) {
+      continue;
+    }
 
     await attempt(tenantId, 'purge', async () => {
       const due = await withTenant(tenantId, (tx) => tx.files.listDueForPurge(now));

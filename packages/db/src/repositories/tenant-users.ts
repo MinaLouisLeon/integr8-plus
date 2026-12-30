@@ -24,6 +24,8 @@ export interface TenantUser {
   aiEnabled: boolean;
   /** The app stores' reviewer account, made by Integr8 staff; holds no seat (0023). */
   storeReviewer: boolean;
+  /** A made-up person of the company's demo (0031); holds no seat. */
+  demoAccount: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -36,6 +38,8 @@ export interface CreateTenantUserInput {
   status?: MembershipStatus;
   /** The app stores' reviewer account (0023); only Integr8 staff make one. */
   storeReviewer?: boolean;
+  /** A made-up person of the company's demo (0031). */
+  demoAccount?: boolean;
 }
 
 export interface ListTenantUsersOptions {
@@ -125,6 +129,7 @@ export class TenantUsersRepository extends TenantScopedRepository {
           ? {}
           : { status: membershipStatusSchema.parse(input.status) }),
         ...(input.storeReviewer === true ? { store_reviewer: true } : {}),
+        ...(input.demoAccount === true ? { demo_account: true } : {}),
       })
       .returningAll()
       .executeTakeFirstOrThrow();
@@ -203,12 +208,14 @@ export class TenantUsersRepository extends TenantScopedRepository {
 
   /**
    * The seats in use: every live member except the app stores' reviewer
-   * account (0023), which the company does not pay for.
+   * account (0023) and a demo's made-up people (0031), whom the company does
+   * not pay for.
    */
   async countActive(): Promise<number> {
     const row = await this.#scoped()
       .where('deleted_at', 'is', null)
       .where('store_reviewer', '=', false)
+      .where('demo_account', '=', false)
       .select((eb) => eb.fn.countAll<string>().as('count'))
       .executeTakeFirstOrThrow();
 
@@ -233,6 +240,7 @@ function toDomain(row: Selectable<TenantUsersTable>): TenantUser {
     status: membershipStatusSchema.parse(row.status),
     aiEnabled: row.ai_enabled,
     storeReviewer: row.store_reviewer,
+    demoAccount: row.demo_account,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };

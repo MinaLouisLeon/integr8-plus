@@ -21,6 +21,7 @@ import {
 } from './schemas.js';
 import { customRoleBody, customRoleNames, customRoleOf } from './roles.js';
 import { assertCompanyAppReadyFor } from '../../platform/company-app-gate.js';
+import { demoAnnouncement, refuseInDemo } from '../../platform/demo.js';
 import { invitationsHeld } from '../../platform/setup-phase.js';
 
 /**
@@ -78,6 +79,8 @@ export const meRoute = defineRoute({
       throw notFound('This membership no longer exists.');
     }
 
+    const tenant = await getPlatformDataSource().tenants.findById(context.principal.tenantId);
+
     return {
       status: 200,
       body: {
@@ -102,16 +105,20 @@ export const meRoute = defineRoute({
         }),
         company: await companyBrand(context.principal.tenantId, settings),
         features,
-        announcements: (
-          await getPlatformDataSource().settings.announcementsFor(context.principal.tenantId)
-        ).map((announcement) => ({
-          id: announcement.id,
-          severity: announcement.severity,
-          message: announcement.message,
-          dismissible: announcement.dismissible,
-          startsAt: announcement.startsAt.toISOString(),
-          endsAt: announcement.endsAt?.toISOString() ?? null,
-        })),
+        announcements: [
+          // Says it is a demo on every screen of the desktop and phone apps (0031).
+          ...(tenant === undefined ? [] : demoAnnouncement(tenant, settings.timezone)),
+          ...(
+            await getPlatformDataSource().settings.announcementsFor(context.principal.tenantId)
+          ).map((announcement) => ({
+            id: announcement.id,
+            severity: announcement.severity,
+            message: announcement.message,
+            dismissible: announcement.dismissible,
+            startsAt: announcement.startsAt.toISOString(),
+            endsAt: announcement.endsAt?.toISOString() ?? null,
+          })),
+        ],
         ...(context.principal.impersonatedBy === undefined
           ? {}
           : {
@@ -334,6 +341,7 @@ export const inviteMemberRoute = defineRoute({
   handler: async ({ body }, context) => {
     // Pay and ID numbers are the owner's to open to someone (ADR-0010).
     assertMayAssign(context.principal, body.role);
+    await refuseInDemo(context.principal.tenantId, 'nobody can be invited until it has ended.');
     // Checked here as well as at acceptance (P17). Here so somebody is told
     // before they send an invitation that cannot be accepted; there because an
     // invitation sent last week may be accepted after the plan has changed.

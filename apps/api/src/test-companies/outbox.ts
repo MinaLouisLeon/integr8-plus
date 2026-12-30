@@ -33,13 +33,26 @@ export async function isTestCompany(tenantId: string): Promise<boolean> {
   return isTest;
 }
 
-/** Whether every one of these companies is a test company (and there is at least one). */
-export async function onlyTestCompanies(tenantIds: readonly string[]): Promise<boolean> {
+/**
+ * Whether this company's mail is kept rather than sent: a test company, or one
+ * in a demo (0031), where a made-up quote must not reach a real address
+ * somebody typed. A demo starts and ends, so that part is asked every time.
+ * Push still goes out in a demo: only people signed in to it have a phone here.
+ */
+export async function keepsMail(tenantId: string): Promise<boolean> {
+  if (await isTestCompany(tenantId)) {
+    return true;
+  }
+  return (await getPlatformDataSource().tenants.findById(tenantId))?.phase === 'demo';
+}
+
+/** Whether every one of these companies keeps its mail (and there is at least one). */
+export async function allKeepMail(tenantIds: readonly string[]): Promise<boolean> {
   if (tenantIds.length === 0) {
     return false;
   }
   for (const tenantId of tenantIds) {
-    if (!(await isTestCompany(tenantId))) {
+    if (!(await keepsMail(tenantId))) {
       return false;
     }
   }

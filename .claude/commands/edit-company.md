@@ -1,5 +1,5 @@
 ---
-description: Change a company Integr8 already set up (test, in setup, reopened or live), one area at a time, asking before every change
+description: Change a company Integr8 already set up (test, in setup, demo, reopened or live), or take a demo live, one area at a time, asking before every change
 argument-hint: [company short name, or leave it out to choose from the list]
 ---
 
@@ -16,6 +16,10 @@ in the area being changed, and assume nothing (a value the company holds now is 
 A live company is reached for its setup only: never its people, website keys, app builds or
 business records (the API refuses them), and every change reaches its people at once, so say
 so before each one and keep form changes as drafts until the person says to publish.
+
+A company in a demo is reached for its setup only too. When it is happy, the prompt's Go live
+(`go_live`) deletes the demo's data and sign-ins, adds the real people the person names and
+publishes: only the person confirms it, by typing the short name in the window.
 
 If the `integr8-dev` server is missing or says the session is missing or over, stop and ask the
 person to sign in in a terminal (`pnpm dev-mcp login --api <address>`, the local stack or the

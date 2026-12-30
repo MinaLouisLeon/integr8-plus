@@ -208,6 +208,17 @@ export const apiErrorsEn = {
   test_company_never_published: 'A test company is never published.',
   already_published: 'This company is published already.',
   still_in_setup: 'This company is still in setup. Publish it instead.',
+  company_in_demo: 'This company is in a demo. End the demo first.',
+  company_not_in_setup: 'Only a company in setup can start a demo.',
+  confirm_slug_wrong: 'That is not this company’s short name. Type it exactly to confirm.',
+  demo_end_invalid: 'Choose a day in the future, at most 180 days from now.',
+  demo_over:
+    'This demo has ended, so nothing can be changed. Contact Integr8 to extend it or to go live.',
+  no_owner_added: 'Add the company’s owner before publishing it.',
+  not_in_demo: 'This company is not in a demo.',
+  owner_email_required: 'A test company needs its owner’s email.',
+  role_not_found: 'This company has no such role in use. Reload the page and choose again.',
+  test_company_no_demo: 'A test company has no demo.',
   company_in_setup:
     'This company is still in setup. Its invitations are sent when it is published.',
   unknown_tab: 'One of these is not a tab that can be switched. Reload the page and try again.',

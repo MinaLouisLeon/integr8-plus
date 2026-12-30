@@ -217,7 +217,7 @@ export const WITHHELD_COLUMNS: Readonly<Partial<Record<ExportedTable, readonly s
  */
 type PlatformTableWithCompany = Extract<
   PlatformTable,
-  'announcements' | 'website_keys' | 'tenant_storage_accounts' | 'storage_moves'
+  'announcements' | 'website_keys' | 'tenant_storage_accounts' | 'storage_moves' | 'demo_snapshots'
 >;
 
 /**
@@ -283,6 +283,8 @@ export const NOT_EXPORTED_TABLES: Readonly<
   tenant_storage_accounts:
     "The company's own Cloudflare key, sealed: a credential, never exported.",
   storage_moves: 'Moving files between buckets: our infrastructure.',
+  demo_snapshots:
+    'The records from before a demo, put back when it ends: a copy of tables that are exported.',
   announcements: 'Banners Integr8 wrote; the runtime role cannot read them.',
   eta_schemas:
     "A cached copy of the Tax Authority's published JSON Schema, fetched again when needed.",

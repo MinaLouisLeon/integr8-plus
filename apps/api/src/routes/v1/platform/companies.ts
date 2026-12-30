@@ -195,7 +195,8 @@ export const getCompanyRoute = defineRoute({
     // A session limited to test companies reaching a live company sees its
     // setup, never its people: no addresses, only how many hold each role.
     const withoutPeople =
-      context.platform.scope === 'test_companies' && setupReach(tenant, new Date()) === 'live';
+      context.platform.scope === 'test_companies' &&
+      ['live', 'demo'].includes(setupReach(tenant, new Date()));
 
     const companyApp = await companyAppReadiness(
       { slug: summary.slug, isTest: summary.isTest, appsEnabled: settings.appsEnabled },
@@ -287,7 +288,13 @@ export const onboardCompanyRoute = defineRoute({
       ),
     // A real address check, not just a length: the invitations table has one
     // too, and reaching it would mean a 500 after the company row committed.
-    ownerEmail: z.email().max(320),
+    ownerEmail: z
+      .email()
+      .max(320)
+      .optional()
+      .describe(
+        'Left out for a company shown as a demo first: its owner is added when the demo has ended, before it is published. A test company needs one.',
+      ),
     /** The company's own website, https (a test company may use localhost). Its phone app opens on this page. */
     websiteUrl: websiteUrlSchema.nullable().optional(),
     /**
@@ -339,6 +346,11 @@ export const onboardCompanyRoute = defineRoute({
       throw conflict('slug_taken', `A company already uses the slug "${body.slug}"`);
     }
     await refuseUnknownPlan(body.plan);
+    if (body.isTest && body.ownerEmail === undefined) {
+      throw unprocessable('owner_email_required', 'A test company needs its owner’s email.', [
+        { field: 'body.ownerEmail', code: 'owner_email_required', message: 'Missing.' },
+      ]);
+    }
     refuseLocalWebsite(body.websiteUrl, body.isTest);
     if (body.tabs !== undefined) {
       // Before anything is made, so a wrong key leaves no half-made company.
@@ -361,7 +373,7 @@ export const onboardCompanyRoute = defineRoute({
       name: body.name,
       plan: body.plan,
       seats: body.seats,
-      ownerEmail: body.ownerEmail,
+      ownerEmail: body.ownerEmail ?? null,
       websiteUrl: body.websiteUrl ?? null,
       aiChannels: body.aiChannels,
       isTest: body.isTest,
@@ -369,8 +381,9 @@ export const onboardCompanyRoute = defineRoute({
       ...(body.jobTypes === undefined ? {} : { jobTypes: body.jobTypes }),
       onboardedBy: toPlatformUserId(context.platform.platformUserId),
       // The platform path always invites: whoever is onboarding this company is
-      // not the person who will own it.
-      ownerAccess: { kind: 'invitation' },
+      // not the person who will own it. With no address there is nobody to
+      // invite yet (0031).
+      ownerAccess: { kind: body.ownerEmail === undefined ? 'later' : 'invitation' },
       invitationTtlSeconds: INVITATION_TTL_SECONDS,
       media: context.services.media,
     });
@@ -389,7 +402,7 @@ export const onboardCompanyRoute = defineRoute({
       metadata: {
         plan: body.plan,
         seats: body.seats,
-        ownerEmail: body.ownerEmail,
+        ownerEmail: body.ownerEmail ?? null,
         aiChannels: body.aiChannels,
         isTest: body.isTest,
         phase: 'setup',
@@ -432,22 +445,21 @@ export const onboardCompanyRoute = defineRoute({
       status: 201,
       body: {
         company: toSummary(summary ?? fallbackSummary(onboarded.tenant), new Map()),
-        // Never null on this path — `ownerAccess` is `invitation` above — but
-        // the type allows it because the demo seeder makes the owner directly
-        // and has nothing to send.
-        ownerInvitation: {
-          id: onboarded.invitation?.id ?? '',
-          email: onboarded.invitation?.email ?? onboarded.tenant.name,
-          expiresAt: iso(onboarded.invitation?.expiresAt ?? new Date()),
-          // The token itself, once, so the dashboard can show a link to send by
-          // hand. It is never logged and never stored in plaintext.
-          acceptUrl:
-            onboarded.invitation === null || !ready
-              ? null
-              : acceptInvitationUrl(context.config.WEB_APP_URL, onboarded.invitation.token),
-          emailed: delivery.sent,
-          emailProblem: delivery.problem,
-        },
+        ownerInvitation:
+          onboarded.invitation === null
+            ? null
+            : {
+                id: onboarded.invitation.id,
+                email: onboarded.invitation.email,
+                expiresAt: iso(onboarded.invitation.expiresAt),
+                // The token itself, once, so the dashboard can show a link to send by
+                // hand. It is never logged and never stored in plaintext.
+                acceptUrl: ready
+                  ? acceptInvitationUrl(context.config.WEB_APP_URL, onboarded.invitation.token)
+                  : null,
+                emailed: delivery.sent,
+                emailProblem: delivery.problem,
+              },
         storage: { bucket: onboarded.storage.bucket ?? '', created: onboarded.storage.created },
       },
     };
@@ -911,6 +923,8 @@ function toSummary(
     phase: company.phase,
     publishedAt: isoOrNull(company.publishedAt),
     setupOpenUntil: isoOrNull(company.setupOpenUntil),
+    demoEndsAt: isoOrNull(company.demoEndsAt),
+    demoEndedAt: isoOrNull(company.demoEndedAt),
   };
 }
 
@@ -939,6 +953,8 @@ function fallbackSummary(tenant: {
   phase: TenantSummary['phase'];
   publishedAt: Date | null;
   setupOpenUntil: Date | null;
+  demoEndsAt: Date | null;
+  demoEndedAt: Date | null;
 }): TenantSummary {
   return {
     ...tenant,

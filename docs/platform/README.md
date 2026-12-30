@@ -127,6 +127,39 @@ assets, HR or the audit log (403 `session_scope`). **Close setup now**
 (`tenant.setup_reopened`, `tenant.setup_closed`). The company directory shows
 `phase`, `publishedAt` and `setupOpenUntil`.
 
+**A demo first** (0031, 2026-12-30, the owner's decision): a company in setup may
+be shown to its people before anybody real is invited.
+`setup → demo → setup → published`. `apps/api/src/platform/demo.ts`.
+
+- **Start** (company page → Demo, full staff session only): the last day (at most
+  180 days away) and the roles to show, built-in ones and the company's own; an
+  owner is always made. It needs the company's own desktop app (409
+  `company_app_not_built`), since the demo runs in the company's real apps. Each
+  made-up person gets an address such as `engineer@<short name>.example.com` and a
+  password shown once; **New password** makes another. The owner's email may be
+  left out when onboarding; `ownerInvitation` is then null.
+- **While it runs:** no email leaves (kept as a test company's is); inviting
+  people and sending to the Tax Authority are refused (409 `company_in_demo`); no
+  seat is used, its days are not in the storage statements and it is left out of
+  the totals; both apps carry a banner that cannot be closed (one of the
+  `announcements` of `GET /v1/me`, so apps already built show it). The developer
+  server reaches its setup only, as for a live company. After the last day the
+  company is read-only (402 `demo_over`) until staff extend it; nothing is
+  deleted by itself.
+- **End** (`POST …/demo/end` with the short name typed, `confirmSlug`): in one
+  transaction the company's records go back exactly to what they were when the
+  demo started, number counters included, and the setup stays as it is **now**
+  (settings, look, modules, roles, job types, forms, PDF templates, and what the
+  demo's owner changed there). Then the made-up accounts and the demo's files are
+  deleted, and every device is signed out; the worker finishes what could not be
+  deleted at once. `GET …/demo` counts what would go. It cannot be undone.
+- **Publish** afterwards needs an owner (409 `no_owner_added`). This is the one
+  case where the developer server may publish, and end a demo: `/edit-company`'s
+  **Go live** (`go_live`), confirmed by the person in the window.
+
+Platform audit lines: `tenant.demo_started`, `demo_extended`,
+`demo_password_set`, `demo_ended`.
+
 **Live** (2026-12-16, the owner's decision, for `/edit-company`): a published
 company that is not reopened is still reached by the developer server, on the
 same setup routes as a reopen and with no time limit (`setupReach` answers

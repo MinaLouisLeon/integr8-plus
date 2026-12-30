@@ -122,6 +122,10 @@ async function sampleAndReconcile(options: MeteringOptions, report: MeteringRepo
   const day = dayOf(now);
 
   for (const tenant of await platform.tenants.list()) {
+    // A demo's days are not charged (0031), and statements are made of samples.
+    if (tenant.phase === 'demo') {
+      continue;
+    }
     try {
       const usage = await withTenant(tenant.id, (tx) => tx.files.usage());
       const rule = await allowanceFor(tenant.plan, now.getTime());

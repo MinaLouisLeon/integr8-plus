@@ -246,6 +246,7 @@ export function windowState(session: OnboardingSession): Record<string, unknown>
         : null,
     question: questionState(session),
     answered: session.answered ?? null,
+    goLive: session.goLive ?? null,
     preview: { ...session.preview, hasLogo: session.logo !== undefined },
     menu: previewMenu(session),
     colours: previewColours(session.preview.brandColour, session.preview.shellColour),
@@ -339,6 +340,19 @@ export async function startOnboardingWindow(
           questionId: body.questionId,
           choices: body.choices,
           text: body.text,
+        });
+        if (problem !== undefined) {
+          throw new HttpError(409, problem);
+        }
+        sendJson(response, 200, { ok: true });
+        return;
+      }
+      case 'POST /go-live': {
+        const body = await readJson(request);
+        const problem = session.decideGoLive({
+          id: body.id,
+          slug: body.slug,
+          cancel: body.cancel,
         });
         if (problem !== undefined) {
           throw new HttpError(409, problem);

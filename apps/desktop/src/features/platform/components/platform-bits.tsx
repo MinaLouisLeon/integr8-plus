@@ -53,6 +53,16 @@ export function TestBadge() {
   );
 }
 
+/** A company its people are trying as a demo (0031). */
+export function DemoBadge() {
+  const { t } = useTranslation();
+  return (
+    <span title={t('platform.demo.badgeTitle')}>
+      <Badge tone="warning">{t('platform.demo.badge')}</Badge>
+    </span>
+  );
+}
+
 const TONES = {
   ok: 'bg-success-subtle text-success',
   warning: 'bg-warning-subtle text-warning',

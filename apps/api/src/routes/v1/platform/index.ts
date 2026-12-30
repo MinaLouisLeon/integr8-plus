@@ -4,6 +4,7 @@ import { platformAuditRoutes } from './audit.js';
 import { platformAuthRoutes } from './auth.js';
 import { platformCompanyRoutes } from './companies.js';
 import { platformSetupPhaseRoutes } from './setup-phase.js';
+import { platformDemoRoutes } from './demo.js';
 import { platformDownloadsRoutes } from './downloads.js';
 import { platformImpersonationRoutes } from './impersonation.js';
 import { platformLifecycleRoutes } from './lifecycle.js';
@@ -34,6 +35,7 @@ export const platformRoutes: AnyRoute[] = [
   ...platformAuthRoutes,
   ...platformCompanyRoutes,
   ...platformSetupPhaseRoutes,
+  ...platformDemoRoutes,
   ...platformImpersonationRoutes,
   ...platformTestCompanyRoutes,
   ...platformTestTwinRoutes,
