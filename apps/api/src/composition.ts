@@ -12,7 +12,12 @@ import {
   SupabaseIdentityProvider,
   TokenService,
 } from '@integr8/auth';
-import { configureDatabase, getPlatformDataSource, loadDatabaseConfig } from '@integr8/db';
+import {
+  assertPlatformRoleIsLimited,
+  configureDatabase,
+  getPlatformDataSource,
+  loadDatabaseConfig,
+} from '@integr8/db';
 import {
   type ApiConfig,
   corsOrigins,
@@ -134,6 +139,13 @@ export async function buildServices(options: BuildServicesOptions): Promise<Serv
   const env = options.env ?? process.env;
 
   configureDatabase(loadDatabaseConfig(env));
+  // The platform connection must be integr8_platform, not the owner: an env
+  // file that still names postgres would give this process a superuser. Checked
+  // here, straight after the database is configured, because asking earlier
+  // opens the connection and configureDatabase() then refuses to run.
+  if (options.config.APP_ENV === 'production') {
+    await assertPlatformRoleIsLimited();
+  }
 
   const authConfig = loadAuthConfig(env);
   const tokens = new TokenService({
