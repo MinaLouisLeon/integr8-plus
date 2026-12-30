@@ -72,8 +72,11 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
+      # Two packages at a time, as in ci.yml: every package's tests at once on a
+      # 2-core runner made timer-bound tests miss their limits, and failed the
+      # 2.4.1 release.
       - name: Test
-        run: pnpm test
+        run: pnpm exec turbo run test --concurrency=2
 
       - name: Build
         run: pnpm build

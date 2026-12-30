@@ -1,6 +1,6 @@
 import type { PlatformSessionScope } from '@integr8/core';
 import { getPlatformDataSource } from '@integr8/db';
-import { REOPEN_PLATFORM_ROUTES, setupReach, setupRoutesOnly } from '../platform/setup-phase.js';
+import { platformRouteOpen, setupReach } from '../platform/setup-phase.js';
 import { recordPlatformAction } from '../routes/v1/platform/audit.js';
 import { ApiError } from './errors.js';
 import type { AnyRoute, PlatformRequestContext } from './routes.js';
@@ -85,13 +85,7 @@ export async function assertWithinSessionScope(
   }
   const tenant = await getPlatformDataSource().tenants.findById(tenantId);
   const reach = setupReach(tenant);
-  if (
-    setupRoutesOnly(reach) &&
-    !REOPEN_PLATFORM_ROUTES.has(`${route.method.toUpperCase()} ${route.path}`)
-  ) {
-    throw await sessionScopeRefusal(context, route, 'company', tenant?.id ?? null);
-  }
-  if (reach === 'none') {
+  if (!platformRouteOpen(reach, route)) {
     // A company that does not exist is refused the same way, so the answer
     // does not say which real companies exist.
     throw await sessionScopeRefusal(

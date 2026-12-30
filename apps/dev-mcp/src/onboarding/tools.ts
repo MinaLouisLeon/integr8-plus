@@ -22,6 +22,7 @@ import {
   writeProgress,
 } from './progress.js';
 import { EDIT_PROMPT_NAME, editPrompt } from './edit-prompt.js';
+import { registerGoLive } from './go-live.js';
 import { ONBOARDING_PROMPT_NAME, onboardingPrompt } from './prompt.js';
 import { OnboardingSession, type PreviewState } from './session.js';
 import { STAGE_KEYS, STAGE_STATUSES } from './stages.js';
@@ -32,7 +33,7 @@ import { type OnboardingWindowServer, startOnboardingWindow } from './window.js'
  * file per company), the onboarding window beside the terminal, the `onboard_company`
  * prompt, and starting the company's first app build. Like every other write
  * from this server, the API decides what is allowed: a real company only while
- * it is in setup, never publishing.
+ * it is in setup, and publishing only one that has been a demo (`go-live.ts`).
  */
 
 export interface OnboardingToolDeps {
@@ -443,7 +444,7 @@ export function registerOnboardingTools(
     const company = detail.body as {
       name: string;
       isTest: boolean;
-      phase: 'setup' | 'published';
+      phase: 'setup' | 'demo' | 'published';
       setupOpenUntil: string | null;
       settings: { tabs: string[] };
       featureFlags: Record<string, boolean>;
@@ -453,8 +454,8 @@ export function registerOnboardingTools(
     preview.companyName = company.name;
     preview.phase = company.isTest
       ? 'test'
-      : company.phase === 'setup'
-        ? 'setup'
+      : company.phase !== 'published'
+        ? company.phase
         : company.setupOpenUntil !== null && Date.parse(company.setupOpenUntil) > Date.now()
           ? 'reopened'
           : 'live';
@@ -727,6 +728,13 @@ export function registerOnboardingTools(
       })(),
   );
 
+  registerGoLive(server, {
+    guarded,
+    needCompany,
+    describeAnswer,
+    session: () => window?.session,
+  });
+
   // ---------------------------------------------------------------------------
   // The company's apps (P47 D2)
   // ---------------------------------------------------------------------------
@@ -764,7 +772,9 @@ export function registerOnboardingTools(
         }
         if (company.phase !== 'setup') {
           return failure(
-            'The company is published: its apps are built from the staff app (company page, Apps).',
+            company.phase === 'demo'
+              ? 'The company is in a demo: its apps are built from the staff app (company page, Apps) until the demo has ended.'
+              : 'The company is published: its apps are built from the staff app (company page, Apps).',
           );
         }
         if (!company.settings.appsEnabled) {

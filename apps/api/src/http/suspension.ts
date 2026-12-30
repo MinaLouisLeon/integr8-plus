@@ -37,6 +37,8 @@ interface CachedStatus {
   reason: string | null;
   plan: TenantPlan;
   readOnlyReason: string | null;
+  /** When a running demo becomes read-only (0031), or null. */
+  demoEndsAt: number | null;
   readAt: number;
 }
 
@@ -123,6 +125,13 @@ export async function assertTenantWritable(tenantId: string, now = Date.now()): 
   if (fresh.readOnlyReason !== null) {
     throw new TenantReadOnlyError(fresh.readOnlyReason);
   }
+  if (fresh.demoEndsAt !== null && fresh.demoEndsAt <= now) {
+    throw new ApiError(
+      402,
+      'demo_over',
+      'This demo has ended, so nothing can be changed. Contact Integr8 to extend it or to go live.',
+    );
+  }
 }
 
 export function forgetTenantStatus(tenantId?: string): void {
@@ -142,6 +151,7 @@ async function read(tenantId: string, now: number): Promise<CachedStatus> {
     reason: tenant?.suspendedReason ?? null,
     plan: tenant?.plan ?? 'trial',
     readOnlyReason: tenant?.readOnlyReason ?? null,
+    demoEndsAt: tenant?.demoEndsAt?.getTime() ?? null,
     readAt: now,
   };
   cache.set(tenantId, entry);

@@ -95,6 +95,7 @@ export const DEV_TOOLS = [
   'set_branding',
   'add_member',
   'get_setup_checklist',
+  'go_live',
   // Onboarding a company step by step, with its window (P47).
   'set_onboarding_folder',
   'get_onboarding',

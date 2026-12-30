@@ -23,7 +23,13 @@ import {
   type AiPolicyFields,
 } from '~/features/platform/components/ai-policy-editor';
 import { type AppBuild, AppBuildResult } from '~/features/platform/components/app-build-result';
-import { Badge, Panel, StatusBadge, TestBadge } from '~/features/platform/components/platform-bits';
+import {
+  Badge,
+  DemoBadge,
+  Panel,
+  StatusBadge,
+  TestBadge,
+} from '~/features/platform/components/platform-bits';
 import { TabPicker } from '~/features/platform/components/tab-picker';
 import { Button, ErrorState, Field, LoadingState } from '~/components/ui';
 import {
@@ -42,6 +48,7 @@ import { WebsiteKeysPanel } from './website-keys';
 import { CompanyStoragePanel } from './company-storage';
 import { SendBackPanel } from './company-send-back';
 import { SetupPanel } from './company-setup';
+import { DemoPanel } from './company-demo';
 
 /** Whether the company's people have an app to sign in to, as the API reports it (P42). */
 type CompanyAppReadiness = 'ready' | 'apps_off' | 'not_built' | 'unavailable';
@@ -98,6 +105,7 @@ export function CompanyRoute() {
         </div>
         <StatusBadge status={detail.status} deletionScheduledFor={detail.deletionScheduledFor} />
         {detail.isTest ? <TestBadge /> : null}
+        {detail.phase === 'demo' ? <DemoBadge /> : null}
         <WorkInsideButton tenantId={tenantId} name={detail.name} />
       </header>
 
@@ -129,7 +137,10 @@ export function CompanyRoute() {
         </dl>
       </Panel>
 
-      {detail.isTest || detail.status === 'cancelled' ? null : (
+      {detail.isTest || detail.status === 'cancelled' || detail.phase === 'published' ? null : (
+        <DemoPanel tenantId={tenantId} slug={detail.slug} phase={detail.phase} />
+      )}
+      {detail.isTest || detail.status === 'cancelled' || detail.phase === 'demo' ? null : (
         <SetupPanel
           tenantId={tenantId}
           facts={{

@@ -93,7 +93,7 @@ export class BillingRepository {
 
   /**
    * Every company, for the dashboard and for the platform's own totals. Test
-   * companies (0077) are left out: they are never billed or counted.
+   * companies (0077) and running demos (0031) are left out: never billed or counted.
    */
   async list(): Promise<Subscription[]> {
     return (
@@ -101,7 +101,10 @@ export class BillingRepository {
         .selectFrom('subscriptions')
         .selectAll()
         .where('tenant_id', 'not in', (qb) =>
-          qb.selectFrom('tenants').select('id').where('is_test', '=', true),
+          qb
+            .selectFrom('tenants')
+            .select('id')
+            .where((eb) => eb.or([eb('is_test', '=', true), eb('phase', '=', 'demo')])),
         )
         .orderBy('created_at', 'asc')
         .execute()

@@ -317,6 +317,9 @@ describe('functions that run as their owner', () => {
     erp_stock_lock_balance: ['integr8_app', 'integr8_platform'],
     erp_stock_lock_lot_balance: ['integr8_app', 'integr8_platform'],
     purge_tenant: ['integr8_platform'],
+    start_company_demo: ['integr8_platform'],
+    end_company_demo: ['integr8_platform'],
+    demo_files_to_delete: ['integr8_platform'],
     ensure_year_partitions: ['integr8_platform'],
   };
 

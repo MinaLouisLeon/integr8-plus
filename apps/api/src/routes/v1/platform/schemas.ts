@@ -89,12 +89,17 @@ export const companySummarySchema = z.object({
   /**
    * `setup` while Integr8 is still setting the company up (P46): the developer
    * MCP server may reach it and its invitations are held; `published` once it
-   * is in use. A test company is always `setup`.
+   * is in use; `demo` in between, while its people try it with made-up
+   * sign-ins (0031). A test company is always `setup`.
    */
-  phase: z.enum(['setup', 'published']),
+  phase: z.enum(['setup', 'demo', 'published']),
   publishedAt: timestamp.nullable(),
   /** A published company reopened for setup until this moment, or null (P46). */
   setupOpenUntil: timestamp.nullable(),
+  /** When a running demo becomes read-only (0031), or null. */
+  demoEndsAt: timestamp.nullable(),
+  /** When its last demo was ended and cleared (0031), or null. */
+  demoEndedAt: timestamp.nullable(),
 });
 
 export const companyActivitySchema = z.object({
@@ -222,21 +227,23 @@ export const companyDetailSchema = companySummarySchema.extend({
 
 export const onboardResponseSchema = z.object({
   company: companySummarySchema,
-  /** What the owner was sent, so the dashboard can show it or resend it. */
-  ownerInvitation: z.object({
-    id: z.uuid(),
-    email: z.string(),
-    expiresAt: timestamp,
-    /**
-     * The link to send by hand; never logged. Null until the company's desktop
-     * app exists (P42): an invitation waits for it.
-     */
-    acceptUrl: z.string().nullable(),
-    /** Whether it was emailed now. False by default: it is sent once the company is set up. */
-    emailed: z.boolean(),
-    /** Why the email did not go out, when it was asked for and failed. */
-    emailProblem: z.string().nullable(),
-  }),
+  /** What the owner was sent, so the dashboard can show it or resend it; null when no owner was named (0031). */
+  ownerInvitation: z
+    .object({
+      id: z.uuid(),
+      email: z.string(),
+      expiresAt: timestamp,
+      /**
+       * The link to send by hand; never logged. Null until the company's desktop
+       * app exists (P42): an invitation waits for it.
+       */
+      acceptUrl: z.string().nullable(),
+      /** Whether it was emailed now. False by default: it is sent once the company is set up. */
+      emailed: z.boolean(),
+      /** Why the email did not go out, when it was asked for and failed. */
+      emailProblem: z.string().nullable(),
+    })
+    .nullable(),
   /** The bucket that now exists in Cloudflare, so the exit criterion is checkable. */
   storage: z.object({ bucket: z.string(), created: z.boolean() }),
 });

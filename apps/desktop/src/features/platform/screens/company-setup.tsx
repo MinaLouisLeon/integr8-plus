@@ -8,7 +8,7 @@ import { formatWhen } from '~/lib/platform-format';
 import { platformClient } from '~/features/platform/session';
 
 interface SetupFacts {
-  phase: 'setup' | 'published';
+  phase: 'setup' | 'demo' | 'published';
   publishedAt: string | null;
   setupOpenUntil: string | null;
   /** Invitations not yet accepted; in setup, all of them are held. */
@@ -22,7 +22,8 @@ interface SetupFacts {
  * people added to it are not invited; **Publish** sends the invitations and
  * ends that access for good. A published company can be reopened for a few
  * hours, with a reason, for setup routes only. Not shown for a test company,
- * which is never published.
+ * which is never published, nor during a demo, which has a panel of its own
+ * (`company-demo.tsx`).
  */
 export function SetupPanel({ tenantId, facts }: { tenantId: string; facts: SetupFacts }) {
   const { t } = useTranslation();

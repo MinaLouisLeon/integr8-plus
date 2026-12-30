@@ -74,10 +74,11 @@ export interface WebsitePreview {
 
 /**
  * How far this server reaches the company (the API's own answer, read back):
- * a test company, a real one in setup, one reopened for setup, or a live one
+ * a test company, a real one in setup, one shown as a demo (its setup only),
+ * one reopened for setup, or a live one
  * (published: its setup only, never its people or business).
  */
-export type CompanyPhase = 'test' | 'setup' | 'reopened' | 'live';
+export type CompanyPhase = 'test' | 'setup' | 'demo' | 'reopened' | 'live';
 
 /** The areas `/edit-company` offers, in order; the onboarding stages they reuse. */
 export const EDIT_AREAS = [
@@ -94,9 +95,9 @@ export const EDIT_AREAS = [
 
 export type EditArea = (typeof EDIT_AREAS)[number];
 
-/** Closed to this server for a company in this phase: its people, once it is published. */
+/** Closed to this server for a company in this phase: its people, once it is a demo or published. */
 export function areaClosed(area: StageKey, phase: CompanyPhase | undefined): boolean {
-  return area === 'people' && (phase === 'live' || phase === 'reopened');
+  return area === 'people' && (phase === 'demo' || phase === 'live' || phase === 'reopened');
 }
 
 export interface PreviewState {
@@ -127,6 +128,24 @@ export interface Logo {
   type: string;
 }
 
+/**
+ * What Go live asks the person to confirm (0031): the records and files that
+ * go, and who is invited. Answered only by typing the company's short name on
+ * the page; the AI tool gets the outcome, never a way to give it.
+ */
+export interface GoLiveRequest {
+  /** False when the demo's data is already deleted and only publishing is left. */
+  ending: boolean;
+  records: Record<string, number>;
+  files: number;
+  people: PreviewPerson[];
+}
+
+export type GoLiveDecision = 'confirmed' | 'cancelled';
+
+/** How long a confirmation nobody was waiting for stays good. */
+const DECISION_MS = 5 * 60_000;
+
 export type SessionEvent = { type: 'state'; version: number } | { type: 'closed' };
 
 const ANSWER_LIMIT = 4000;
@@ -155,6 +174,11 @@ export class OnboardingSession {
   /** In edit mode, the areas changed since the window opened. */
   readonly edited = new Set<StageKey>();
   private editsSeen = 0;
+  /** The Go live confirmation on the page, until it is decided. */
+  goLive: (GoLiveRequest & { id: string }) | undefined;
+  private goLiveKey: string | undefined;
+  private decision: { value: GoLiveDecision; at: number } | undefined;
+  private readonly deciders = new Set<(decision: GoLiveDecision | undefined) => void>();
   private readonly answers: WindowAnswer[] = [];
   private readonly waiters = new Set<(answer: WindowAnswer | undefined) => void>();
   private readonly listeners = new Set<(event: SessionEvent) => void>();
@@ -291,7 +315,77 @@ export class OnboardingSession {
     });
   }
 
+  /**
+   * Shows the confirmation and waits for the person, up to `ms`. Undefined
+   * when they have not decided: asking again for the same people keeps it on
+   * the page, and for other people starts it over, so what was confirmed is
+   * always exactly what is done.
+   */
+  confirmGoLive(request: GoLiveRequest, ms: number): Promise<GoLiveDecision | undefined> {
+    const key = JSON.stringify([request.ending, request.people]);
+    if (this.goLiveKey === key && this.decision !== undefined) {
+      const { value, at } = this.decision;
+      this.forgetGoLive();
+      if (Date.now() - at < DECISION_MS) {
+        return Promise.resolve(value);
+      }
+    }
+    if (this.goLiveKey !== key || this.goLive === undefined) {
+      this.forgetGoLive();
+      this.goLiveKey = key;
+      this.goLive = { ...request, id: randomUUID() };
+      this.changed();
+    }
+    return new Promise((resolve) => {
+      const done = (decision: GoLiveDecision | undefined) => {
+        clearTimeout(timer);
+        this.deciders.delete(done);
+        resolve(decision);
+      };
+      const timer = setTimeout(() => {
+        done(undefined);
+      }, ms);
+      timer.unref();
+      this.deciders.add(done);
+    });
+  }
+
+  private forgetGoLive(): void {
+    this.goLive = undefined;
+    this.goLiveKey = undefined;
+    this.decision = undefined;
+  }
+
+  /** The person's decision, from the page; refused unless the short name is typed exactly. */
+  decideGoLive(input: { id: unknown; slug: unknown; cancel: unknown }): string | undefined {
+    if (this.goLive === undefined || input.id !== this.goLive.id) {
+      return 'This is no longer being asked.';
+    }
+    const cancelled = input.cancel === true;
+    if (!cancelled && (typeof input.slug !== 'string' || input.slug.trim() !== this.slug)) {
+      return `Type ${this.slug} exactly.`;
+    }
+    const value: GoLiveDecision = cancelled ? 'cancelled' : 'confirmed';
+    const waiting = [...this.deciders];
+    if (waiting.length === 0) {
+      this.goLive = undefined;
+      this.decision = { value, at: Date.now() };
+    } else {
+      this.forgetGoLive();
+      // One confirmation, one use.
+      waiting.forEach((done, index) => {
+        done(index === 0 ? value : undefined);
+      });
+    }
+    this.changed();
+    return undefined;
+  }
+
   close(): void {
+    for (const decider of [...this.deciders]) {
+      decider(undefined);
+    }
+    this.forgetGoLive();
     for (const waiter of this.waiters) {
       waiter(undefined);
     }

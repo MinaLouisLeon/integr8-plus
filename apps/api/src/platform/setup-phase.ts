@@ -15,13 +15,16 @@ import { getPlatformDataSource, type Tenant } from '@integr8/db';
  *   decision for `/edit-company`): the same setup routes as a reopen, with no
  *   time limit. Never its people, website keys, app builds or business
  *   records; the company page leaves out people's addresses too.
+ * - `demo`: a company shown to its people as a demo (0031): the same setup
+ *   routes as a live one, because people are putting records into it. Ending
+ *   the demo is open to it too (`/edit-company`'s Go live).
  * - `none`: a deleted company, or none: refused.
  *
  * Checked by the API on every request, not when a grant is made, so
  * publishing or the end of a reopen takes effect at once on a grant already
  * in hand.
  */
-export type SetupReach = 'test' | 'setup' | 'reopened' | 'live' | 'none';
+export type SetupReach = 'test' | 'setup' | 'demo' | 'reopened' | 'live' | 'none';
 
 export function setupReach(
   tenant: Pick<Tenant, 'isTest' | 'phase' | 'setupOpenUntil' | 'deletedAt'> | undefined,
@@ -36,15 +39,18 @@ export function setupReach(
   if (tenant.phase === 'setup') {
     return 'setup';
   }
+  if (tenant.phase === 'demo') {
+    return 'demo';
+  }
   if (tenant.setupOpenUntil !== null && tenant.setupOpenUntil.getTime() > now.getTime()) {
     return 'reopened';
   }
   return 'live';
 }
 
-/** Whether only the setup routes are open: a reopened company, or a live one. */
+/** Whether only the setup routes are open: a reopened company, a live one, or one in a demo. */
 export function setupRoutesOnly(reach: SetupReach): boolean {
-  return reach === 'reopened' || reach === 'live';
+  return reach === 'reopened' || reach === 'live' || reach === 'demo';
 }
 
 export async function setupReachOf(tenantId: string, now: Date = new Date()): Promise<SetupReach> {
@@ -142,6 +148,27 @@ export const REOPEN_PLATFORM_ROUTES: ReadonlySet<string> = new Set([
   'PUT /v1/platform/companies/:tenantId/flags/:key',
   'PATCH /v1/platform/companies/:tenantId/settings',
 ]);
+
+/**
+ * And these besides, while it is in a demo: what ending it would delete, and
+ * ending it. The limited session cannot start one, or see its passwords.
+ */
+export const DEMO_PLATFORM_ROUTES: ReadonlySet<string> = new Set([
+  'GET /v1/platform/companies/:tenantId/demo',
+  'POST /v1/platform/companies/:tenantId/demo/end',
+]);
+
+/** Whether the limited session may call a staff route naming a company reached this far. */
+export function platformRouteOpen(
+  reach: SetupReach,
+  route: { method: string; path: string },
+): boolean {
+  if (!setupRoutesOnly(reach)) {
+    return reach !== 'none';
+  }
+  const key = `${route.method.toUpperCase()} ${route.path}`;
+  return REOPEN_PLATFORM_ROUTES.has(key) || (reach === 'demo' && DEMO_PLATFORM_ROUTES.has(key));
+}
 
 /**
  * Whether a company's invitations are held (P46 D2): a real company in setup
