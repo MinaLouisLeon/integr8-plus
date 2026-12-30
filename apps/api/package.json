@@ -42,7 +42,7 @@
     "@sentry/node": "10.74.0",
     "fastify": "5.12.3",
     "pdf-lib": "1.17.1",
-    "playwright-core": "1.63.0",
+    "playwright-core": "1.66.1",
     "sharp": "0.35.5",
     "zod": "4.6.7"
   },
