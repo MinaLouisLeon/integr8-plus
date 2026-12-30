@@ -264,7 +264,8 @@ export type {
 } from './repositories/tenant-users.js';
 export type { TenantUsersRepository } from './repositories/tenant-users.js';
 
-export type { CreateTenantInput, Tenant } from './repositories/tenants.js';
+export type { CreateTenantInput, DemoRecordKind, Tenant } from './repositories/tenants.js';
+export { DEMO_RECORD_KINDS } from './repositories/tenants.js';
 export type { TenantsRepository } from './repositories/tenants.js';
 
 export type { CreatePlatformUserInput, PlatformUser } from './repositories/platform-users.js';

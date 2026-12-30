@@ -8773,6 +8773,12 @@ export const en = {
   // phone's language, and reminder emails and banners, in the company's.
   // Read by the API through `@integr8/i18n/core`; `{{…}}` is filled there.
   notifications: {
+    // On every screen of a company in a demo (0031).
+    demo: {
+      running:
+        'This is a demo. It ends on {{date}}; what you add here is deleted before you start for real.',
+      over: 'This demo ended on {{date}}. You can look around, but nothing can be changed. Contact Integr8 to extend it or to go live.',
+    },
     // Low 13 (1.2.4): a quote link while the company's sales module is off.
     // Low 10 (1.2.4): the owner is told when an admin suspends somebody with HR access.
     hrSuspension: {
@@ -9150,6 +9156,8 @@ export const en = {
       busy: 'Onboarding...',
       done: '{{name}} is ready.',
       invitationSent: 'The owner’s invitation was emailed to {{email}}.',
+      ownerLater: 'No owner was named. Add the owner before publishing the company.',
+      ownerEmailHint: 'Leave empty for a demo first; the owner is then added before publishing.',
       invitationReady:
         'The owner’s invitation for {{email}} is ready and has not been sent. Set the company up first, then send it from the company’s page.',
       invitationNotSent:
@@ -10077,6 +10085,62 @@ export const en = {
       reopening: 'Reopening…',
       close: 'Close setup now',
       closing: 'Closing…',
+    },
+    // A company's demo (0031), on its staff page.
+    demo: {
+      title: 'Demo',
+      badge: 'Demo',
+      badgeTitle: 'Shown to the company as a demo: no invitations or email, not billed or counted',
+      intro:
+        'Show the company its own apps before it is published. Made-up people sign in, and nobody is invited or emailed. When the demo ends, everything added during it is deleted and the setup is kept.',
+      endsOn: 'Last day of the demo',
+      endsHint:
+        'After this day the company is read-only until you extend it. Nothing is deleted by itself.',
+      rolesLabel: 'Make a sign-in for',
+      ownerAlways: 'An owner is always made.',
+      start: 'Start demo',
+      starting: 'Starting…',
+      running:
+        'In a demo until {{when}}. The made-up people below can sign in to the company’s apps.',
+      over: 'The demo ended on {{when}}, so the company is read-only. Extend it, or end it to go live.',
+      shortName: 'Company short name for signing in: {{slug}}',
+      accounts: 'Demo sign-ins',
+      passwordOnce: 'Copy the passwords now: they are shown once. “New password” makes another.',
+      newPassword: 'New password',
+      newPasswordFor: 'New password for {{email}}',
+      copy: 'Copy the sign-ins',
+      copied: 'Copied.',
+      extend: 'Change the last day',
+      extending: 'Saving…',
+      endTitle: 'End the demo',
+      endHint:
+        'Deletes what was added during the demo and the made-up sign-ins, signs every device out and returns the company to setup, for you to add its real people and publish it. Its settings, look, roles, job types and forms stay as they are now. This cannot be undone.',
+      nothing: 'Nothing was added during the demo.',
+      deletes: 'This will be deleted:',
+      more: 'and everything else recorded during the demo.',
+      line: '{{kind}}: {{number}}',
+      files: 'Files: {{number}} ({{size}})',
+      confirm: 'Type {{slug}} to confirm',
+      end: 'End the demo and delete its data',
+      ending: 'Deleting…',
+      ended: 'The demo’s data was deleted. Add the company’s real people, then publish it.',
+      records: {
+        customers: 'Customers',
+        sites: 'Sites',
+        work_orders: 'Jobs',
+        submissions: 'Filled forms',
+        documents: 'Documents',
+        crm_leads: 'Leads',
+        crm_opportunities: 'Opportunities',
+        crm_quotes: 'Quotes',
+        erp_sales_orders: 'Sales orders',
+        erp_invoices: 'Invoices',
+        erp_items: 'Stock items',
+        erp_purchase_orders: 'Purchase orders',
+        erp_assets: 'Assets',
+        hr_employees: 'Employees',
+        hr_expense_claims: 'Expense claims',
+      },
     },
   },
 } as const;

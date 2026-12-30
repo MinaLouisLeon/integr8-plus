@@ -90,8 +90,14 @@ reference on delete (`tenant_settings` logo and app icon, `refresh_tokens`
 `replaced_by`, `ai_messages` proposal and reservation) clear only their own
 column (`ON DELETE SET NULL (column)`): before it they cleared `tenant_id` too,
 which is never null, so purging a company with a logo failed. The
-schema-invariant suite now refuses any key that would clear `tenant_id`. The next
-is `0031`.
+schema-invariant suite now refuses any key that would clear `tenant_id`.
+`0031_demo_phase` adds the `demo` phase (`tenants.demo_started_at`,
+`demo_ends_at`, `demo_ended_at`), `tenant_users.demo_account`, `demo_snapshots`
+(a company's records as its demo began) and `demo_table_rules`, which says for
+every company table whether ending a demo keeps it, puts it back or empties it;
+`start_company_demo()` and `end_company_demo()` do the work. **A migration that
+adds a company table adds its row to `demo_table_rules`**: the schema-invariant
+suite fails without it, and so do demos. The next is `0032`.
 
 ### Where the old numbers went
 

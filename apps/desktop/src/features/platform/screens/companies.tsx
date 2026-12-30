@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { useState, type FormEvent } from 'react';
 import { Button, EmptyState, ErrorState, Field, LoadingState } from '~/components/ui';
-import { StatusBadge, TestBadge } from '~/features/platform/components/platform-bits';
+import { DemoBadge, StatusBadge, TestBadge } from '~/features/platform/components/platform-bits';
 import { TabPicker } from '~/features/platform/components/tab-picker';
 import { messageForError } from '~/lib/errors';
 import {
@@ -153,6 +153,11 @@ export function CompaniesRoute() {
                         <TestBadge />
                       </span>
                     ) : null}
+                    {company.phase === 'demo' ? (
+                      <span className="ms-2">
+                        <DemoBadge />
+                      </span>
+                    ) : null}
                     <div className="font-mono text-xs text-content-muted">{company.slug}</div>
                   </td>
                   <td className="py-2">
@@ -233,7 +238,8 @@ function OnboardForm({ onDone }: { onDone: () => void }) {
           slug: effectiveSlug,
           plan: plan,
           seats: seats.trim() === '' ? null : Number(seats),
-          ownerEmail: ownerEmail.trim(),
+          // Left out for a company shown as a demo first; added before publishing.
+          ...(ownerEmail.trim() === '' ? {} : { ownerEmail: ownerEmail.trim() }),
           websiteUrl: website.trim() === '' ? null : website.trim(),
           sendInvitation: isTest && sendInvitation,
           isTest,
@@ -255,18 +261,21 @@ function OnboardForm({ onDone }: { onDone: () => void }) {
 
   if (onboard.isSuccess && onboard.data !== undefined) {
     const result = onboard.data;
+    const invitation = result.ownerInvitation;
     return (
       <section className="flex flex-col gap-3 rounded-lg border border-border-subtle bg-surface-muted p-4">
         <p className="text-content">{t('platform.onboard.done', { name: result.company.name })}</p>
         <p className="text-sm text-content-muted">
-          {result.ownerInvitation.emailed
-            ? t('platform.onboard.invitationSent', { email: result.ownerInvitation.email })
-            : result.ownerInvitation.emailProblem !== null
-              ? t('platform.onboard.invitationNotSent', {
-                  email: result.ownerInvitation.email,
-                  problem: result.ownerInvitation.emailProblem,
-                })
-              : t('platform.onboard.invitationReady', { email: result.ownerInvitation.email })}
+          {invitation === null
+            ? t('platform.onboard.ownerLater')
+            : invitation.emailed
+              ? t('platform.onboard.invitationSent', { email: invitation.email })
+              : invitation.emailProblem !== null
+                ? t('platform.onboard.invitationNotSent', {
+                    email: invitation.email,
+                    problem: invitation.emailProblem,
+                  })
+                : t('platform.onboard.invitationReady', { email: invitation.email })}
         </p>
 
         {result.storage.bucket === '' ? (
@@ -274,12 +283,12 @@ function OnboardForm({ onDone }: { onDone: () => void }) {
         ) : null}
 
         <div className="flex flex-wrap gap-2">
-          {result.ownerInvitation.acceptUrl === null ? null : (
+          {invitation?.acceptUrl == null ? null : (
             <Button
               variant="secondary"
               onClick={() => {
                 void navigator.clipboard
-                  .writeText(result.ownerInvitation.acceptUrl ?? '')
+                  .writeText(invitation.acceptUrl ?? '')
                   .then(() => setCopied(true));
               }}
             >
@@ -347,7 +356,8 @@ function OnboardForm({ onDone }: { onDone: () => void }) {
         <Field
           label={t('platform.onboard.ownerEmail')}
           type="email"
-          required
+          required={isTest}
+          {...(isTest ? {} : { hint: t('platform.onboard.ownerEmailHint') })}
           value={ownerEmail}
           onChange={(event) => setOwnerEmail(event.target.value)}
           {...(onboard.isError ? { error: messageForError(onboard.error, t) } : {})}
@@ -444,7 +454,9 @@ function OnboardForm({ onDone }: { onDone: () => void }) {
         <Button
           type="submit"
           busy={onboard.isPending}
-          disabled={!isValidSlug(effectiveSlug) || ownerEmail.trim() === '' || !websiteOk}
+          disabled={
+            !isValidSlug(effectiveSlug) || (isTest && ownerEmail.trim() === '') || !websiteOk
+          }
         >
           {onboard.isPending ? t('platform.onboard.busy') : t('platform.onboard.submit')}
         </Button>

@@ -26,7 +26,7 @@ the end of any piece of work that changes one of them, and date each section.
   `apps/api/src/app-info.ts` has a copy a test keeps equal. A version bump must also change
   every place listed under "Places that state the version".
 - **Migrations (2.0.0):** a new baseline, **0001_foundation … 0019_assistant**, one per module (P41),
-  then **0020_desktop_only** (P42, unreleased, branch `ccr-982c2137-h4as2m`), **0021_test_company_localhost** (P43, unreleased, branch `ccr-3cd2290c-d9znqu`), **0022_definer_functions_closed** (SEC-002, branch `ccr-87dc93be-pye3tx`), **0023_phone_stores** (P45, unreleased, branch `feat/remove-marketing-pages`), **0024_setup_phase** (P46, branch `feat/setup-phase`), **0025_expense_lines** (the daily expense form) and **0026_plans** (plans staff make), **0027_km_rate** (the company's rate per kilometre) and **0028_storage_costs** (P48), all unreleased on branch `claude/busy-pascal-zwjt7k`, then **0029_monthly_forms** (P49, branch `feat/p49-monthly-forms`), then **0030_set_null_keeps_tenant** (2.4.1: the five `(tenant_id, x)` keys with `ON DELETE SET NULL` cleared `tenant_id` too, so no company with a logo or app icon could be purged; they now name their own column, and the schema-invariant suite refuses a key that would clear `tenant_id`); the next one is **0031**. A 1.x database is refused (`before-baseline`) and is created again (setup guide
+  then **0020_desktop_only** (P42, unreleased, branch `ccr-982c2137-h4as2m`), **0021_test_company_localhost** (P43, unreleased, branch `ccr-3cd2290c-d9znqu`), **0022_definer_functions_closed** (SEC-002, branch `ccr-87dc93be-pye3tx`), **0023_phone_stores** (P45, unreleased, branch `feat/remove-marketing-pages`), **0024_setup_phase** (P46, branch `feat/setup-phase`), **0025_expense_lines** (the daily expense form) and **0026_plans** (plans staff make), **0027_km_rate** (the company's rate per kilometre) and **0028_storage_costs** (P48), all unreleased on branch `claude/busy-pascal-zwjt7k`, then **0029_monthly_forms** (P49, branch `feat/p49-monthly-forms`), then **0030_set_null_keeps_tenant** (2.4.1: the five `(tenant_id, x)` keys with `ON DELETE SET NULL` cleared `tenant_id` too, so no company with a logo or app icon could be purged; they now name their own column, and the schema-invariant suite refuses a key that would clear `tenant_id`), then **0031_demo_phase** (branch `feat/demo-mode`); the next one is **0032**. A 1.x database is refused (`before-baseline`) and is created again (setup guide
   Stage 11 part AJ). **Before 2.0.0** (history): `packages/db/migrations` reached **0079** (0079 `form_actions`, P40, unreleased,
   branch `ccr-916cc1b1-6sp5my`; 0078 `accountant_role`, unreleased, merged into `dev` in PR #188; 0077 `test_companies`, P38, unreleased, branch
   `ccr-56fb45d1-5mq6bt`). Before that it reached **0076** (0075 merged into `dev`, released
@@ -805,6 +805,19 @@ the end of any piece of work that changes one of them, and date each section.
   until then (before, `%APPDATA%\Integr8\dev-mcp\onboarding`).
   `pnpm lan:empty` now deletes an earlier run's volumes (every company, the staff account, the
   files) and starts with no company; `lan:up --no-demo` restarts keeping the data.
+- **A demo before publishing (2026-12-30, branch `feat/demo-mode` from `dev`; migration 0031), as
+  the owner chose it:** a company in setup can be shown as a demo (`tenants.phase = 'demo'`): staff
+  press **Start demo** (company page → Demo; last day, roles), made-up people
+  (`<role>@<slug>.example.com`, password shown once) use the company's real apps, nobody is invited
+  or emailed, no seat or storage charge, read-only after the last day. **Ending** puts the records
+  back as they were at the start (`demo_snapshots`), keeps the setup as it is now and deletes the
+  made-up accounts and the demo's files. **Every new company table needs a row in
+  `demo_table_rules`** (keep, restore, clear), or the schema-invariant suite and demos fail. The
+  owner's email is optional when onboarding. `/edit-company` gained **Go live** (`go_live`, 60 tools):
+  the one time the developer server may end a demo and publish, confirmed by the person typing the
+  short name in the window. The banner is an entry in `/v1/me`'s `announcements`, so apps already
+  built show it. No example data is added. Not run: real Tauri or phone apps, a real Claude Code
+  session.
 - **The demo seeder goes through the API**, in-process with Fastify's `inject`, as the
   company's own people (plus a staff impersonation for staff-only setup). Direct inserts
   were rejected: they skip numbering, stock, ledger postings and audit, and produce data

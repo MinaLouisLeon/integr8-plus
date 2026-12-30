@@ -26,7 +26,7 @@ export interface SetupToolDeps {
 
 const COMPANY: Person = { key: 'company', label: 'company' };
 
-const ROLES = [
+export const ROLES = [
   'owner',
   'admin',
   'dispatcher',
@@ -73,7 +73,7 @@ interface CompanyDetail {
   name: string;
   slug: string;
   isTest: boolean;
-  phase: 'setup' | 'published';
+  phase: 'setup' | 'demo' | 'published';
   setupOpenUntil: string | null;
   settings: { websiteUrl: string | null; tabs: string[]; appsEnabled: boolean };
   invitations: { email: string; role: string }[];
@@ -108,7 +108,13 @@ export function registerSetupTools(server: McpServer, deps: SetupToolDeps): void
           .max(63)
           .regex(/^[a-z0-9][a-z0-9-]*[a-z0-9]$/u)
           .describe('Short name: lower case letters, digits and hyphens. Fixed for good.'),
-        ownerEmail: z.string().max(320).describe('The owner’s email; invited when published.'),
+        ownerEmail: z
+          .string()
+          .max(320)
+          .optional()
+          .describe(
+            'The owner’s email; invited when published. Leave it out only when the person chose to show the company a demo first: its real people, the owner included, are then added after the demo.',
+          ),
         websiteUrl: z.string().max(2048).optional().describe('The company’s website, https.'),
         plan: z
           .string()
@@ -134,7 +140,7 @@ export function registerSetupTools(server: McpServer, deps: SetupToolDeps): void
           body: {
             name: input.name,
             slug: input.slug,
-            ownerEmail: input.ownerEmail,
+            ...(input.ownerEmail === undefined ? {} : { ownerEmail: input.ownerEmail }),
             isTest: false,
             sendInvitation: false,
             ...(input.websiteUrl === undefined ? {} : { websiteUrl: input.websiteUrl }),
@@ -153,7 +159,9 @@ export function registerSetupTools(server: McpServer, deps: SetupToolDeps): void
         return text(
           [
             `Created ${made.company.name} (${made.company.slug}, ${made.company.id}), in setup.`,
-            `Its owner (${input.ownerEmail}) is invited when Integr8 staff publish it.`,
+            input.ownerEmail === undefined
+              ? 'It has no owner yet: one is added after its demo, before it is published.'
+              : `Its owner (${input.ownerEmail}) is invited when Integr8 staff publish it.`,
             '',
             `Next: use_company ${made.company.slug}, then get_setup_checklist.`,
           ].join('\n'),
@@ -408,16 +416,22 @@ ${describeAnswer(saved)}`);
           ? 'test company (never published)'
           : company.phase === 'setup'
             ? 'in setup'
-            : company.setupOpenUntil !== null
-              ? `published, reopened for setup until ${company.setupOpenUntil} (setup routes only)`
-              : 'published and LIVE (its setup only; its people are the staff app’s)';
+            : company.phase === 'demo'
+              ? 'in a DEMO (its setup only; made-up people are trying it, so changes reach them at once)'
+              : company.setupOpenUntil !== null
+                ? `published, reopened for setup until ${company.setupOpenUntil} (setup routes only)`
+                : 'published and LIVE (its setup only; its people are the staff app’s)';
         const modulesOn = Object.entries(company.featureFlags)
           .filter(([, on]) => on)
           .map(([key]) => key);
         const owner = company.invitations.find((item) => item.role === 'owner');
         const missing = [
           ...(company.settings.websiteUrl === null ? ['a website address (optional)'] : []),
-          ...(owner === undefined ? ['an owner waiting for an invitation, or already in'] : []),
+          ...(owner === undefined && company.phase !== 'demo'
+            ? [
+                'an owner waiting for an invitation, or already in (not needed before a demo: it is added after it)',
+              ]
+            : []),
           ...(company.settings.tabs.length === 0 ? ['the menu tabs it shows'] : []),
           ...(formCount === 0 ? ['at least one published form'] : []),
           ...(jobTypeCount === 0 ? ['job types'] : []),

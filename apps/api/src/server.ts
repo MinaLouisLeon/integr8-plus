@@ -290,7 +290,7 @@ export function buildServer(options: BuildServerOptions): FastifyInstance {
                   context,
                   route,
                   principal,
-                  reach === 'live' ? 'live' : 'reopened',
+                  reach === 'reopened' ? 'reopened' : 'live',
                 );
               }
             }

@@ -82,8 +82,8 @@ lets staff create, rename and delete plans; 0027 keeps the company's rate per
 kilometre; 0028 charges each company its own storage and lets one use its own
 Cloudflare account; 0029 adds monthly forms, one sheet per person per month
 (P49); 0030 keeps `tenant_id` when a deleted file or row clears a reference to
-it, so a company with a logo can be purged; a new feature adds the next number
-after `0030`.
+it, so a company with a logo can be purged; 0031 lets a company be shown as a
+demo before it is published; a new feature adds the next number after `0031`.
 
 | Migration | Module                                                                               |
 | --------- | ------------------------------------------------------------------------------------ |
@@ -117,6 +117,7 @@ after `0030`.
 | 0028      | Monthly storage statements per company, and a company's own Cloudflare account       |
 | 0029      | Monthly forms: one sheet per person per month, closed at the month's end (P49)       |
 | 0030      | References cleared on delete keep `tenant_id` (the purge of a company with a logo)   |
+| 0031      | A company's demo: made-up sign-ins, then its records put back and its setup kept     |
 
 See [`docs/database/`](./docs/database/README.md).
 

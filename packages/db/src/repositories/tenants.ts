@@ -28,11 +28,15 @@ export interface Tenant {
   onboardedBy: PlatformUserId | null;
   /** A test company (0077); fixed when it is created. */
   isTest: boolean;
-  /** Being set up, or in use (0024, P46). A test company is always `setup`. */
+  /** Being set up, shown as a demo (0031), or in use (0024, P46). A test company is always `setup`. */
   phase: TenantPhase;
   publishedAt: Date | null;
   /** A published company reopened for setup until this moment (P46). */
   setupOpenUntil: Date | null;
+  /** While in a demo (0031): when the company becomes read-only. */
+  demoEndsAt: Date | null;
+  /** When its last demo was cleared (0031); null while one runs or when it never had one. */
+  demoEndedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
   deletedAt: Date | null;
@@ -58,6 +62,26 @@ export interface TenantActivityMonth {
   auditedActions: number;
 }
 
+/** The records counted before a demo is ended (0031): what a person would look for. */
+export const DEMO_RECORD_KINDS = [
+  'customers',
+  'sites',
+  'work_orders',
+  'submissions',
+  'documents',
+  'crm_leads',
+  'crm_opportunities',
+  'crm_quotes',
+  'erp_sales_orders',
+  'erp_invoices',
+  'erp_items',
+  'erp_purchase_orders',
+  'erp_assets',
+  'hr_employees',
+  'hr_expense_claims',
+] as const;
+export type DemoRecordKind = (typeof DEMO_RECORD_KINDS)[number];
+
 export interface CreateTenantInput {
   slug: string;
   name: string;
@@ -71,7 +95,7 @@ export interface CreateTenantInput {
    * `setup` for a company Integr8 is still setting up (P46). Absent means
    * published, except for a test company, which is always `setup`.
    */
-  phase?: TenantPhase;
+  phase?: Exclude<TenantPhase, 'demo'>;
 }
 
 /**
@@ -253,6 +277,68 @@ export class TenantsRepository {
   }
 
   /**
+   * Starts a company's demo (0031): the database copies its records first, so
+   * ending the demo can put them back, and refuses a company not in setup.
+   */
+  async startDemo(tenantId: TenantId | string, endsAt: Date): Promise<Tenant | undefined> {
+    await sql`select start_company_demo(${toTenantId(tenantId)}::uuid, ${endsAt})`.execute(this.db);
+    return this.findById(tenantId);
+  }
+
+  /** Moves a running demo's end. Undefined when the company is not in a demo. */
+  async setDemoEndsAt(tenantId: TenantId | string, endsAt: Date): Promise<Tenant | undefined> {
+    const row = await this.db
+      .updateTable('tenants')
+      .set({ demo_ends_at: endsAt })
+      .where('id', '=', toTenantId(tenantId))
+      .where('phase', '=', 'demo')
+      .where('deleted_at', 'is', null)
+      .returningAll()
+      .executeTakeFirst();
+
+    return row === undefined ? undefined : toDomain(row);
+  }
+
+  /**
+   * Clears everything the demo added, puts the records from before it back
+   * and returns the company to setup, all or nothing (0031). The files it
+   * leaves marked for deletion are the media sweep's to remove.
+   */
+  async endDemo(tenantId: TenantId | string): Promise<Tenant | undefined> {
+    await sql`select end_company_demo(${toTenantId(tenantId)}::uuid)`.execute(this.db);
+    return this.findById(tenantId);
+  }
+
+  /**
+   * What ending the demo now would delete: rows added since it started, for
+   * the kinds of record a person would recognise, and the files with their size.
+   */
+  async demoAdditions(
+    tenantId: TenantId | string,
+  ): Promise<{ records: Record<DemoRecordKind, number>; files: number; fileBytes: number }> {
+    const id = toTenantId(tenantId);
+    const records = {} as Record<DemoRecordKind, number>;
+    for (const kind of DEMO_RECORD_KINDS) {
+      const counted = await sql<{ n: string }>`
+        select count(*)::text as n from ${sql.table(kind)} t
+         where t.tenant_id = ${id}::uuid
+           and not exists (select 1 from demo_snapshots s
+                            where s.tenant_id = ${id}::uuid and s.table_name = ${kind}
+                              and s.record ->> 'id' = t.id::text)`.execute(this.db);
+      records[kind] = Number(counted.rows[0]?.n ?? 0);
+    }
+    const files = await sql<{ n: string; bytes: string }>`
+      select count(*)::text as n, coalesce(sum(byte_size), 0)::text as bytes
+        from files where tenant_id = ${id}::uuid
+         and id in (select demo_files_to_delete(${id}::uuid))`.execute(this.db);
+    return {
+      records,
+      files: Number(files.rows[0]?.n ?? 0),
+      fileBytes: Number(files.rows[0]?.bytes ?? 0),
+    };
+  }
+
+  /**
    * Opens a published company for setup until `until`, or closes it with null
    * (P46). Only on a published company: one still in setup is open already.
    */
@@ -307,6 +393,7 @@ export class TenantsRepository {
           .where('tenant_users.deleted_at', 'is', null)
           // The app stores' reviewer holds no seat and is nobody's to bill (0023).
           .where('tenant_users.store_reviewer', '=', false)
+          .where('tenant_users.demo_account', '=', false)
           .as('members'),
         eb
           .selectFrom('tenant_users')
@@ -314,6 +401,7 @@ export class TenantsRepository {
           .whereRef('tenant_users.tenant_id', '=', 'tenants.id')
           .where('tenant_users.deleted_at', 'is', null)
           .where('tenant_users.store_reviewer', '=', false)
+          .where('tenant_users.demo_account', '=', false)
           .where('tenant_users.status', '=', 'active')
           .as('active_members'),
         eb
@@ -486,6 +574,8 @@ function toDomain(row: Selectable<TenantsTable>): Tenant {
     isTest: row.is_test,
     phase: row.phase,
     publishedAt: row.published_at,
+    demoEndsAt: row.demo_ends_at,
+    demoEndedAt: row.demo_ended_at,
     setupOpenUntil: row.setup_open_until,
     createdAt: row.created_at,
     updatedAt: row.updated_at,

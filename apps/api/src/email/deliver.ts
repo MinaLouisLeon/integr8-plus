@@ -11,7 +11,7 @@ import {
   storageAccountFailingEmail,
 } from './messages.js';
 import type { EmailSender } from './sender.js';
-import { isTestCompany, keepTestEmail, onlyTestCompanies } from '../test-companies/outbox.js';
+import { allKeepMail, keepsMail, keepTestEmail } from '../test-companies/outbox.js';
 
 /**
  * Putting a message in the post, without letting the post decide the outcome
@@ -42,9 +42,10 @@ async function post(
   message: Parameters<EmailSender['send']>[0],
   context: Record<string, unknown>,
 ): Promise<Delivery> {
-  // A test company emails nobody (P38): the message is kept in its outbox.
+  // A test company emails nobody (P38), nor does one in a demo (0031): the
+  // message is kept in its outbox.
   const tenantId = typeof context.tenantId === 'string' ? context.tenantId : undefined;
-  if (tenantId !== undefined && (await isTestCompany(tenantId))) {
+  if (tenantId !== undefined && (await keepsMail(tenantId))) {
     await keepTestEmail(
       tenantId,
       message,
@@ -147,11 +148,11 @@ export async function deliverSignInCode(input: {
   locale: EmailLocale;
   /**
    * The companies the address belongs to. When every one is a test company
-   * (P38) the code is kept in their outboxes rather than emailed.
+   * (P38) or in a demo (0031) the code is kept in their outboxes rather than emailed.
    */
   tenantIds?: readonly string[];
 }): Promise<Delivery> {
-  if (input.tenantIds !== undefined && (await onlyTestCompanies(input.tenantIds))) {
+  if (input.tenantIds !== undefined && (await allKeepMail(input.tenantIds))) {
     const message = signInCodeEmail({
       to: input.email,
       code: input.code,

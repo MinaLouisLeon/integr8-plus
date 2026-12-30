@@ -31,6 +31,7 @@ import {
   verifyCadesBes,
 } from '@integr8/eta/node';
 import { z } from 'zod';
+import { refuseInDemo } from '../../platform/demo.js';
 import { conflict, forbidden, notFound, unprocessable } from '../../http/errors.js';
 import { defineRoute, noSchema } from '../../http/routes.js';
 import {
@@ -780,6 +781,7 @@ export const submitEtaDocumentRoute = defineRoute({
   },
   handler: async ({ params }, context) => {
     const { principal } = context;
+    await refuseInDemo(principal.tenantId, 'nothing is sent to the Tax Authority.');
     const body = await withTenant(principal.tenantId, async (tx) => {
       const settings = await tx.eta.settings();
       const opened = openEtaClient(
@@ -1000,6 +1002,7 @@ export const cancelEtaDocumentRoute = defineRoute({
   handler: async ({ params, body }, context) => {
     const { principal } = context;
     refuseImpersonation(principal, 'cancel a document');
+    await refuseInDemo(principal.tenantId, 'nothing is sent to the Tax Authority.');
     const { document, opened } = await withTenant(principal.tenantId, async (tx) => {
       const found = await documentOrNotFound(tx, params.documentId);
       if (found.state !== 'valid' || found.etaUuid === null) {

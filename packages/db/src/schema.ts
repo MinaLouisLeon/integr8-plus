@@ -137,9 +137,27 @@ export interface TenantsTable {
   published_at: Date | null;
   /** A published company reopened for setup until this moment (P46). */
   setup_open_until: Date | null;
+  /** The company's demo (0031): when it started, when it becomes read-only, when it was cleared. */
+  demo_started_at: Date | null;
+  demo_ends_at: Date | null;
+  demo_ended_at: Date | null;
 }
 
-export const TENANT_PHASES = ['setup', 'published'] as const;
+/** What ending a demo does with a company table (0031). */
+export interface DemoTableRulesTable {
+  table_name: string;
+  rule: 'keep' | 'restore' | 'clear' | 'files';
+}
+
+/** A company's records as its demo started (0031), written by `start_company_demo()`. */
+export interface DemoSnapshotsTable {
+  tenant_id: string;
+  table_name: string;
+  position: string;
+  record: unknown;
+}
+
+export const TENANT_PHASES = ['setup', 'demo', 'published'] as const;
 export type TenantPhase = (typeof TENANT_PHASES)[number];
 
 /**
@@ -244,6 +262,8 @@ export interface TenantUsersTable {
   ai_enabled: Generated<boolean>;
   /** The app stores' reviewer account, made by Integr8 staff; holds no seat, one per company (0023). */
   store_reviewer: Generated<boolean>;
+  /** A made-up person of a demo (0031); holds no seat and goes when the demo ends. */
+  demo_account: Generated<boolean>;
   created_at: CreatedAt;
   updated_at: UpdatedAt;
   deleted_at: Date | null;
@@ -3851,6 +3871,8 @@ export interface Database {
   storage_statements: StorageStatementsTable;
   tenant_storage_accounts: TenantStorageAccountsTable;
   storage_moves: StorageMovesTable;
+  demo_table_rules: DemoTableRulesTable;
+  demo_snapshots: DemoSnapshotsTable;
   scheduled_task_runs: ScheduledTaskRunsTable;
   subscriptions: SubscriptionsTable;
   customers: CustomersTable;
@@ -4051,6 +4073,10 @@ export const PLATFORM_TABLES = [
   'announcements',
   'tenant_exports',
   'tenant_deletions',
+  // A company's demo (0031): what ending one does with each table, and the
+  // records to put back. Only the demo functions write either.
+  'demo_table_rules',
+  'demo_snapshots',
   // Sign-in accounts still to delete from Auth after a purge (0054). Named by
   // user id only, after the company that held them is gone.
   'identity_deletions',
@@ -4107,6 +4133,10 @@ export const SECURITY_DEFINER_FUNCTIONS = [
   // Deletes every row of one company, in an order it works out itself, with the
   // audit log's no-delete trigger off for the length of the purge; see 0015.
   'purge_tenant',
+  // A company's demo (0031): the snapshot, the clearing, and which files go.
+  'start_company_demo',
+  'end_company_demo',
+  'demo_files_to_delete',
   // Writes submission history and reportable values, which the runtime role
   // cannot write itself; see 0008.
   'record_submission_change',

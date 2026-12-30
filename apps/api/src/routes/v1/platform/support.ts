@@ -6,6 +6,7 @@ import { deliverInvitation } from '../../../email/deliver.js';
 import { acceptInvitationUrl } from '../../../email/links.js';
 import { conflict, notFound } from '../../../http/errors.js';
 import { assertCompanyAppReadyFor } from '../../../platform/company-app-gate.js';
+import { refuseInDemo } from '../../../platform/demo.js';
 import { invitationsHeld } from '../../../platform/setup-phase.js';
 import { defineRoute, noSchema } from '../../../http/routes.js';
 import { iso } from '../schemas.js';
@@ -232,6 +233,7 @@ export const resendInvitationRoute = defineRoute({
 
     // A link handed out by hand would let somebody in before the company is
     // finished (P46): publishing is what sends a company's invitations.
+    await refuseInDemo(params.tenantId, 'its invitations are sent when it is published.');
     if (await invitationsHeld(params.tenantId)) {
       throw conflict(
         'company_in_setup',
