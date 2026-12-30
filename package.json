@@ -33,7 +33,7 @@
     "lan:reset": "node scripts/lan/lan.mjs reset",
     "lan:check": "node --test scripts/lan/lan.test.mjs",
     "pins:check": "node scripts/pins/check.mjs && node --test scripts/pins/check.test.mjs",
-    "releases:check": "node --test scripts/releases/sign-updates.test.mjs",
+    "releases:check": "node --test scripts/releases/sign-updates.test.mjs scripts/releases/check-files.test.mjs",
     "clean": "turbo run clean",
     "dev-mcp": "pnpm --filter @integr8/dev-mcp --silent start",
     "local": "pnpm local:services && pnpm local:apps",
