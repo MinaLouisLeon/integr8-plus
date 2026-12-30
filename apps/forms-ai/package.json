@@ -39,7 +39,7 @@
   "devDependencies": {
     "@integr8/eslint-config": "workspace:*",
     "@integr8/typescript-config": "workspace:*",
-    "@tailwindcss/node": "4.3.3",
+    "@tailwindcss/node": "4.3.5",
     "@tailwindcss/oxide": "4.3.3",
     "@testing-library/dom": "10.4.2",
     "@testing-library/jest-dom": "7.0.1",
