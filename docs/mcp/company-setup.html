@@ -72,6 +72,11 @@
             <b>3 · Apps built</b>The AI starts the build when you agree, or you press Build apps.
           </div>
           <div class="off">
+            <b>3½ · Demo, if you want one</b>In the staff app, company page → Demo → Start demo:
+            made-up sign-ins, no invitations. <code>/edit-company</code> → Go live deletes the
+            demo's data and publishes with the real people.
+          </div>
+          <div class="off">
             <b>4 · Published</b>You press Publish. Invitations go out; the AI loses access.
           </div>
           <div>
@@ -1489,6 +1494,7 @@ pnpm dev-mcp login --api https://api.integr8-media.com --production</pre>
                   <tr>
                     <th></th>
                     <th>In setup</th>
+                    <th>In a demo</th>
                     <th>Published (live)</th>
                     <th>Reopened</th>
                     <th>Test company</th>
@@ -1501,9 +1507,11 @@ pnpm dev-mcp login --api https://api.integr8-media.com --production</pre>
                     <td>yes</td>
                     <td>yes</td>
                     <td>yes</td>
+                    <td>yes</td>
                   </tr>
                   <tr>
                     <td>Roles, job types, forms, PDF templates</td>
+                    <td>yes</td>
                     <td>yes</td>
                     <td>yes, forms as drafts</td>
                     <td>yes</td>
@@ -1512,6 +1520,7 @@ pnpm dev-mcp login --api https://api.integr8-media.com --production</pre>
                   <tr>
                     <td>Add people</td>
                     <td>yes (held)</td>
+                    <td>no (Go live adds them)</td>
                     <td>no</td>
                     <td>no</td>
                     <td>yes (outbox)</td>
@@ -1521,11 +1530,13 @@ pnpm dev-mcp login --api https://api.integr8-media.com --production</pre>
                     <td>yes</td>
                     <td>access yes, key no</td>
                     <td>access yes, key no</td>
+                    <td>access yes, key no</td>
                     <td>yes</td>
                   </tr>
                   <tr>
                     <td>Customers, jobs, submissions, money, HR</td>
                     <td>yes, but do not</td>
+                    <td>no</td>
                     <td>no</td>
                     <td>no</td>
                     <td>yes</td>
@@ -1535,11 +1546,13 @@ pnpm dev-mcp login --api https://api.integr8-media.com --production</pre>
                     <td>yes, after you agree</td>
                     <td>never</td>
                     <td>never</td>
+                    <td>never</td>
                     <td>never (no apps)</td>
                   </tr>
                   <tr>
                     <td>Publish, reopen</td>
                     <td>never</td>
+                    <td>Go live only</td>
                     <td>never</td>
                     <td>never</td>
                     <td>never</td>

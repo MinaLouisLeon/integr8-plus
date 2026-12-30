@@ -42,7 +42,7 @@ checks them with `--check-assets`); it needs `form-renderer-dom`, `i18n` and
 `tokens` built first. Its strings are `formsAiWindow.*`. Release builds come from
 `build-release-artifacts.yml`.
 
-## The developer MCP server (59 tools)
+## The developer MCP server (60 tools)
 
 Lets an AI tool in this repository try a feature on a running API as the people
 of a **test company**: find a route, call it as an engineer or the owner, read
@@ -54,7 +54,7 @@ from this repository or as an installed program (below); never offered to
 companies.
 
 Three rules, enforced by the API rather than the tool: **test companies, and
-real companies in their setup phase, only** (a staff session with
+real companies in their setup phase, only** (a demo and a live company: their setup only) (a staff session with
 `scope: "test_companies"`, [platform/](../platform/README.md#signing-in) and
 [the setup phase](../platform/README.md#the-setup-phase-p46)); **no secrets reach the AI** (you
 type the password and code in a terminal, the session lives in the keychain
@@ -86,6 +86,7 @@ companies there are made by the seeder on the machine.
 | `create_website_key`, `write_website_env`, `list_website_keys`, `revoke_website_key`                          | A test company's website key (P43): made, kept here, written into the website's `.env.local`, never shown                                                                |
 | `set_website_access`, `call_website_api`, `seed_shared_documents`                                             | Switch website access on and point links at `http://localhost:<port>`; call `/v1/website` with the key; make shared documents to find                                    |
 | `create_company`, `set_company_setup`, `set_branding`, `add_member`, `get_setup_checklist`                    | Make a REAL company in setup (P46); its tabs, modules, website and assistant; logo, app icon and colours; its people (held until published); what is missing             |
+| `go_live`                                                                                                     | End a company's demo, add its real people and publish it, once the person confirms in the window                                                                         |
 | `get_onboarding`, `update_onboarding`, `start_app_build`, `get_app_release`                                   | Where an onboarding stands on this computer (P47); switch a company in setup's apps on and start a build (after the person agrees); its newest installers                |
 | `open_onboarding_window`, `update_onboarding_window`, `wait_for_onboarding_answer`, `close_onboarding_window` | The onboarding window: stages, the question with what each choice does (answered there or in the terminal) and a preview of the desktop app, forms, people and checklist |
 | the 23 Forms for AI tools                                                                                     | As above; `list_draft_change_requests` and `get_draft_change_request` are Forms for AI's own two renamed                                                                 |
@@ -103,8 +104,9 @@ rules, forms and PDF templates, claim categories, website address and switches),
 never its people, website keys, app builds or business records, even
 mid-session (the owner's decision of 2026-12-16, for `/edit-company`). Staff
 may still reopen a published company for 1 to 24 hours with a reason; it reaches
-the same setup routes. The server never publishes, and the listing marks every
-real company `REAL` or `LIVE`.
+the same setup routes. The server never publishes, except
+with `go_live` after a demo (below), and the listing marks every real company
+`REAL`, `DEMO` or `LIVE`.
 
 **Onboarding a company step by step (P47).** In Claude Code, run
 `/onboard-company [short name]` (`.claude/commands/onboard-company.md`), or the
@@ -114,6 +116,23 @@ kilometre included), roles, job types and forms (for each form it asks whether
 it is filled each time or once per person per month, P49), expenses (a daily or a
 monthly expense form), people, check, website, and hand-over; the window marks monthly
 forms.
+
+**A demo first.** The first stage asks whether the company sees a demo before
+real people are invited. If so, no owner's email is asked and nobody is added; the
+people stage records the roles to show and the last day, and hand-over ends with
+staff pressing **Start demo** in the staff app, which shows the made-up sign-ins'
+passwords (the server never sees them). See
+[the setup phase](../platform/README.md#the-setup-phase-p46), "A demo first".
+
+**Going live after a demo.** `/edit-company` on a company in a demo changes its
+setup as for a live one, and offers **Go live**. The AI asks for each real person
+(name, email, role; at least one owner) and calls `go_live`, which checks
+everything first (the app is built, an owner, enough seats), then shows in the
+window what is deleted and who is invited. **You type the company's short name in
+the window to confirm**; the tool is told the outcome and cannot give it. Then the
+demo's data, files and sign-ins are deleted, the people are added, the company is
+published and the invitations are emailed. If a step fails, nobody has been
+emailed and running it again finishes it. `apps/dev-mcp/src/onboarding/go-live.ts`.
 
 **No defaults.** Nothing is chosen for the company: the AI asks about everything
 and assumes nothing. `create_company` makes it with no job types and no switchable

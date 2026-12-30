@@ -19,6 +19,16 @@ created again rather than upgraded.
 
 ## In progress
 
+### A company's demo before publishing
+
+Built 2026-12-30 on branch `feat/demo-mode` (migration 0031), as the owner approved
+it: [docs/platform](../docs/platform/README.md#the-setup-phase-p46), "A demo
+first", and `/edit-company`'s Go live. Left:
+
+- [ ] The owner starts a demo in the staff app, signs in with the made-up accounts
+      in the company's real desktop and phone apps, and ends it.
+- [ ] A real `/edit-company` session through Go live, to the emailed invitations.
+
 ### P49 Monthly forms: one per person per month
 
 [P49](./2.5.0/P49-monthly-forms.md): **built** 2026-12-16 on branch
