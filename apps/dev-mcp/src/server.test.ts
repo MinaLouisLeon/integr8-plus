@@ -223,6 +223,7 @@ describe('the developer tools', () => {
         'get_change_request',
         'get_route',
         'get_setup_checklist',
+        'go_live',
         'get_trace',
         'import_form_package',
         'list_change_requests',

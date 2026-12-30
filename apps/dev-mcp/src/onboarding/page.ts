@@ -46,6 +46,8 @@ header.top .state { margin-inline-start: auto; color: var(--muted); font-size: 1
 header.top select { font: inherit; }
 .badge { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: #fef3c7; color: #92400e; }
 .badge.live { background: #fee2e2; color: #991b1b; font-weight: 700; }
+.badge.demo { background: #ede9fe; color: #5b21b6; font-weight: 700; }
+section.pane.go-live { border: 2px solid #b91c1c; }
 .badge.test { background: #e0f2fe; color: #075985; }
 ol.stages li.changed .status { color: #15803d; }
 ol.stages li.closed { opacity: 0.55; }
@@ -106,6 +108,9 @@ export const PAGE_SCRIPT = `'use strict';
   var draft = '';
   var problem = '';
   var sentNote = false;
+  // What is typed to confirm Go live, for the confirmation with this id.
+  var typed = '';
+  var typedFor = null;
   // A colour being tried on the preview before it is sent: { colour, palette }.
   var trial = null;
   var trialAsk = 0;
@@ -179,7 +184,7 @@ export const PAGE_SCRIPT = `'use strict';
       var areas = state.areas.map(function (area) {
         return el('li', { class: (area.status === 'now' ? 'current ' : '') + area.status, 'aria-current': area.status === 'now' ? 'step' : null }, [
           el('span', { text: s('stages.' + area.key) }),
-          el('span', { class: 'status', text: s('areaStatus.' + area.status) })
+          el('span', { class: 'status', text: s('areaStatus.' + (area.status === 'closed' && state.preview.phase === 'demo' ? 'atGoLive' : area.status)) })
         ]);
       });
       return el('section', { class: 'pane', 'aria-label': s('areasLabel') }, [el('h2', { text: s('areasLabel') }), el('ol', { class: 'stages' }, areas)]);
@@ -194,7 +199,37 @@ export const PAGE_SCRIPT = `'use strict';
     return el('section', { class: 'pane', 'aria-label': s('stagesLabel') }, [el('h2', { text: s('stagesLabel') }), el('ol', { class: 'stages' }, items)]);
   }
 
+  // Go live deletes and publishes: only the short name typed here confirms it.
+  function goLivePane() {
+    var g = state.goLive;
+    if (typedFor !== g.id) { typedFor = g.id; typed = ''; problem = ''; }
+    var body = [el('h2', { text: s('goLive.heading') }), el('p', { class: 'text', text: s(g.ending ? 'goLive.intro' : 'goLive.introNoDemo') })];
+    if (g.ending) {
+      var kinds = Object.keys(g.records);
+      body.push(el('h3', { text: s('goLive.deletes') }));
+      if (!kinds.length && !g.files) body.push(el('p', { class: 'muted', text: s('goLive.nothing') }));
+      else body.push(el('ul', { class: 'plain' }, kinds.map(function (kind) { return el('li', {}, [el('span', { text: s('goLive.records.' + kind) }), el('span', { text: String(g.records[kind]) })]); })
+        .concat(g.files ? [el('li', {}, [el('span', { text: s('goLive.files') }), el('span', { text: String(g.files) })])] : [])));
+      body.push(el('p', { class: 'muted', text: s('goLive.more') }));
+    }
+    body.push(el('h3', { text: s('goLive.people') }));
+    body.push(el('ul', { class: 'plain' }, g.people.map(function (person) { return el('li', {}, [el('span', { dir: 'auto', text: (person.name ? person.name + ' · ' : '') + person.email }), el('span', { class: 'muted', text: person.role })]); })));
+    var button = el('button', { class: 'primary', type: 'button', disabled: typed.trim() !== state.slug, text: s(g.ending ? 'goLive.confirm' : 'goLive.confirmNoDemo'), onclick: function () { decide(false); } });
+    var box = el('input', { type: 'text', dir: 'ltr', autocomplete: 'off', id: 'go-live-slug', oninput: function (event) { typed = event.target.value; button.disabled = typed.trim() !== state.slug; } });
+    box.value = typed;
+    body.push(el('p', {}, [el('label', { for: 'go-live-slug', text: s('goLive.typeSlug', { slug: state.slug }) + ' ' }), box]));
+    if (problem) body.push(el('p', { class: 'error', role: 'alert', text: problem }));
+    body.push(el('p', {}, [button, document.createTextNode(' '), el('button', { type: 'button', text: s('goLive.cancel'), onclick: function () { decide(true); } })]));
+    body.push(el('p', { class: 'muted', text: s('goLive.onlyHere') }));
+    function decide(cancel) {
+      post('/go-live', { id: g.id, slug: typed, cancel: cancel }).then(function () { problem = ''; return load(); })
+        .catch(function (error) { problem = String(error.message || error); draw(); });
+    }
+    return el('section', { class: 'pane question go-live' }, body);
+  }
+
   function questionPane() {
+    if (state.goLive) return goLivePane();
     var q = state.question;
     var body = [el('h2', { text: s('question.heading') })];
     if (!q) {
@@ -278,9 +313,9 @@ export const PAGE_SCRIPT = `'use strict';
     return el('div', {}, [
       el('h3', { text: s('preview.rolesHeading') }),
       p.roles.length ? el('ul', { class: 'plain' }, p.roles.map(function (role) { return el('li', {}, [el('span', { text: role.name }), el('span', { class: 'muted', text: role.description || '' })]); })) : el('p', { class: 'muted', text: s('preview.rolesNone') }),
-      el('h3', { text: s(p.phase === 'live' || p.phase === 'reopened' ? 'preview.peopleHeadingLive' : 'preview.peopleHeading') }),
+      el('h3', { text: s(p.phase === 'live' || p.phase === 'reopened' || p.phase === 'demo' ? 'preview.peopleHeadingLive' : 'preview.peopleHeading') }),
       // A live company's people are never read here: only how many hold each role.
-      !p.people.length && p.roleCounts && (p.phase === 'live' || p.phase === 'reopened')
+      !p.people.length && p.roleCounts && (p.phase === 'live' || p.phase === 'reopened' || p.phase === 'demo')
         ? el('div', {}, [
             el('ul', { class: 'plain' }, Object.keys(p.roleCounts).map(function (role) { return el('li', {}, [el('span', { text: role }), el('span', { class: 'muted', text: String(p.roleCounts[role]) })]); })),
             el('p', { class: 'muted', text: s('preview.peopleLive') })
@@ -338,6 +373,10 @@ export const PAGE_SCRIPT = `'use strict';
   }
 
   function draw() {
+    // A new confirmation takes the focus, so it is in view on a narrow window;
+    // drawing again must not take it from somebody typing.
+    var focused = document.activeElement && document.activeElement.id === 'go-live-slug';
+    var toSlug = state && state.goLive && (focused || typedFor !== state.goLive.id);
     app.textContent = '';
     if (!state) { app.appendChild(el('p', { class: problem ? 'error' : 'muted', text: problem || 'Connecting…' })); return; }
     colours();
@@ -352,6 +391,7 @@ export const PAGE_SCRIPT = `'use strict';
       el('span', { class: 'state', text: link === 'live' ? s('live') : link === 'closed' ? s('disconnected') : s('connecting') })
     ]));
     app.appendChild(el('main', { class: 'columns' }, [stagesPane(), questionPane(), previewPane()]));
+    if (toSlug) document.getElementById('go-live-slug').focus();
   }
 
   var events = new EventSource(at('/events'));

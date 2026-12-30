@@ -13,6 +13,9 @@ included), every setting is asked even when the API already holds a value, and n
 that the person did not ask for. `docs/contributing/developer-tools.md` ("Onboarding a
 company") describes the tools.
 
+Ask first whether the company sees a demo before real people are invited; if so, ask for no real
+person, and leave starting the demo to staff in the staff app.
+
 If the `integr8-dev` server is missing or says the session is missing or over, stop and ask the
 person to sign in in a terminal (`pnpm dev-mcp login --api <address>`); never ask for a password
 or code. Never ask for a company's Cloudflare account ID, keys or tokens: a company that wants its
