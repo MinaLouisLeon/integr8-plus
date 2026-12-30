@@ -29,6 +29,7 @@ import {
 import { assertMayGiveRole, customRoleBody, customRoleNames } from './roles.js';
 import { inviterName } from './workspace.js';
 import { assertCompanyAppReadyFor } from '../../platform/company-app-gate.js';
+import { refuseInDemo } from '../../platform/demo.js';
 import { invitationsHeld } from '../../platform/setup-phase.js';
 
 /**
@@ -199,6 +200,7 @@ export const resendInvitationRoute = defineRoute({
   handler: async ({ params }, context) => {
     const tenantId = context.principal.tenantId;
     const actor = toUserId(context.principal.userId);
+    await refuseInDemo(tenantId, 'nobody can be invited until it has ended.');
     // Held while the company is in setup (P46); otherwise nobody is invited
     // before the company's own desktop app exists (P42, D6).
     const held = await invitationsHeld(tenantId);

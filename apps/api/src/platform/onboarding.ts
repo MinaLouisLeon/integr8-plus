@@ -37,7 +37,8 @@ export interface OnboardCompanyInput {
   name: string;
   plan: TenantPlan;
   seats: number | null;
-  ownerEmail: string;
+  /** Null only when the owner is added later (`ownerAccess`). */
+  ownerEmail: string | null;
   /** The company's own website, https only; null when it has none yet (0022). */
   websiteUrl?: string | null;
   /** Which of its apps show the assistant (ADR-0001). Off everywhere when absent. */
@@ -59,9 +60,13 @@ export interface OnboardCompanyInput {
    * `invitation` mints a token for somebody to be emailed — the staff flow,
    * where the owner is a stranger to whoever is onboarding them. `direct` makes
    * an existing sign-in account an active owner at once: the demo seeder, which
-   * has already made the account.
+   * has already made the account. `later` adds nobody: a company shown
+   * as a demo first has made-up people, and its owner is added afterwards.
    */
-  ownerAccess: { kind: 'invitation' } | { kind: 'direct'; userId: string; displayName: string };
+  ownerAccess:
+    | { kind: 'invitation' }
+    | { kind: 'later' }
+    | { kind: 'direct'; userId: string; displayName: string };
   /** The job types to make with the company; none when absent. */
   jobTypes?: readonly { name: string; code: string }[];
   /**
@@ -79,7 +84,7 @@ export interface OnboardCompanyInput {
 
 export interface OnboardedCompany {
   tenant: Tenant;
-  /** Null when the owner was made directly, which is the self-serve path. */
+  /** Null when the owner was made directly, or is to be added later. */
   invitation: { id: string; email: string; expiresAt: Date; token: string } | null;
   jobTypes: number;
   storage: { bucket: string | null; created: boolean; error: string | null };
@@ -141,7 +146,11 @@ export async function onboardCompany(input: OnboardCompanyInput): Promise<Onboar
       // inviting somebody to a company they have just created themselves would
       // be absurd, and would put a live token in an email for no reason.
       let created: OnboardedCompany['invitation'] = null;
-      if (input.ownerAccess.kind === 'direct') {
+      if (input.ownerAccess.kind === 'later') {
+        // Nobody yet: publishing refuses a company with no owner.
+      } else if (input.ownerEmail === null) {
+        throw new Error('An owner needs an email address.');
+      } else if (input.ownerAccess.kind === 'direct') {
         await tx.tenantUsers.create({
           userId: input.ownerAccess.userId,
           email: input.ownerEmail,

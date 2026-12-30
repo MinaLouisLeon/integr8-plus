@@ -3,6 +3,7 @@ import { loadApiConfig } from '../config.js';
 import { allRoutes } from '../routes/index.js';
 import {
   openDuringReopen,
+  platformRouteOpen,
   REOPEN_PLATFORM_ROUTES,
   REOPEN_ROUTES,
   setupReach,
@@ -29,6 +30,21 @@ describe('how far the developer MCP server reaches into a company (P46)', () => 
     expect(setupReach({ ...company, deletedAt: now }, now)).toBe('none');
     expect(setupReach({ ...company, phase: 'setup', deletedAt: now }, now)).toBe('none');
     expect(setupReach(undefined, now)).toBe('none');
+  });
+
+  it('reaches a company in a demo for its setup, and to see what ending it deletes and end it', () => {
+    const demo = setupReach({ ...company, phase: 'demo' }, now);
+    expect(demo).toBe('demo');
+    expect(setupRoutesOnly(demo)).toBe(true);
+    const end = { method: 'post', path: '/v1/platform/companies/:tenantId/demo/end' };
+    expect(platformRouteOpen('demo', end)).toBe(true);
+    expect(platformRouteOpen('live', end)).toBe(false);
+    for (const path of ['publish', 'website-keys', 'app-builds']) {
+      const route = { method: 'post', path: `/v1/platform/companies/:tenantId/${path}` };
+      expect(platformRouteOpen('demo', route), path).toBe(false);
+      expect(platformRouteOpen('live', route), path).toBe(false);
+      expect(platformRouteOpen('setup', route), path).toBe(true);
+    }
   });
 
   it('reaches a reopened company until the reopen ends, then as a live one', () => {

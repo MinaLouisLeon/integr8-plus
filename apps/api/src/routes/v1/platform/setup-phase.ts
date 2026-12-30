@@ -7,6 +7,7 @@ import { conflict, notFound } from '../../../http/errors.js';
 import { defineRoute, noSchema, type PlatformRequestContext } from '../../../http/routes.js';
 import { assertCompanyAppReadyFor } from '../../../platform/company-app-gate.js';
 import { DEFAULT_REOPEN_HOURS, MAX_REOPEN_HOURS } from '../../../platform/setup-phase.js';
+import { sessionScopeRefusal } from '../../../http/session-scope.js';
 import { iso, isoOrNull } from '../schemas.js';
 import { recordPlatformAction } from './audit.js';
 import { INTEGR8_INVITER } from './support.js';
@@ -17,6 +18,8 @@ import { INTEGR8_INVITER } from './support.js';
  * Only a full staff session, from the staff app, may use these: they are what
  * decides whether the developer MCP server can reach a real company, so the
  * server's own limited session must not be able to open a door for itself.
+ * One exception, the owner's decision (0031): it may publish a company whose
+ * demo has been ended, which closes a door and opens none.
  * Each one is written to the platform audit log and to the company's own.
  */
 
@@ -24,7 +27,7 @@ const INVITATION_TTL_SECONDS = 7 * 24 * 60 * 60;
 
 const phaseSchema = z.object({
   tenantId: z.uuid(),
-  phase: z.enum(['setup', 'published']),
+  phase: z.enum(['setup', 'demo', 'published']),
   publishedAt: z.string().nullable(),
   setupOpenUntil: z.string().nullable(),
 });
@@ -80,9 +83,10 @@ export const publishCompanyRoute = defineRoute({
   operationId: 'publishCompany',
   summary: 'Finish a company’s setup and send its invitations',
   description:
-    'Ends the setup phase (P46): the developer MCP server can no longer reach the company, including with a grant it already holds, and every invitation made while it was in setup is issued again (a new link, valid for seven days) and emailed. Refused with 409 `company_app_not_built` until the company’s own desktop app exists (P42), 409 `already_published` when it is published already, and 409 `test_company_never_published` for a test company. Full staff session only.',
+    'Ends the setup phase (P46): the developer MCP server can no longer reach the company, including with a grant it already holds, and every invitation made while it was in setup is issued again (a new link, valid for seven days) and emailed. Refused with 409 `company_app_not_built` until the company’s own desktop app exists (P42), 409 `already_published` when it is published already, 409 `test_company_never_published` for a test company, 409 `company_in_demo` while a demo runs (end it first), and 409 `no_owner_added` when no owner has been added. The developer MCP server’s limited session may publish only a company whose demo has been ended.',
   tags: ['platform'],
   security: 'platform',
+  platformScopes: ['full', 'test_companies'],
   params: z.object({ tenantId: z.uuid() }),
   query: noSchema,
   body: z.object({ note: z.string().max(500).optional() }),
@@ -104,13 +108,39 @@ export const publishCompanyRoute = defineRoute({
     404: { description: 'No such company.' },
     409: {
       description:
-        '`already_published`, `test_company_never_published` or `company_app_not_built`.',
+        '`already_published`, `test_company_never_published`, `company_in_demo`, `no_owner_added` or `company_app_not_built`.',
     },
   },
   handler: async ({ params, body }, context) => {
+    if (context.platform.scope === 'test_companies') {
+      const company = await getPlatformDataSource().tenants.findById(params.tenantId);
+      if (company?.phase !== 'setup' || company.demoEndedAt === null) {
+        throw await sessionScopeRefusal(
+          context,
+          { method: 'post', path: '/v1/platform/companies/:tenantId/publish' },
+          'route',
+          params.tenantId,
+        );
+      }
+    }
     const tenant = await realCompany(params.tenantId);
     if (tenant.phase === 'published') {
       throw conflict('already_published', 'This company is published already.');
+    }
+    if (tenant.phase === 'demo') {
+      throw conflict('company_in_demo', 'This company is in a demo. End the demo first.');
+    }
+    // A company can be made with no owner named (0031); it cannot be used without one.
+    const hasOwner = await withTenant(
+      toTenantId(tenant.id),
+      async (tx) =>
+        (await tx.invitations.listPending()).some((invitation) => invitation.role === 'owner') ||
+        (await tx.tenantUsers.list()).some(
+          (member) => member.role === 'owner' && member.status === 'active',
+        ),
+    );
+    if (!hasOwner) {
+      throw conflict('no_owner_added', 'Add the company’s owner before publishing it.');
     }
     // Its people are invited now, so they need an app to sign in to.
     await assertCompanyAppReadyFor(tenant.id, context.services.appReleases);
@@ -205,7 +235,7 @@ export const reopenCompanySetupRoute = defineRoute({
   },
   handler: async ({ params, body }, context) => {
     const tenant = await realCompany(params.tenantId);
-    if (tenant.phase === 'setup') {
+    if (tenant.phase !== 'published') {
       throw conflict('still_in_setup', 'This company is still in setup, so it is open already.');
     }
     const until = new Date(Date.now() + body.hours * 60 * 60 * 1000);
@@ -249,7 +279,7 @@ export const closeCompanySetupRoute = defineRoute({
   },
   handler: async ({ params }, context) => {
     const tenant = await realCompany(params.tenantId);
-    if (tenant.phase === 'setup') {
+    if (tenant.phase !== 'published') {
       throw conflict('still_in_setup', 'This company is still in setup: publish it instead.');
     }
     if (tenant.setupOpenUntil === null) {

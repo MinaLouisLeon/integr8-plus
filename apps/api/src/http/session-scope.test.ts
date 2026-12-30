@@ -40,6 +40,11 @@ const OPEN_TO_TEST_COMPANY_SESSIONS = [
   // release while the company is in setup (refused once it is published).
   'POST /v1/platform/companies/:tenantId/app-builds',
   'GET /v1/platform/companies/:tenantId/apps',
+  // 0031: /edit-company's Go live sees what ending a demo deletes, ends it, and
+  // publishes. Publishing is refused unless the company's demo was ended.
+  'GET /v1/platform/companies/:tenantId/demo',
+  'POST /v1/platform/companies/:tenantId/demo/end',
+  'POST /v1/platform/companies/:tenantId/publish',
 ];
 
 const routes = allRoutes(loadApiConfig({}));
